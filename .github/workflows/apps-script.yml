@@ -8,7 +8,7 @@
 #            yang sama (URL web app tidak berubah). Berjalan otomatis setiap ada push
 #            ke main yang mengubah apps-script/.
 #
-# Aktivasi sekali jalan: lihat docs/backend-otomatis.md (secret CLASPRC_JSON dan SCRIPT_ID).
+# Aktivasi sekali jalan: lihat docs/backend-otomatis.md (cukup secret CLASPRC_JSON).
 
 name: Apps Script (backend)
 
@@ -35,6 +35,8 @@ concurrency:
 env:
   # Deployment web app yang dipakai hub (sama dengan MOONA_API di moona-core.js)
   DEPLOYMENT_ID: AKfycbx8-PT1ZpbuCfSLoso8gF2JDpuN7nKI1zU1K-7AA4sBVZhrRyU_w_rN6KjBuQoKtGQQkw
+  # Project Apps Script "Moona System" (bisa ditimpa lewat secret SCRIPT_ID kalau project pindah)
+  SCRIPT_ID_DEFAULT: 18xsBOXBXcxytOZY6c5IQSqc0TkpYAt6KXkj4oJMQzNQRcyIhNZ_yJ28Q
 
 jobs:
   apps-script:
@@ -49,10 +51,11 @@ jobs:
       - name: Siapkan clasp
         env:
           CLASPRC_JSON: ${{ secrets.CLASPRC_JSON }}
-          SCRIPT_ID: ${{ secrets.SCRIPT_ID }}
+          SCRIPT_ID_SECRET: ${{ secrets.SCRIPT_ID }}
         run: |
-          if [ -z "$CLASPRC_JSON" ] || [ -z "$SCRIPT_ID" ]; then
-            echo "::error::Secret CLASPRC_JSON / SCRIPT_ID belum diisi. Ikuti docs/backend-otomatis.md."
+          SCRIPT_ID="${SCRIPT_ID_SECRET:-$SCRIPT_ID_DEFAULT}"
+          if [ -z "$CLASPRC_JSON" ]; then
+            echo "::error::Secret CLASPRC_JSON belum diisi. Ikuti docs/backend-otomatis.md."
             exit 1
           fi
           printf '%s' "$CLASPRC_JSON" > ~/.clasprc.json
