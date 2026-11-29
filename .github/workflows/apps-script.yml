@@ -3,12 +3,14 @@
 # Dua aksi:
 #   tarik  → salin SEMUA file dari editor Apps Script ke folder apps-script/ di repo.
 #            Wajib dijalankan sekali sebelum deploy pertama, supaya kode yang hanya ada
-#            di editor (misalnya notifikasi Fonnte) ikut tersimpan dan tidak terhapus.
+#            di editor ikut tersimpan dan tidak terhapus.
 #   deploy → kirim isi apps-script/ ke Apps Script lalu buat versi baru di deployment
 #            yang sama (URL web app tidak berubah). Berjalan otomatis setiap ada push
 #            ke main yang mengubah apps-script/.
 #
 # Aktivasi sekali jalan: lihat docs/backend-otomatis.md (cukup secret CLASPRC_JSON).
+# CLASPRC_JSON wajib dibuat dari akun hi.moonaarchitect@gmail.com: web app berjalan
+# atas nama akun yang men-deploy, jadi kunci dari akun lain memindahkan server ke akun itu.
 
 name: Apps Script (backend)
 
