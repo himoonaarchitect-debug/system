@@ -128,7 +128,7 @@ textarea.form-input{resize:vertical;min-height:56px;line-height:1.5}
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="moona-ui.css?v=6">
+<link rel="stylesheet" href="moona-ui.css?v=7">
 </head>
 <body>
 <div class="app">
@@ -196,9 +196,15 @@ textarea.form-input{resize:vertical;min-height:56px;line-height:1.5}
   <div class="modal">
     <div class="modal-header"><span class="modal-title">Buat Laporan Harian Build</span><button class="modal-close" onclick="closeModal('modal-lap')">&times;</button></div>
     <div class="modal-body">
-      <div class="form-group"><label class="form-label">Proyek <span class="req">*</span></label>
-        <select id="lf-project" class="form-input" onchange="loadRABItems()"><option value="">Pilih proyek build</option></select>
-        <div class="form-hint">Hanya proyek Build atau Design+Build yang sudah ada RAB</div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Proyek <span class="req">*</span></label>
+          <select id="lf-project" class="form-input" onchange="loadRABItems()"><option value="">Pilih proyek build</option></select>
+          <div class="form-hint">Hanya proyek Build atau Design+Build yang sudah ada RAB</div>
+        </div>
+        <div class="form-group"><label class="form-label">Tanggal laporan <span class="req">*</span></label>
+          <input id="lf-tanggal" class="form-input" type="date">
+          <div class="form-hint">Hari pekerjaan dilakukan</div>
+        </div>
       </div>
       <div id="no-rab-warning" class="info-alert" style="display:none">
         Proyek ini belum memiliki RAB. Estimator harus input RAB dulu di Project Management.
@@ -223,14 +229,16 @@ textarea.form-input{resize:vertical;min-height:56px;line-height:1.5}
         <div class="form-group"><label class="form-label">Kendala umum (jika ada)</label>
           <textarea id="lf-kendala" class="form-input" style="min-height:44px" placeholder="Material telat, cuaca buruk, dll"></textarea>
         </div>
-        <div class="form-group"><label class="form-label">Link foto lapangan (Drive)</label>
-          <div id="lf-foto-hint" style="font-size:11px;color:var(--teal);margin-bottom:4px;display:none">
-            📁 Folder proyek: <a id="lf-foto-link" href="#" target="_blank" style="color:var(--teal)">Buka folder</a>
-          </div>
-          <input id="lf-foto" class="form-input" placeholder="https://drive.google.com/..." type="url">
-          <div class="form-hint">Paste link foto lapangan dari folder Drive proyek di atas.</div>
+        <div class="form-group"><label class="form-label">Foto lapangan</label>
+          <div id="lf-foto-picker"></div>
+          <details class="mx-link-alt">
+            <summary>Atau tempel link Drive (misal video)</summary>
+            <input id="lf-foto" class="form-input" placeholder="https://drive.google.com/..." type="url">
+            <div id="lf-foto-hint" class="form-hint" style="display:none">Folder proyek: <a id="lf-foto-link" href="#" target="_blank" rel="noopener">buka folder</a></div>
+          </details>
         </div>
       </div>
+      <div id="lf-error" class="info-alert" style="display:none;margin:12px 0 0"></div>
     </div>
     <div class="modal-footer">
       <button class="btn" onclick="closeModal('modal-lap')">Batal</button>
@@ -243,9 +251,11 @@ textarea.form-input{resize:vertical;min-height:56px;line-height:1.5}
   <div class="modal" style="max-width:420px">
     <div class="modal-header"><span class="modal-title">Review Laporan &mdash; Manajer Operasional</span><button class="modal-close" onclick="closeModal('modal-approve')">&times;</button></div>
     <div class="modal-body">
-      <div id="ap-info" style="padding:10px 12px;background:var(--bg);border-radius:var(--radius-sm);margin-bottom:12px;font-size:11px;line-height:1.6"></div>
-      <div class="form-group"><label class="form-label">Catatan approval</label>
-        <textarea id="ap-catatan" class="form-input" placeholder="Feedback (opsional jika approve)"></textarea>
+      <div id="ap-info" class="ap-head"></div>
+      <div id="ap-items"></div>
+      <div id="ap-foto"></div>
+      <div class="form-group" style="margin-top:12px"><label class="form-label">Catatan approval</label>
+        <textarea id="ap-catatan" class="form-input" placeholder="Feedback (wajib kalau reject)"></textarea>
       </div>
     </div>
     <div class="modal-footer">
@@ -256,7 +266,7 @@ textarea.form-input{resize:vertical;min-height:56px;line-height:1.5}
 </div>
 
 <div class="toast" id="toast"></div>
-<script src="moona-core.js?v=6"></script>
+<script src="moona-core.js?v=7"></script>
 <script>
 var API = MOONA_API;
 
@@ -283,6 +293,8 @@ var API = MOONA_API;
 })();
 var laps = [], projects = [], rabAll = [], users = [];
 var filterStatus = '', itemRowCount = 0, selectedLapId = null;
+var groups = [], groupById = {}, selectedGroup = null;   // satu grup = satu kiriman laporan (banyak item)
+var fotoPicker = null, formLaporanId = '';
 
 function getSession() { try { return JSON.parse(localStorage.getItem('moona_v2_session')); } catch(e) { return null; } }
 function logout() { moonaLogout(); }
@@ -293,7 +305,7 @@ var S = getSession();
 if (!S) { location.href = 'moona-v2-login.html'; }
 else { document.getElementById('sf-name').textContent = S.nama + ' - ' + (S.jobTitle || S.role); }
 
-function canApprove() { return S && S.role === 'OperasionalManager'; }
+function canApprove() { return S && (S.role === 'OperasionalManager' || S.role === 'Owner'); }
 
 function p(o) {
   for (var i = 1; i < arguments.length; i++) {
@@ -349,6 +361,7 @@ function renderProjectFilter() {
   else bn.style.display = 'none';
 }
 window.onload = function() {
+  fotoPicker = moonaFotoPicker(document.getElementById('lf-foto-picker'), { onPesan: showToast });
   Promise.all([loadLaps(), loadProjects(), loadRAB(), loadUsers()]).then(function(){ renderProjectFilter(); renderLaps(); updateStats(); });
 };
 
@@ -395,79 +408,98 @@ function loadUsers() {
   });
 }
 
-function updateStats() {
-  var today = new Date().toDateString();
-  var todayLaps = [];
-  for (var i = 0; i < laps.length; i++) {
-    var d = parseTglID(p(laps[i],'Tanggal'));
-    if (d && d.toDateString() === today) todayLaps.push(laps[i]);
+function projById(id) { for (var i = 0; i < projects.length; i++) if (p(projects[i],'ID') === id) return projects[i]; return null; }
+function fmtTgl(s) { var d = moonaParseDate(s); return d ? d.toLocaleDateString('id-ID', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }) : (s || '-'); }
+function stClass(s) { return s === 'Approved' ? 's-approved' : s === 'Rejected' ? 's-rejected' : 's-pending'; }
+function postJSON(body) { return fetch(API, { method: 'POST', body: JSON.stringify(body) }).then(function(r){ return r.json(); }); }
+
+// Kelompokkan baris per kiriman laporan (Laporan_ID). Baris lama tanpa Laporan_ID = 1 grup per baris.
+function buildGroups() {
+  groups = []; groupById = {};
+  for (var i = laps.length - 1; i >= 0; i--) {            // terbaru dulu
+    var l = laps[i], key = p(l,'Laporan_ID') || ('row-' + p(l,'ID'));
+    var g = groupById[key];
+    if (!g) {
+      g = groupById[key] = { key: key, rows: [], projectId: p(l,'Project_ID'), tanggal: p(l,'TanggalLaporan') || p(l,'Tanggal'),
+        dikirim: p(l,'Tanggal'), pic: p(l,'PIC'), tukang: p(l,'JumlahTukang'), foto: p(l,'FotoURL'), kendala: p(l,'Kendala') };
+      groups.push(g);
+    }
+    g.rows.push(l);
   }
-  var tukang = 0;
-  for (var j = 0; j < todayLaps.length; j++) tukang += parseFloat(p(todayLaps[j],'JumlahTukang') || 0);
-  var pending = 0;
-  for (var k = 0; k < laps.length; k++) { if ((p(laps[k],'StatusApproval') || 'Pending') === 'Pending') pending++; }
+  groups.forEach(function(g) {
+    g.rows.reverse();                                        // urutan item sesuai saat diisi
+    var st = g.rows.map(function(r){ return p(r,'StatusApproval') || 'Pending'; });
+    g.pending = st.filter(function(x){ return x === 'Pending'; }).length;
+    g.campur = st.some(function(x){ return x !== st[0]; });
+    g.status = g.pending ? 'Pending' : st.indexOf('Rejected') < 0 ? 'Approved' : st.indexOf('Approved') < 0 ? 'Rejected' : 'Sebagian';
+  });
+}
+
+function updateStats() {
+  buildGroups();
+  var today = moonaToday();
+  var hariIni = groups.filter(function(g){ return moonaISODate(g.tanggal) === today; });
+  var tukang = hariIni.reduce(function(s, g){ return s + (parseFloat(g.tukang) || 0); }, 0);
+  var pending = groups.filter(function(g){ return g.pending > 0; }).length;
   var projCount = 0;
   for (var m = 0; m < projects.length; m++) {
     var x = projects[m];
     if (['Build','Design+Build'].indexOf(p(x,'TipeProyek')) >= 0 && (p(x,'StatusProyek') === 'Aktif' || !p(x,'StatusProyek'))) projCount++;
   }
-  document.getElementById('s-today').textContent = todayLaps.length;
+  document.getElementById('s-today').textContent = hariIni.length;
   document.getElementById('s-pending').textContent = pending;
   document.getElementById('s-tukang').textContent = tukang;
   document.getElementById('s-proj').textContent = projCount;
 }
 
 function renderLaps() {
-  var f = [];
-  for (var i = 0; i < laps.length; i++) {
-    if (filterProject && p(laps[i],'Project_ID') !== filterProject) continue;
-    if (!filterStatus || (p(laps[i],'StatusApproval') || 'Pending') === filterStatus) f.push(laps[i]);
-  }
+  buildGroups();
   var el = document.getElementById('lap-list');
-  if (!f.length) { el.innerHTML = '<div class="empty">' + (filterProject ? 'Belum ada laporan untuk proyek ini.' : 'Belum ada laporan.') + '</div>'; return; }
-  var parts = [];
-  var sorted = f.slice().reverse();
-  for (var k = 0; k < sorted.length; k++) {
-    var l = sorted[k];
-    var pr = null;
-    for (var j = 0; j < projects.length; j++) { if (p(projects[j],'ID') === p(l,'Project_ID')) { pr = projects[j]; break; } }
-    var progress = parseFloat(p(l,'ProgressItem') || 0);
-    var foto = p(l,'FotoURL');
-    var ket = p(l,'Keterangan');
-    var status = p(l,'StatusApproval') || 'Pending';
-    var html = '<div class="lap-card">';
-    html += '<div class="lap-head"><div style="flex:1">';
-    html += '<div class="lap-title">' + (p(l,'NamaItem') || '-') + '</div>';
-    html += '<div class="lap-sub">' + (pr ? p(pr,'NamaProyek') : '-') + ' &middot; ' + fmtDT(p(l,'Tanggal')) + '</div></div>';
-    html += '<div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px">';
-    html += '<div class="lap-progress">' + progress + '%</div>';
-    html += '<span class="lap-status-badge s-' + status.toLowerCase() + '">' + status + '</span>';
-    html += '</div></div>';
-    html += '<div class="prog-bar"><div class="prog-fill" style="width:' + progress + '%"></div></div>';
-    html += '<div class="lap-body">';
-    html += '<div class="lap-label">PIC</div><div class="lap-val">' + (p(l,'PIC') || '-') + '</div>';
-    html += '<div class="lap-label">Tukang</div><div class="lap-val">' + (p(l,'JumlahTukang') || '0') + ' orang</div>';
-    if (ket) html += '<div class="lap-label">Keterangan</div><div class="lap-val">' + ket + '</div>';
-    if (p(l,'CatatanApproval')) html += '<div class="lap-label">Catatan</div><div class="lap-val" style="color:' + (status === 'Rejected' ? 'var(--red)' : 'var(--teal)') + '">' + p(l,'CatatanApproval') + '</div>';
-    html += '</div>';
-    if (foto) html += '<div class="foto-link"><a href="' + foto + '" target="_blank">Lihat foto lapangan &rarr;</a></div>';
-    if (canApprove() && status === 'Pending') {
-      html += '<div class="lap-actions">';
-      html += '<button class="btn btn-sm btn-green" onclick="openApproval(\'' + p(l,'ID') + '\')">Approve</button>';
-      html += '<button class="btn btn-sm btn-red" onclick="openApproval(\'' + p(l,'ID') + '\')">Reject</button>';
-      html += '</div>';
-    }
-    html += '</div>';
-    parts.push(html);
+  var list = groups.filter(function(g) {
+    if (filterProject && g.projectId !== filterProject) return false;
+    return !filterStatus || g.rows.some(function(r){ return (p(r,'StatusApproval') || 'Pending') === filterStatus; });
+  });
+  if (!list.length) { el.innerHTML = '<div class="empty">' + (filterProject ? 'Belum ada laporan untuk proyek ini.' : 'Belum ada laporan.') + '</div>'; return; }
+  el.innerHTML = list.map(renderGroup).join('');
+}
+
+function renderGroup(g) {
+  var e = moonaEsc, pr = projById(g.projectId);
+  var label = g.status === 'Sebagian' ? 'Sebagian disetujui' : g.status;
+  var beda = g.dikirim && moonaISODate(g.dikirim) && moonaISODate(g.dikirim) !== moonaISODate(g.tanggal);
+  var html = '<div class="lap-card">';
+  html += '<div class="lap-head"><div style="flex:1;min-width:0">';
+  html += '<div class="lap-title">' + e(pr ? p(pr,'NamaProyek') : (g.projectId || '-')) + '</div>';
+  html += '<div class="lb-meta"><span>' + e(fmtTgl(g.tanggal)) + '</span>' + (beda ? '<span>dikirim ' + e(fmtDT(g.dikirim)) + '</span>' : '') +
+    '<span>PIC: ' + e(g.pic || '-') + '</span><span>' + e(g.tukang || '0') + ' tukang</span>' + (g.rows.length > 1 ? '<span>' + g.rows.length + ' item</span>' : '') + '</div>';
+  html += '</div><span class="lap-status-badge ' + stClass(g.status) + '">' + e(label) + '</span></div>';
+  html += '<div class="lb-items">' + g.rows.map(function(r) {
+    var s = p(r,'StatusApproval') || 'Pending', pct = parseFloat(p(r,'ProgressItem') || 0) || 0;
+    var note = p(r,'Keterangan'), cat = p(r,'CatatanApproval');
+    return '<div class="lb-item"><div class="lb-item-name">' + e(p(r,'NamaItem') || '-') + '</div>' +
+      '<div class="lb-item-pct">' + pct + '%' + (g.campur ? ' <span class="lap-status-badge ' + stClass(s) + '">' + e(s) + '</span>' : '') + '</div>' +
+      (note ? '<div class="lb-item-note">' + e(note) + '</div>' : '') +
+      (cat ? '<div class="lb-item-note" style="color:' + (s === 'Rejected' ? 'var(--red)' : 'var(--teal)') + '">Catatan: ' + e(cat) + '</div>' : '') +
+      '</div>';
+  }).join('') + '</div>';
+  if (g.kendala) html += '<div class="lb-kendala"><strong>Kendala:</strong> ' + e(g.kendala) + '</div>';
+  html += moonaFotoStrip(g.foto);
+  if (canApprove() && g.pending) {
+    html += '<div class="lap-actions"><button class="btn btn-sm btn-green" onclick="openApproval(\'' + e(g.key) + '\')">' +
+      (g.pending > 1 ? 'Review &amp; approve semua (' + g.pending + ' item)' : 'Review &amp; approve') + '</button></div>';
   }
-  el.innerHTML = parts.join('');
+  return html + '</div>';
 }
 
 function openLapForm() {
   document.getElementById('lf-project').value = '';
+  var tg = document.getElementById('lf-tanggal'); tg.value = moonaToday(); tg.max = moonaToday();
   document.getElementById('lf-tukang').value = '';
   document.getElementById('lf-kendala').value = '';
   document.getElementById('lf-foto').value = '';
+  document.getElementById('lf-error').style.display = 'none';
+  if (fotoPicker) fotoPicker.reset();
+  formLaporanId = 'LAP-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7);
   if (S) document.getElementById('lf-pic').value = S.nama;
   document.getElementById('items-wrap').innerHTML = '';
   itemRowCount = 0;
@@ -511,32 +543,11 @@ function loadRABItems() {
   var opts = getRABOptions(pid);
   if (!opts) { warn.style.display = 'block'; itemsSec.style.display = 'none'; sharedSec.style.display = 'none'; return; }
   warn.style.display = 'none'; itemsSec.style.display = 'block'; sharedSec.style.display = 'block';
-  // Auto-fill & lock folder foto from project
-  var fProj = null;
-  for (var px = 0; px < projects.length; px++) { if (p(projects[px],'ID') === pid) { fProj = projects[px]; break; } }
-  var fHint = document.getElementById('lf-foto-hint');
-  var fLink = document.getElementById('lf-foto-link');
-  var fInput = document.getElementById('lf-foto');
-  if (fProj && p(fProj,'FolderFoto') && fHint && fLink) {
-    fHint.style.display = 'block'; 
-    fLink.href = p(fProj,'FolderFoto');
-    if (fInput) {
-      fInput.value = p(fProj,'FolderFoto');
-      fInput.setAttribute('data-locked', 'true');
-    }
-  } else if (fHint) { 
-    fHint.style.display = 'none'; 
-    if (fInput) { fInput.value = ''; fInput.removeAttribute('data-locked'); }
-  }
-  // Show folder foto dari proyek
-  var proj = null;
-  for (var px = 0; px < projects.length; px++) { if (p(projects[px],'ID') === pid) { proj = projects[px]; break; } }
-  var fotoHint = document.getElementById('lf-foto-hint');
-  var fotoLink = document.getElementById('lf-foto-link');
-  if (proj && p(proj,'FolderFoto') && fotoHint && fotoLink) {
-    fotoHint.style.display = 'block';
-    fotoLink.href = p(proj,'FolderFoto');
-  } else if (fotoHint) { fotoHint.style.display = 'none'; }
+  // Foto sekarang diunggah langsung; link folder proyek hanya ditampilkan sebagai rujukan.
+  var proj = projById(pid);
+  var fotoHint = document.getElementById('lf-foto-hint'), fotoLink = document.getElementById('lf-foto-link');
+  if (proj && p(proj,'FolderFoto')) { fotoHint.style.display = 'block'; fotoLink.href = p(proj,'FolderFoto'); }
+  else fotoHint.style.display = 'none';
   document.getElementById('items-wrap').innerHTML = '';
   itemRowCount = 0;
   addItemRow();
@@ -581,11 +592,23 @@ function onItemRABSelect(i) {
     + (real > 0 ? '<span style="color:var(--text3)"> · Update dari ' + real + '% ke progress baru</span>' : '');
 }
 
+function lapError(msg) {
+  var el = document.getElementById('lf-error');
+  if (!msg) { el.style.display = 'none'; return; }
+  el.textContent = msg; el.style.display = 'block';
+}
+
+// Satu laporan = satu kali kirim: foto diunggah dulu, lalu semua item dikirim sekaligus.
+// Kalau gagal di tengah jalan, tekan Kirim lagi: foto yang sudah terunggah tidak diunggah ulang,
+// dan laporanId yang sama mencegah laporan tercatat dua kali.
 function saveLap() {
   var projectId = document.getElementById('lf-project').value;
+  var tanggal = document.getElementById('lf-tanggal').value;
   var tukang = document.getElementById('lf-tukang').value;
   var pic = document.getElementById('lf-pic').value;
-  if (!projectId || !tukang || !pic) { showToast('Lengkapi field wajib'); return; }
+  lapError('');
+  if (!projectId || !tanggal || tukang === '' || !pic) { showToast('Lengkapi field wajib'); return; }
+  if (tanggal > moonaToday()) { showToast('Tanggal laporan tidak boleh lewat dari hari ini'); return; }
   var rows = document.querySelectorAll('[id^="item-row-"]');
   var items = [];
   for (var i = 0; i < rows.length; i++) {
@@ -603,82 +626,103 @@ function saveLap() {
     }
   }
   if (!items.length) { showToast('Tambahkan minimal 1 item pekerjaan lengkap'); return; }
-  var btn = document.getElementById('save-lap-btn');
-  btn.textContent = 'Mengirim...'; btn.disabled = true;
-  var kendala = document.getElementById('lf-kendala').value.trim();
-  if (kendala) {
-    for (var n = 0; n < items.length; n++) {
-      items[n].keterangan = (items[n].keterangan ? items[n].keterangan + ' - ' : '') + 'Kendala umum: ' + kendala;
-    }
-  }
-  var fotoUrl = document.getElementById('lf-foto').value.trim();
+  if (fotoPicker && !fotoPicker.siap()) { showToast('Tunggu sebentar, foto sedang disiapkan'); return; }
 
-  // Kirim satu per satu pakai addLaporanBuild (bukan batch, lebih kompatibel)
-  var sent = 0;
-  var failed = 0;
-  function sendNext(idx) {
-    if (idx >= items.length) {
-      btn.textContent = 'Kirim Laporan'; btn.disabled = false;
-      if (failed === 0) {
-        closeModal('modal-lap');
-        showToast(sent + ' laporan terkirim, menunggu approval!');
-        loadLaps(); loadRAB();
-      } else {
-        showToast(sent + ' berhasil, ' + failed + ' gagal');
-      }
-      return;
-    }
-    var it = items[idx];
-    var payload = {
-      action: 'addLaporanBuild',
-      projectId: projectId, pic: pic,
-      rabId: it.rabId, namaItem: it.namaItem,
-      progressItem: it.progressItem, keterangan: it.keterangan,
-      fotoUrl: fotoUrl, jumlahTukang: tukang
-    };
-    fetch(API, { method: 'POST', body: JSON.stringify(payload) })
-      .then(function(r){return r.json();})
-      .then(function(d){ if (d.status === 'ok') sent++; else failed++; sendNext(idx + 1); })
-      .catch(function(){ failed++; sendNext(idx + 1); });
-  }
-  sendNext(0);
+  var btn = document.getElementById('save-lap-btn');
+  var kendala = document.getElementById('lf-kendala').value.trim();
+  var linkManual = document.getElementById('lf-foto').value.trim();
+  btn.disabled = true;
+  var unggah = (fotoPicker && fotoPicker.jumlah())
+    ? fotoPicker.unggah({ projectId: projectId, jenis: 'build', tanggal: tanggal }, function(ke, total){ btn.textContent = 'Mengunggah foto ' + ke + '/' + total + '…'; })
+    : Promise.resolve([]);
+  unggah.then(function(urls) {
+    btn.textContent = 'Mengirim laporan…';
+    return postJSON({
+      action: 'addLaporanBuildBatch', laporanId: formLaporanId,
+      projectId: projectId, tanggalLaporan: tanggal, pic: pic, jumlahTukang: tukang,
+      kendala: kendala, fotoUrl: urls.concat(linkManual ? [linkManual] : []).join('\n'), items: items
+    });
+  }).then(function(d) {
+    if (!d || d.status !== 'ok') throw new Error((d && d.message) || 'Laporan gagal dikirim');
+    btn.textContent = 'Kirim Laporan'; btn.disabled = false;
+    closeModal('modal-lap');
+    showToast(items.length > 1 ? items.length + ' item terkirim dalam 1 laporan, menunggu approval' : 'Laporan terkirim, menunggu approval');
+    loadLaps(); loadRAB();
+  }).catch(function(e) {
+    btn.textContent = 'Kirim Laporan'; btn.disabled = false;
+    lapError('Belum terkirim: ' + moonaPesanError(e) + '. Data di form masih tersimpan, tekan Kirim Laporan lagi.');
+  });
 }
 
-function openApproval(id) {
-  selectedLapId = id;
-  var l = null;
-  for (var i = 0; i < laps.length; i++) { if (p(laps[i],'ID') === id) { l = laps[i]; break; } }
-  if (!l) return;
-  var pr = null;
-  for (var j = 0; j < projects.length; j++) { if (p(projects[j],'ID') === p(l,'Project_ID')) { pr = projects[j]; break; } }
-  document.getElementById('ap-info').innerHTML = '<strong>' + (pr ? p(pr,'NamaProyek') : '-') + '</strong><br>' + p(l,'NamaItem') + ' &middot; ' + p(l,'ProgressItem') + '% &middot; PIC: ' + p(l,'PIC') + '<br><span style="color:var(--text3)">' + (p(l,'Keterangan') || '-') + '</span>';
+function openApproval(key) {
+  var g = groupById[key]; if (!g) return;
+  selectedGroup = g;
+  var e = moonaEsc, pr = projById(g.projectId);
+  document.getElementById('ap-info').innerHTML = '<strong>' + e(pr ? p(pr,'NamaProyek') : (g.projectId || '-')) + '</strong><br>' +
+    e(fmtTgl(g.tanggal)) + ' &middot; PIC: ' + e(g.pic || '-') + ' &middot; ' + e(g.tukang || '0') + ' tukang' +
+    (g.kendala ? '<div class="lb-kendala"><strong>Kendala:</strong> ' + e(g.kendala) + '</div>' : '');
+  document.getElementById('ap-items').innerHTML = '<div class="ap-list">' + g.rows.map(function(r) {
+    var s = p(r,'StatusApproval') || 'Pending', pending = s === 'Pending';
+    return '<label class="ap-row' + (pending ? '' : ' is-done') + '"><input type="checkbox" value="' + e(p(r,'ID')) + '"' + (pending ? ' checked' : ' disabled') + '>' +
+      '<div class="ap-row-main"><div class="ap-row-name">' + e(p(r,'NamaItem') || '-') + '</div>' +
+      (p(r,'Keterangan') ? '<div class="ap-row-note">' + e(p(r,'Keterangan')) + '</div>' : '') +
+      (pending ? '' : '<div class="ap-row-note">Sudah ' + e(s) + '</div>') + '</div>' +
+      '<div class="ap-row-pct">' + e(p(r,'ProgressItem') || '0') + '%</div></label>';
+  }).join('') + '</div>';
+  document.getElementById('ap-items').onchange = setApproveLabels;
+  document.getElementById('ap-foto').innerHTML = moonaFotoStrip(g.foto, { max: 12, size: 400 });
   document.getElementById('ap-catatan').value = '';
+  setApproveLabels();
   document.getElementById('modal-approve').classList.add('open');
+}
+function apChecked() {
+  return Array.prototype.map.call(document.querySelectorAll('#ap-items input[type=checkbox]:checked'), function(x){ return x.value; });
+}
+function setApproveLabels() {
+  var n = apChecked().length;
+  document.getElementById('approve-btn').textContent = n > 1 ? 'Approve ' + n + ' item' : 'Approve';
+  document.getElementById('reject-btn').textContent = n > 1 ? 'Reject ' + n + ' item' : 'Reject';
+}
+
+// Server lama (sebelum backend di-update) belum mengenal approve sekaligus → setujui satu per satu.
+function approveSatuPerSatu(ids, status, catatan) {
+  var ok = 0, gagal = 0, pesan = '';
+  return ids.reduce(function(prom, id) {
+    return prom.then(function() {
+      return postJSON({ action: 'approvalLaporanBuild', id: id, status: status, catatan: catatan })
+        .then(function(d){ if (d.status === 'ok') ok++; else { gagal++; pesan = d.message || pesan; } })
+        .catch(function(){ gagal++; });
+    });
+  }, Promise.resolve()).then(function() {
+    return gagal ? { status: 'error', message: ok + ' berhasil, ' + gagal + ' gagal' + (pesan ? ' (' + pesan + ')' : '') } : { status: 'ok', updated: ok };
+  });
 }
 
 function doApproval(status) {
+  var ids = apChecked();
+  if (!ids.length) { showToast('Pilih minimal 1 item'); return; }
   var catatan = document.getElementById('ap-catatan').value.trim();
   if (status === 'Rejected' && !catatan) { showToast('Reject wajib disertai catatan'); return; }
-  var btn = document.getElementById(status === 'Approved' ? 'approve-btn' : 'reject-btn');
-  btn.textContent = '...'; btn.disabled = true;
-  fetch(API, { method: 'POST', body: JSON.stringify({ action: 'approvalLaporanBuild', id: selectedLapId, status: status, catatan: catatan }) })
-    .then(function(r){return r.json();})
-    .then(function(d){
+  var ab = document.getElementById('approve-btn'), rb = document.getElementById('reject-btn');
+  ab.disabled = rb.disabled = true;
+  (status === 'Approved' ? ab : rb).textContent = 'Menyimpan…';
+  postJSON({ action: 'approvalLaporanBuildBatch', ids: ids, status: status, catatan: catatan })
+    .then(function(d) {
+      if (d.status !== 'ok' && (d.code === 'FORBIDDEN' || /tidak dikenal/i.test(d.message || ''))) return approveSatuPerSatu(ids, status, catatan);
+      return d;
+    })
+    .then(function(d) {
       if (d.status === 'ok') {
         closeModal('modal-approve');
-        showToast('Laporan ' + (status === 'Approved' ? 'disetujui, RAB terupdate' : 'direject') + '!');
+        var n = d.updated != null ? d.updated : ids.length;
+        showToast(status === 'Approved' ? n + ' item disetujui, RAB terupdate' : n + ' item direject');
         loadLaps(); loadRAB();
       } else {
         showToast('Gagal: ' + d.message);
       }
     })
-    .catch(function(){ showToast('Error'); })
-    .then(function(){
-      document.getElementById('approve-btn').textContent = 'Approve';
-      document.getElementById('reject-btn').textContent = 'Reject';
-      document.getElementById('approve-btn').disabled = false;
-      document.getElementById('reject-btn').disabled = false;
-    });
+    .catch(function(){ showToast('Gagal: koneksi terputus, coba lagi'); })
+    .then(function(){ ab.disabled = rb.disabled = false; setApproveLabels(); });
 }
 </script>
 </body>

@@ -119,7 +119,7 @@ textarea.form-input{resize:vertical;min-height:60px;line-height:1.5}
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="moona-ui.css?v=6">
+<link rel="stylesheet" href="moona-ui.css?v=7">
 </head>
 <body>
 <div class="app">
@@ -210,9 +210,13 @@ textarea.form-input{resize:vertical;min-height:60px;line-height:1.5}
       <div class="form-group"><label class="form-label">Deskripsi / catatan <span class="req">*</span></label>
         <textarea id="lf-desc" class="form-input" placeholder="Detail singkat pekerjaan hari ini..."></textarea>
       </div>
-      <div class="form-group"><label class="form-label">Link foto / screenshot (Drive)</label>
-        <input id="lf-foto" class="form-input" placeholder="https://drive.google.com/..." type="url">
-        <div class="form-hint">Upload ke Drive dulu, atur share link = Anyone with link, paste di sini</div>
+      <div class="form-group"><label class="form-label">Foto / screenshot</label>
+        <div id="lf-foto-picker"></div>
+        <details class="mx-link-alt">
+          <summary>Atau tempel link Drive (misal file 3D atau PDF)</summary>
+          <input id="lf-foto" class="form-input" placeholder="https://drive.google.com/..." type="url">
+          <div id="lf-foto-hint" class="form-hint" style="display:none">Folder proyek: <a id="lf-foto-link" href="#" target="_blank" rel="noopener">buka folder</a></div>
+        </details>
       </div>
       <div class="form-row">
         <div class="form-group"><label class="form-label">PIC (kamu)</label>
@@ -222,6 +226,7 @@ textarea.form-input{resize:vertical;min-height:60px;line-height:1.5}
           <select id="lf-assign" class="form-input"><option value="">Tidak dipindah</option></select>
         </div>
       </div>
+      <div id="lf-error" class="info-alert" style="display:none;margin:12px 0 0"></div>
     </div>
     <div class="modal-footer">
       <button class="btn" onclick="closeModal('modal-lap')">Batal</button>
@@ -235,6 +240,7 @@ textarea.form-input{resize:vertical;min-height:60px;line-height:1.5}
     <div class="modal-header"><span class="modal-title">Review Laporan &mdash; Head of Studio</span><button class="modal-close" onclick="closeModal('modal-approve')">&times;</button></div>
     <div class="modal-body">
       <div id="ap-info" style="padding:10px 12px;background:var(--bg);border-radius:var(--radius-sm);margin-bottom:12px;font-size:11px;line-height:1.6"></div>
+      <div id="ap-foto" style="margin:-4px 0 12px"></div>
       <div class="form-group"><label class="form-label">Catatan approval</label>
         <textarea id="ap-catatan" class="form-input" placeholder="Feedback untuk tim design (opsional jika approve)"></textarea>
       </div>
@@ -247,7 +253,7 @@ textarea.form-input{resize:vertical;min-height:60px;line-height:1.5}
 </div>
 
 <div class="toast" id="toast"></div>
-<script src="moona-core.js?v=6"></script>
+<script src="moona-core.js?v=7"></script>
 <script>
 var API = MOONA_API;
 
@@ -273,6 +279,7 @@ var API = MOONA_API;
   };
 })();
 var laps = [], projects = [], users = [], selectedLapId = null, filterStatus = '';
+var fotoPicker = null;
 
 function getSession() { try { return JSON.parse(localStorage.getItem('moona_v2_session')); } catch(e) { return null; } }
 function logout() { moonaLogout(); }
@@ -307,20 +314,13 @@ function calcWeightedProgress(reports) {
 
 
 function onDesignProjectChange() {
+  // Foto sekarang diunggah langsung; link folder proyek hanya ditampilkan sebagai rujukan.
   var pid = document.getElementById('lf-project').value;
   var proj = null;
   for (var px = 0; px < projects.length; px++) { if (p(projects[px],'ID') === pid) { proj = projects[px]; break; } }
-  var hint = document.getElementById('lf-foto-hint');
-  var link = document.getElementById('lf-foto-link');
-  var fotoInput = document.getElementById('lf-foto');
-  if (proj && p(proj,'FolderFoto')) {
-    if (hint) { hint.style.display = 'block'; }
-    if (link) { link.href = p(proj,'FolderFoto'); }
-    if (fotoInput) { fotoInput.value = p(proj,'FolderFoto'); }
-  } else {
-    if (hint) hint.style.display = 'none';
-    if (fotoInput) fotoInput.value = '';
-  }
+  var hint = document.getElementById('lf-foto-hint'), link = document.getElementById('lf-foto-link');
+  if (proj && p(proj,'FolderFoto')) { hint.style.display = 'block'; link.href = p(proj,'FolderFoto'); }
+  else hint.style.display = 'none';
 }
 function showFaseBobot() {
   var fase = document.getElementById('lf-fase') ? document.getElementById('lf-fase').value : '';
@@ -382,6 +382,7 @@ function renderProjectFilter() {
   else bn.style.display = 'none';
 }
 window.onload = function() {
+  fotoPicker = moonaFotoPicker(document.getElementById('lf-foto-picker'), { onPesan: showToast });
   Promise.all([loadLaps(), loadProjects(), loadUsers()]).then(function(){ renderProjectFilter(); renderLaps(); updateStats(); });
 };
 
@@ -482,7 +483,7 @@ function renderLaps() {
       html += '<div class="lap-label">Catatan HOS</div><div class="lap-val" style="color:' + (status === 'Rejected' ? 'var(--red)' : 'var(--teal)') + '">' + p(l,'CatatanApproval') + '</div>';
     }
     html += '</div>';
-    if (foto) html += '<div class="foto-link"><a href="' + foto + '" target="_blank">Lihat foto/screenshot &rarr;</a></div>';
+    if (foto) html += moonaFotoStrip(foto);
     if (isHOS() && status === 'Pending') {
       html += '<div class="lap-actions">';
       html += '<button class="btn btn-sm btn-green" onclick="openApproval(\'' + p(l,'ID') + '\')">Approve</button>';
@@ -499,6 +500,9 @@ function openLapForm() {
   var ids = ['lf-project','lf-fase','lf-persen','lf-desc','lf-foto','lf-assign'];
   for (var i = 0; i < ids.length; i++) { var el = document.getElementById(ids[i]); if (el) el.value = ''; }
   if (S) { var pic = document.getElementById('lf-pic'); if (pic) pic.value = S.nama; }
+  if (fotoPicker) fotoPicker.reset();
+  document.getElementById('lf-error').style.display = 'none';
+  var hint0 = document.getElementById('lf-foto-hint'); if (hint0) hint0.style.display = 'none';
   // Kalau sedang memfilter 1 proyek, langsung pilih proyek itu
   var lfp = document.getElementById('lf-project');
   if (filterProject && lfp.querySelector('option[value="' + filterProject + '"]')) { lfp.value = filterProject; onDesignProjectChange(); }
@@ -511,28 +515,32 @@ function saveLap() {
   var persen = document.getElementById('lf-persen').value;
   var desc = document.getElementById('lf-desc').value.trim();
   var pic = document.getElementById('lf-pic').value;
+  var errBox = document.getElementById('lf-error'); errBox.style.display = 'none';
   if (!projectId || !fase || !persen || !desc || !pic) { showToast('Lengkapi field wajib'); return; }
+  if (fotoPicker && !fotoPicker.siap()) { showToast('Tunggu sebentar, foto sedang disiapkan'); return; }
   var btn = document.getElementById('save-lap-btn');
-  btn.textContent = 'Mengirim...'; btn.disabled = true;
-  var payload = {
-    action: 'addLaporanDesign',
-    projectId: projectId, pic: pic, fase: fase,
-    persentase: persen, deskripsi: desc,
-    fotoUrl: document.getElementById('lf-foto').value.trim(),
-    assignKe: document.getElementById('lf-assign').value
-  };
-  fetch(API, { method: 'POST', body: JSON.stringify(payload) })
-    .then(function(r){return r.json();})
-    .then(function(d){
-      if (d.status === 'ok') {
-        closeModal('modal-lap'); showToast('Laporan terkirim, menunggu approval!');
-        loadLaps();
-      } else {
-        showToast('Gagal: ' + d.message);
-      }
-    })
-    .catch(function(e){ showToast('Error: ' + e.message); })
-    .then(function(){ btn.textContent = 'Kirim Laporan'; btn.disabled = false; });
+  var linkManual = document.getElementById('lf-foto').value.trim();
+  btn.disabled = true;
+  var unggah = (fotoPicker && fotoPicker.jumlah())
+    ? fotoPicker.unggah({ projectId: projectId, jenis: 'design', tanggal: moonaToday() }, function(ke, total){ btn.textContent = 'Mengunggah foto ' + ke + '/' + total + '…'; })
+    : Promise.resolve([]);
+  unggah.then(function(urls) {
+    btn.textContent = 'Mengirim…';
+    return fetch(API, { method: 'POST', body: JSON.stringify({
+      action: 'addLaporanDesign',
+      projectId: projectId, pic: pic, fase: fase,
+      persentase: persen, deskripsi: desc,
+      fotoUrl: urls.concat(linkManual ? [linkManual] : []).join('\n'),
+      assignKe: document.getElementById('lf-assign').value
+    }) }).then(function(r){ return r.json(); });
+  }).then(function(d){
+    if (!d || d.status !== 'ok') throw new Error((d && d.message) || 'Laporan gagal dikirim');
+    closeModal('modal-lap'); showToast('Laporan terkirim, menunggu approval!');
+    loadLaps();
+  }).catch(function(e){
+    errBox.textContent = 'Belum terkirim: ' + moonaPesanError(e) + '. Data di form masih tersimpan, tekan Kirim Laporan lagi.';
+    errBox.style.display = 'block';
+  }).then(function(){ btn.textContent = 'Kirim Laporan'; btn.disabled = false; });
 }
 
 function openApproval(id) {
@@ -542,7 +550,8 @@ function openApproval(id) {
   if (!l) return;
   var pr = null;
   for (var j = 0; j < projects.length; j++) { if (p(projects[j],'ID') === p(l,'Project_ID')) { pr = projects[j]; break; } }
-  document.getElementById('ap-info').innerHTML = '<strong>' + (pr ? p(pr,'NamaProyek') : '-') + '</strong><br>' + p(l,'FaseDesign') + ' &middot; ' + p(l,'Persentase') + '% &middot; PIC: ' + p(l,'PIC') + '<br><span style="color:var(--text3)">' + p(l,'Deskripsi') + '</span>';
+  document.getElementById('ap-info').innerHTML = '<strong>' + moonaEsc(pr ? p(pr,'NamaProyek') : '-') + '</strong><br>' + moonaEsc(p(l,'FaseDesign')) + ' &middot; ' + moonaEsc(p(l,'Persentase')) + '% &middot; PIC: ' + moonaEsc(p(l,'PIC')) + '<br><span style="color:var(--text3)">' + moonaEsc(p(l,'Deskripsi')) + '</span>';
+  document.getElementById('ap-foto').innerHTML = moonaFotoStrip(p(l,'FotoURL'), { max: 12, size: 400 });
   document.getElementById('ap-catatan').value = '';
   document.getElementById('modal-approve').classList.add('open');
 }

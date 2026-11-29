@@ -379,3 +379,165 @@ function moonaInstallBanner() {
 document.addEventListener('moona-installable', moonaInstallBanner);
 document.addEventListener('moona-installed', function () { var el = document.getElementById('mx-install'); if (el) el.remove(); });
 window.addEventListener('load', function () { setTimeout(moonaInstallBanner, 1500); });
+
+// ============================================================
+// FOTO LAPORAN — ambil dari kamera/galeri HP, dikecilkan di HP,
+// lalu diunggah ke folder Drive proyek lewat backend (aksi uploadFoto).
+// Dipakai di Laporan Build, Laporan Design, dan portal klien (thumbnail).
+// ============================================================
+var MOONA_FOTO_SISI = 1600, MOONA_FOTO_MUTU = 0.78, MOONA_FOTO_MAKS = 12;
+
+function moonaEsc(s) {
+  return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+// ID file Drive dari link (folder tidak dihitung sebagai file)
+function moonaDriveId(url) {
+  var m = String(url || '').match(/(?:\/file\/d\/|[?&]id=)([\w-]{20,})/);
+  return m ? m[1] : '';
+}
+// Isi kolom FotoURL → daftar link unik (bisa beberapa, dipisah baris baru / koma / spasi)
+function moonaFotoList(v) {
+  var out = [];
+  String(v || '').split(/[\s,]+/).forEach(function (u) { u = u.trim(); if (/^https?:\/\//i.test(u) && out.indexOf(u) < 0) out.push(u); });
+  return out;
+}
+function moonaFotoThumb(url, w) {
+  var id = moonaDriveId(url);
+  return id ? 'https://drive.google.com/thumbnail?id=' + id + '&sz=w' + (w || 400) : '';
+}
+// Deretan thumbnail untuk kartu laporan & layar approval. Link yang bukan foto (folder) tampil sebagai tombol.
+function moonaFotoStrip(v, opt) {
+  opt = opt || {};
+  var list = moonaFotoList(v);
+  if (!list.length) return '';
+  var max = opt.max || 8, html = '<div class="mx-thumbs">';
+  list.slice(0, max).forEach(function (u) {
+    var t = moonaFotoThumb(u, opt.size || 320);
+    html += t
+      ? '<a class="mx-thumb" href="' + moonaEsc(u) + '" target="_blank" rel="noopener"><img src="' + moonaEsc(t) + '" alt="Foto laporan" loading="lazy" onerror="this.parentNode.classList.add(\'is-link\');this.remove()"><span>Buka foto</span></a>'
+      : '<a class="mx-thumb is-link" href="' + moonaEsc(u) + '" target="_blank" rel="noopener"><span>' + (/\/folders\//.test(u) ? 'Buka folder foto' : 'Buka link foto') + '</span></a>';
+  });
+  if (list.length > max) html += '<span class="mx-thumb-more">+' + (list.length - max) + '</span>';
+  return html + '</div>';
+}
+
+// Kecilkan foto di HP: sisi terpanjang 1600 px, JPEG. Foto 4–8 MB biasanya jadi 200–500 KB.
+function moonaKecilkanFoto(file) {
+  return new Promise(function (resolve, reject) {
+    var url = URL.createObjectURL(file), img = new Image();
+    img.onload = function () {
+      try {
+        var w = img.naturalWidth, h = img.naturalHeight, s = Math.min(1, MOONA_FOTO_SISI / Math.max(w, h));
+        var c = document.createElement('canvas');
+        c.width = Math.max(1, Math.round(w * s)); c.height = Math.max(1, Math.round(h * s));
+        var g = c.getContext('2d');
+        g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
+        g.drawImage(img, 0, 0, c.width, c.height);
+        URL.revokeObjectURL(url);
+        resolve(c.toDataURL('image/jpeg', MOONA_FOTO_MUTU));
+      } catch (e) { URL.revokeObjectURL(url); reject(e); }
+    };
+    img.onerror = function () { URL.revokeObjectURL(url); reject(new Error('"' + (file.name || 'file') + '" bukan foto atau tidak bisa dibaca')); };
+    img.src = url;
+  });
+}
+
+// Pesan error yang bisa dibaca tim (error jaringan bawaan browser berbahasa Inggris)
+function moonaPesanError(e) {
+  var m = (e && e.message) || String(e || '');
+  if (!m || /failed to fetch|load failed|networkerror|network request failed|timed? ?out/i.test(m)) return 'koneksi terputus';
+  return m;
+}
+
+function moonaUnggahFoto(dataUrl, info) {
+  return fetch(MOONA_API, { method: 'POST', body: JSON.stringify({ action: 'uploadFoto', data: dataUrl, projectId: info.projectId, jenis: info.jenis || 'build', tanggal: info.tanggal || '' }) })
+    .then(function (r) { return r.json(); })
+    .then(function (d) {
+      if (d && d.status === 'ok') return d;
+      var msg = (d && d.message) || 'Upload gagal';
+      if (/not defined|tidak dikenal/i.test(msg)) msg = 'fitur upload foto belum aktif di server, backend perlu di-update';
+      var err = new Error(msg); err.permanen = !!(d && (d.code === 'FORBIDDEN' || d.code === 'AUTH')) || /belum aktif/.test(msg);
+      throw err;
+    });
+}
+
+// Pasang pemilih foto di sebuah wadah. Mengembalikan:
+//   jumlah()  → banyak foto terpilih      siap() → semua foto selesai dikecilkan
+//   reset()   → kosongkan
+//   unggah({projectId, jenis, tanggal}, onProgress(ke, total)) → Promise<[url foto]>
+//     Foto yang sudah terunggah tidak diunggah ulang saat dicoba lagi.
+function moonaFotoPicker(el, opt) {
+  opt = opt || {};
+  var items = [], seq = 0, sibuk = false;
+  el.innerHTML = '<div class="mx-foto"><div class="mx-foto-grid"></div>' +
+    '<label class="mx-foto-add"><input type="file" accept="image/*" multiple><span class="mx-foto-add-ic" aria-hidden="true">+</span><span>Tambah foto</span></label>' +
+    '<div class="mx-foto-note">Dari kamera atau galeri, maksimal ' + MOONA_FOTO_MAKS + ' foto. Ukuran dikecilkan otomatis.</div></div>';
+  var grid = el.querySelector('.mx-foto-grid'), input = el.querySelector('input[type=file]'), add = el.querySelector('.mx-foto-add');
+  function pesan(m) { if (opt.onPesan) opt.onPesan(m); }
+  function render() {
+    grid.innerHTML = items.map(function (it) {
+      var st = it.status === 'proses' ? '<span class="mx-foto-st">Menyiapkan…</span>'
+        : it.status === 'naik' ? '<span class="mx-foto-st">Mengunggah…</span>'
+        : it.status === 'ok' ? '<span class="mx-foto-st ok">Terunggah</span>'
+        : it.status === 'gagal' ? '<span class="mx-foto-st err">Gagal</span>' : '';
+      return '<div class="mx-foto-item' + (it.status === 'gagal' ? ' is-err' : '') + '" data-id="' + it.id + '">' +
+        (it.src ? '<img src="' + it.src + '" alt="">' : '') + st +
+        (sibuk ? '' : '<button type="button" class="mx-foto-x" aria-label="Hapus foto">×</button>') + '</div>';
+    }).join('');
+    add.style.display = (items.length >= MOONA_FOTO_MAKS || sibuk) ? 'none' : '';
+  }
+  grid.addEventListener('click', function (e) {
+    var b = e.target.closest ? e.target.closest('.mx-foto-x') : null;
+    if (!b || sibuk) return;
+    var id = +b.parentNode.getAttribute('data-id');
+    items = items.filter(function (x) { return x.id !== id; });
+    render();
+  });
+  input.addEventListener('change', function () {
+    var files = Array.prototype.slice.call(input.files || []);
+    input.value = '';
+    var sisa = MOONA_FOTO_MAKS - items.length;
+    if (files.length > sisa) pesan('Maksimal ' + MOONA_FOTO_MAKS + ' foto per laporan');
+    files.slice(0, Math.max(0, sisa)).forEach(function (f) {
+      var it = { id: ++seq, status: 'proses', src: '', data: '', url: '' };
+      items.push(it);
+      moonaKecilkanFoto(f).then(function (d) { it.data = d; it.src = d; it.status = ''; render(); })
+        .catch(function (e) { items = items.filter(function (x) { return x !== it; }); render(); pesan(e.message); });
+    });
+    render();
+  });
+  render();
+  return {
+    jumlah: function () { return items.length; },
+    siap: function () { return items.every(function (x) { return x.status !== 'proses'; }); },
+    reset: function () { items = []; sibuk = false; render(); },
+    unggah: function (info, onProgress) {
+      var total = items.length, selesai = items.filter(function (x) { return x.status === 'ok'; }).length;
+      var antre = items.filter(function (x) { return x.status !== 'ok'; }), stop = null;
+      sibuk = true; render();
+      var jalan = Promise.resolve();
+      antre.forEach(function (it) {
+        jalan = jalan.then(function () {
+          if (stop) { it.status = 'gagal'; return; }
+          it.status = 'naik'; render();
+          if (onProgress) onProgress(selesai + 1, total);
+          var coba = function (n) {
+            return moonaUnggahFoto(it.data, info).catch(function (e) { if (n > 1 && !e.permanen) return coba(n - 1); throw e; });
+          };
+          return coba(2)
+            .then(function (d) { it.status = 'ok'; it.url = d.url; selesai++; render(); })
+            .catch(function (e) { it.status = 'gagal'; render(); if (e.permanen) stop = e; else if (!stop) it.err = moonaPesanError(e); });
+        });
+      });
+      return jalan.then(function () {
+        sibuk = false; render();
+        var gagal = items.filter(function (x) { return x.status === 'gagal'; });
+        if (gagal.length) {
+          var alasan = stop ? stop.message : (gagal[0].err || 'koneksi terputus');
+          throw new Error(gagal.length + ' foto gagal diunggah (' + alasan + '). Coba kirim lagi, atau hapus foto yang gagal');
+        }
+        return items.map(function (x) { return x.url; });
+      });
+    }
+  };
+}

@@ -59,7 +59,8 @@ function dispatchPost(action, data) {
     if (action === 'addLaporanBuild') return addLaporanBuild(data);
     if (action === 'addLaporanBuildBatch') return addLaporanBuildBatch(data);
     if (action === 'approvalLaporanBuild') return approvalLaporanBuild(data);
-    if (action === 'uploadFoto') return uploadFoto(data);
+    if (action === 'approvalLaporanBuildBatch') return approvalLaporanBuildBatch(data);
+    if (action === 'uploadFoto') return mxUploadFoto(data);
     // MEETINGS
     if (action === 'addMeeting') return addMeeting(data);
     if (action === 'deleteMeeting') return deleteMeeting(data);
@@ -261,6 +262,7 @@ var MX_PERM = {
   updateRABItem: 'projects', deleteRABItem: 'projects', renameRABKelompok: 'projects', deleteRABKelompok: 'projects',
   addLaporanDesign: 'laporan-design', approvalLaporanDesign: 'laporan-design',
   addLaporanBuild: 'laporan-build', addLaporanBuildBatch: 'laporan-build', approvalLaporanBuild: 'laporan-build',
+  approvalLaporanBuildBatch: 'laporan-build',
   uploadFoto: 'laporan-design,laporan-build',
   addMeeting: 'meetings,crm', deleteMeeting: 'meetings', updateMeeting: 'meetings',
   addActionItem: 'meetings', updateActionStatus: 'meetings',
@@ -278,6 +280,7 @@ var MX_PERM = {
 var MX_ROLE_ONLY = {
   approvalLaporanDesign: ['StudioHead'],
   approvalLaporanBuild: ['OperasionalManager'],
+  approvalLaporanBuildBatch: ['OperasionalManager'],
   approvalSOP: [],
   deleteSOP: []
 };
@@ -779,24 +782,246 @@ function approvalLaporanBuild(data) {
   return response({ status: 'ok' });
 }
 
+// Satu laporan harian = satu kali kirim, berisi banyak item pekerjaan.
+// Kolom tambahan (dibuat otomatis kalau belum ada): Laporan_ID, TanggalLaporan, Kendala.
+// Anti-duplikat: browser mengirim laporanId yang sama saat kirim ulang (misal sinyal putus),
+// jadi laporan yang sudah tersimpan tidak tercatat dua kali.
 function addLaporanBuildBatch(data) {
-  // Multi-item submit per laporan
-  const items = Array.isArray(data.items) ? data.items : [];
-  const ids = [];
-  for (let i = 0; i < items.length; i++) {
-    const it = items[i];
-    const id = 'LPB-' + nowId() + '-' + i;
-    sheet('LaporanBuild').appendRow([
-      id, data.projectId, nowStr(), data.pic,
-      it.rabId || '', it.namaItem,
-      it.progressItem, it.keterangan || '',
-      data.fotoUrl || '', data.jumlahTukang || '0',
-      'Pending',                // StatusApproval (K)
-      ''                        // CatatanApproval (L)
-    ]);
-    ids.push(id);
+  var items = Array.isArray(data.items) ? data.items : [];
+  if (!data.projectId) return response({ status: 'error', message: 'Proyek wajib dipilih' });
+  if (!items.length) return response({ status: 'error', message: 'Tambahkan minimal 1 item pekerjaan' });
+  if (items.length > 50) return response({ status: 'error', message: 'Maksimal 50 item per laporan' });
+  for (var v = 0; v < items.length; v++) {
+    var pv = parseFloat(items[v].progressItem);
+    if (isNaN(pv) || pv < 0 || pv > 100) return response({ status: 'error', message: 'Item ' + (v + 1) + ': progress harus 0-100' });
   }
-  return response({ status: 'ok', ids: ids });
+  var sh = sheet('LaporanBuild');
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var headers = mxEnsureCols_(sh, ['Laporan_ID', 'TanggalLaporan', 'Kendala']);
+    var cLap = headers.indexOf('Laporan_ID'), cTgl = headers.indexOf('TanggalLaporan'), cKen = headers.indexOf('Kendala');
+    var laporanId = String(data.laporanId || '').replace(/[^\w-]/g, '').slice(0, 60) || ('LAP-' + nowId());
+    var rows = sh.getDataRange().getValues(), lama = [];
+    for (var r = 1; r < rows.length; r++) if (String(rows[r][cLap]) === laporanId) lama.push(String(rows[r][0]));
+    if (lama.length) { data.id = laporanId; return response({ status: 'ok', ids: lama, laporanId: laporanId, duplikat: true }); }
+
+    var tgl = mxIsoDate_(data.tanggalLaporan) || mxToday_();
+    var pic = String(data.pic || (data.actor && data.actor.nama) || '');
+    var base = nowId(), waktu = nowStr(), out = [], ids = [];
+    for (var i = 0; i < items.length; i++) {
+      var it = items[i], id = 'LPB-' + base + '-' + i;
+      var row = [
+        id, data.projectId, waktu, pic,
+        it.rabId || '', it.namaItem || '',
+        it.progressItem, it.keterangan || '',
+        data.fotoUrl || '', data.jumlahTukang || '0',
+        'Pending',                // StatusApproval (K)
+        ''                        // CatatanApproval (L)
+      ];
+      while (row.length < headers.length) row.push('');
+      row[cLap] = laporanId;
+      row[cTgl] = "'" + tgl;      // tanda ' = simpan sebagai teks, supaya formatnya tetap YYYY-MM-DD
+      row[cKen] = String(data.kendala || '').slice(0, 2000);
+      out.push(row);
+      ids.push(id);
+    }
+    sh.getRange(sh.getLastRow() + 1, 1, out.length, headers.length).setValues(out);
+    data.id = laporanId;          // dicatat di Log Aktivitas
+    return response({ status: 'ok', ids: ids, laporanId: laporanId });
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+// Approve / reject banyak item sekaligus (tombol "Approve semua" per laporan).
+// Hanya item yang masih Pending yang diubah. Item yang di-approve meng-update realisasi RAB.
+function approvalLaporanBuildBatch(data) {
+  var ids = (Array.isArray(data.ids) ? data.ids : []).map(String).filter(function (x) { return x; });
+  var status = String(data.status || '');
+  var catatan = String(data.catatan || '').slice(0, 2000);
+  if (!ids.length) return response({ status: 'error', message: 'Pilih minimal 1 item' });
+  if (status !== 'Approved' && status !== 'Rejected') return response({ status: 'error', message: 'Status tidak valid' });
+  if (status === 'Rejected' && !catatan.trim()) return response({ status: 'error', message: 'Reject wajib disertai catatan' });
+  var sh = sheet('LaporanBuild');
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var rows = sh.getDataRange().getValues(), h = rows[0].map(function (x) { return String(x).trim(); });
+    var cSt = h.indexOf('StatusApproval'), cCat = h.indexOf('CatatanApproval');
+    var cRab = h.indexOf('RAB_ID'), cProg = h.indexOf('ProgressItem'), cLap = h.indexOf('Laporan_ID');
+    if (cSt < 0 || cCat < 0) return response({ status: 'error', message: 'Kolom StatusApproval/CatatanApproval tidak ditemukan' });
+    var mau = {}; ids.forEach(function (x) { mau[x] = true; });
+    var diubah = [], dilewati = 0, rab = {}, lapId = '';
+    for (var i = 1; i < rows.length; i++) {
+      var id = String(rows[i][0]);
+      if (!mau[id]) continue;
+      var st = String(rows[i][cSt] || 'Pending');
+      if (st !== 'Pending') { dilewati++; continue; }
+      sh.getRange(i + 1, cSt + 1).setValue(status);
+      sh.getRange(i + 1, cCat + 1).setValue(catatan);
+      diubah.push(id);
+      if (!lapId && cLap >= 0) lapId = String(rows[i][cLap] || '');
+      if (status === 'Approved' && cRab >= 0 && rows[i][cRab] !== '') {
+        var prog = parseFloat(rows[i][cProg]);
+        if (!isNaN(prog)) rab[String(rows[i][cRab])] = prog;
+      }
+    }
+    var rabDiubah = 0, rabIds = Object.keys(rab);
+    if (rabIds.length) {
+      var rs = sheet('RAB'), rr = rs.getDataRange().getValues();
+      var cReal = rr[0].map(function (x) { return String(x).trim(); }).indexOf('Realisasi');
+      if (cReal >= 0) {
+        for (var j = 1; j < rr.length; j++) {
+          var rid = String(rr[j][0]);
+          if (rab.hasOwnProperty(rid)) { rs.getRange(j + 1, cReal + 1).setValue(rab[rid]); rabDiubah++; }
+        }
+      }
+    }
+    data.id = lapId || diubah.join(',').slice(0, 200);   // dicatat di Log Aktivitas
+    return response({ status: 'ok', updated: diubah.length, ids: diubah, skipped: dilewati, rabUpdated: rabDiubah });
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+// ════════════════════════════════════════════════════
+// FOTO LAPORAN — upload langsung dari HP
+// ════════════════════════════════════════════════════
+// Browser mengecilkan foto dulu (±1600 px, JPEG), lalu mengirimnya sebagai base64.
+// Disimpan ke folder Drive proyek:  <folder proyek>/<Laporan Build|Laporan Design>/<YYYY-MM-DD>/
+// Folder proyek = link di kolom FolderFoto proyek; kalau kosong/tidak bisa diakses, dibuat otomatis
+// di "Moona Hub — Foto Proyek" (dan linknya diisikan ke FolderFoto kalau kolom itu masih kosong).
+var MX_FOTO_MAX_BYTES = 8 * 1024 * 1024;
+function mxUploadFoto(data) {
+  var b64 = String(data.data || ''), mime = String(data.mimeType || 'image/jpeg');
+  var m = b64.match(/^data:([\w.+-]+\/[\w.+-]+);base64,/);
+  if (m) { mime = m[1]; b64 = b64.slice(m[0].length); }
+  if (!/^image\/(jpeg|png|webp|gif|heic|heif)$/.test(mime)) return response({ status: 'error', message: 'Format foto tidak didukung' });
+  if (!b64) return response({ status: 'error', message: 'Foto kosong' });
+  if (b64.length > MX_FOTO_MAX_BYTES * 4 / 3) return response({ status: 'error', message: 'Foto terlalu besar (maks 8 MB)' });
+  var proj = data.projectId ? getById('Projects', String(data.projectId)) : null;
+  if (!proj) return response({ status: 'error', message: 'Proyek tidak ditemukan' });
+
+  var jenis = data.jenis === 'design' ? 'Laporan Design' : 'Laporan Build';
+  var tgl = mxIsoDate_(data.tanggal) || mxToday_();
+  var ext = mime === 'image/png' ? 'png' : mime === 'image/webp' ? 'webp' : mime === 'image/gif' ? 'gif' : 'jpg';
+  var nama = tgl + '_' + Utilities.formatDate(new Date(), 'Asia/Jakarta', 'HHmmss') + '_' + Math.floor(Math.random() * 9000 + 1000) + '.' + ext;
+  var blob = Utilities.newBlob(Utilities.base64Decode(b64), mime, nama);
+
+  var file = mxFolderFotoLaporan_(proj, jenis, tgl).createFile(blob);
+  var publik = true;
+  // Supaya thumbnail tampil di hub & portal klien. Sama seperti cara lama ("Anyone with link"),
+  // tapi per file, bukan seluruh folder.
+  try { file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW); } catch (e) { publik = false; }
+  var fid = file.getId();
+  data.id = fid;                  // dicatat di Log Aktivitas
+  return response({
+    status: 'ok', id: fid, publik: publik,
+    url: 'https://drive.google.com/file/d/' + fid + '/view',
+    thumb: 'https://drive.google.com/thumbnail?id=' + fid + '&sz=w800'
+  });
+}
+
+function mxFolderFotoLaporan_(proj, jenis, tgl) {
+  var lock = LockService.getScriptLock();   // cegah folder tanggal dobel saat beberapa foto diunggah bersamaan
+  lock.waitLock(20000);
+  try {
+    var h = proj.headers.map(function (x) { return String(x).trim(); }), row = proj.data;
+    var cNama = h.indexOf('NamaProyek'), cFolder = h.indexOf('FolderFoto');
+    var link = cFolder >= 0 ? String(row[cFolder] || '').trim() : '';
+    var kandidat = [];
+    var fid = mxDriveId_(link);
+    if (fid) { try { kandidat.push(DriveApp.getFolderById(fid)); } catch (e) {} }
+    for (var k = 0; k < kandidat.length; k++) {
+      try { return mxSubfolder_(mxSubfolder_(kandidat[k], jenis), tgl); } catch (e) {}   // folder proyek tidak bisa ditulisi → pakai cadangan
+    }
+    var namaProyek = (cNama >= 0 ? String(row[cNama] || '') : '') || String(row[0]);
+    var folderProyek = mxSubfolder_(mxFolderRoot_('MOONA_FOTO_FOLDER', 'Moona Hub — Foto Proyek'), mxNamaAman_(namaProyek) + ' (' + row[0] + ')');
+    if (cFolder >= 0 && !link) sheet('Projects').getRange(proj.row, cFolder + 1).setValue(folderProyek.getUrl());
+    return mxSubfolder_(mxSubfolder_(folderProyek, jenis), tgl);
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+// ════════════════════════════════════════════════════
+// BACKUP HARIAN DATABASE
+// ════════════════════════════════════════════════════
+// Setiap hari ±01.00 WIB: seluruh spreadsheet diekspor ke file .xlsx di folder Drive
+// "Moona Hub — Backup Database". Backup lebih dari 30 hari dibuang ke Sampah otomatis.
+// PASANG SEKALI: di editor Apps Script pilih fungsi mxPasangBackupHarian → Jalankan → izinkan akses.
+// Memulihkan data: buka file backup tanggal sebelum kejadian, salin baris/sheet yang hilang.
+var MX_BACKUP_HARI = 30, MX_BACKUP_AWALAN = 'Moona Hub DB ';
+function mxPasangBackupHarian() {
+  ScriptApp.getProjectTriggers().forEach(function (t) {
+    if (t.getHandlerFunction() === 'mxBackupHarian') ScriptApp.deleteTrigger(t);
+  });
+  ScriptApp.newTrigger('mxBackupHarian').timeBased().everyDays(1).atHour(1).inTimezone('Asia/Jakarta').create();
+  var hasil = mxBackupHarian();
+  var pesan = 'Backup harian terpasang (setiap hari ±01.00 WIB). Backup pertama: ' + hasil +
+    '. Folder: ' + mxFolderRoot_('MOONA_BACKUP_FOLDER', 'Moona Hub — Backup Database').getUrl();
+  Logger.log(pesan);
+  return pesan;
+}
+
+function mxBackupHarian() {
+  try {
+    var ssx = ss(), tgl = mxToday_(), nama = MX_BACKUP_AWALAN + tgl;
+    var folder = mxFolderRoot_('MOONA_BACKUP_FOLDER', 'Moona Hub — Backup Database');
+    ['.xlsx', ''].forEach(function (akhiran) {   // dijalankan ulang di hari yang sama → ganti file hari itu
+      var lama = folder.getFilesByName(nama + akhiran);
+      while (lama.hasNext()) lama.next().setTrashed(true);
+    });
+    var cara = 'xlsx';
+    try {
+      var res = UrlFetchApp.fetch('https://docs.google.com/spreadsheets/d/' + ssx.getId() + '/export?format=xlsx', {
+        headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() }, muteHttpExceptions: true
+      });
+      if (res.getResponseCode() !== 200) throw new Error('HTTP ' + res.getResponseCode());
+      folder.createFile(res.getBlob().setName(nama + '.xlsx'));
+    } catch (e) {
+      cara = 'salinan Sheets';          // cadangan: salinan file utuh
+      DriveApp.getFileById(ssx.getId()).makeCopy(nama, folder);
+    }
+    var batas = new Date(Date.now() - MX_BACKUP_HARI * 864e5), it = folder.getFiles(), dibuang = 0;
+    while (it.hasNext()) {
+      var f = it.next();
+      if (f.getName().indexOf(MX_BACKUP_AWALAN) === 0 && f.getDateCreated() < batas) { f.setTrashed(true); dibuang++; }
+    }
+    logActivity('', 'Sistem', 'backupHarian', '', 'ok', nama + ' (' + cara + '), ' + dibuang + ' backup lama dibuang');
+    return nama + ' (' + cara + ')';
+  } catch (err) {
+    logActivity('', 'Sistem', 'backupHarian', '', 'error', err.toString());
+    throw err;                          // Google mengirim email ke pemilik script kalau trigger gagal
+  }
+}
+
+// ── Utilitas kecil ──
+function mxToday_() { return Utilities.formatDate(new Date(), 'Asia/Jakarta', 'yyyy-MM-dd'); }
+function mxIsoDate_(v) { var s = String(v || '').trim(); return /^\d{4}-\d{2}-\d{2}$/.test(s) ? s : ''; }
+function mxDriveId_(url) { var m = String(url || '').match(/(?:\/folders\/|\/d\/|[?&]id=)([\w-]{20,})/); return m ? m[1] : ''; }
+function mxNamaAman_(s) { return String(s || '').replace(/[\\\/:*?"<>|#]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80) || 'Proyek'; }
+function mxSubfolder_(induk, nama) { var it = induk.getFoldersByName(nama); return it.hasNext() ? it.next() : induk.createFolder(nama); }
+// Folder utama yang ID-nya disimpan di Script Properties (dibuat sekali di Drive pemilik script)
+function mxFolderRoot_(kunci, nama) {
+  var props = PropertiesService.getScriptProperties(), id = props.getProperty(kunci);
+  if (id) { try { var f = DriveApp.getFolderById(id); if (!f.isTrashed()) return f; } catch (e) {} }
+  var baru = DriveApp.createFolder(nama);
+  props.setProperty(kunci, baru.getId());
+  return baru;
+}
+// Pastikan kolom-kolom ini ada di baris judul (ditambahkan di ujung kanan). Mengembalikan daftar judul.
+function mxEnsureCols_(sh, names) {
+  var lastCol = Math.max(sh.getLastColumn(), 1);
+  var headers = sh.getRange(1, 1, 1, lastCol).getValues()[0].map(function (x) { return String(x).trim(); });
+  while (headers.length && headers[headers.length - 1] === '') headers.pop();
+  var kurang = names.filter(function (n) { return headers.indexOf(n) < 0; });
+  if (kurang.length) {
+    sh.getRange(1, headers.length + 1, 1, kurang.length).setValues([kurang]);
+    headers = headers.concat(kurang);
+  }
+  return headers;
 }
 
 // ── MEETINGS ──
@@ -1503,6 +1728,7 @@ function logActivity(actorId, actorRole, action, targetId, result, summary) {
 function moduleOf(action) {
   var a = String(action || '');
   if (a === 'login') return 'Auth';
+  if (a === 'backupHarian') return 'Sistem';
   if (a.indexOf('Lead') >= 0 || a.indexOf('FollowUp') >= 0) return 'CRM';
   if (a.indexOf('Project') >= 0 || a.indexOf('RAB') >= 0) return 'Projects';
   if (a.indexOf('LaporanDesign') >= 0) return 'Laporan Design';
