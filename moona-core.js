@@ -303,3 +303,79 @@ function moonaRefreshAccess() {
     })
     .catch(function () {});
 }
+
+// ============================================================
+// APP DI HP (PWA) — daftarkan service worker supaya hub bisa
+// di-install ke layar utama Android & iPhone.
+// Portal klien (client-view) sengaja tidak ikut.
+// ============================================================
+var moonaInstallPrompt = null;
+function moonaIsStandalone() {
+  return (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
+}
+if (!/moona-v2-client-view(\.html)?$/.test(location.pathname)) {
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('/sw.js').catch(function () {});
+    });
+  }
+  // Android/Chrome: simpan tawaran "Install app" supaya bisa dipicu dari tombol sendiri.
+  window.addEventListener('beforeinstallprompt', function (e) {
+    e.preventDefault();
+    moonaInstallPrompt = e;
+    document.dispatchEvent(new Event('moona-installable'));
+  });
+  window.addEventListener('appinstalled', function () {
+    moonaInstallPrompt = null;
+    document.dispatchEvent(new Event('moona-installed'));
+  });
+}
+
+// Banner kecil "Pasang Moona Hub" — hanya di HP, hanya kalau belum di-install,
+// bisa ditutup (muncul lagi setelah 14 hari).
+function moonaInstallBanner() {
+  if (/moona-v2-client-view(\.html)?$/.test(location.pathname)) return;
+  if (moonaIsStandalone() || window.innerWidth > 960) return;
+  try { var d = +localStorage.getItem('moona_install_dismiss') || 0; if (Date.now() - d < 14 * 864e5) return; } catch (e) {}
+  if (document.getElementById('mx-install')) return;
+
+  var ua = navigator.userAgent;
+  var ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+  var iosSafari = ios && !/CriOS|FxiOS|EdgiOS|OPiOS/.test(ua);
+  var msg, btn = '';
+  if (moonaInstallPrompt) {
+    msg = 'Pasang Moona Hub di HP supaya bisa dibuka seperti aplikasi.';
+    btn = '<button type="button" class="mx-install-go">Pasang</button>';
+  } else if (iosSafari) {
+    msg = 'Pasang di iPhone: ketuk tombol <b>Share</b> <span aria-hidden="true">⬆︎</span> lalu pilih <b>Add to Home Screen</b>.';
+  } else if (ios) {
+    msg = 'Untuk memasang Moona Hub di iPhone, buka halaman ini di <b>Safari</b>.';
+  } else {
+    return; // Android: tunggu sampai Chrome siap menawarkan install
+  }
+  if (!document.getElementById('mx-install-css')) {
+    var st = document.createElement('style'); st.id = 'mx-install-css';
+    st.textContent = '.mx-install{ position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:60; display:flex;align-items:center;gap:12px;padding:12px 10px 12px 12px; background:#fff;color:var(--mx-ink,#13223A);border:1px solid var(--mx-line,#E2E8F1);border-radius:14px; box-shadow:0 18px 40px -14px rgba(10,29,58,.35),0 2px 6px rgba(10,29,58,.08); font-family:var(--mx-font,system-ui,sans-serif);font-size:13.5px;line-height:1.45; } .mx-install-ic{width:40px;height:40px;border-radius:10px;flex-shrink:0} .mx-install-txt{flex:1;min-width:0} .mx-install-go{border:0;border-radius:9px;background:var(--mx-blue,#406EB6);color:#fff;font:inherit;font-weight:650;padding:9px 16px;cursor:pointer;flex-shrink:0} .mx-install-x{border:0;background:transparent;color:#7F8DA3;font-size:22px;line-height:1;width:32px;height:32px;border-radius:8px;cursor:pointer;flex-shrink:0} .mx-install-x:hover{background:#F3F6FA;color:#13223A}';
+    document.head.appendChild(st);
+  }
+  var el = document.createElement('div');
+  el.id = 'mx-install';
+  el.className = 'mx-install';
+  el.setAttribute('role', 'status');
+  el.innerHTML = '<img src="/icons/icon-192.png" alt="" class="mx-install-ic"><div class="mx-install-txt">' + msg + '</div>' + btn
+    + '<button type="button" class="mx-install-x" aria-label="Tutup">×</button>';
+  document.body.appendChild(el);
+  el.querySelector('.mx-install-x').addEventListener('click', function () {
+    try { localStorage.setItem('moona_install_dismiss', String(Date.now())); } catch (e) {}
+    el.remove();
+  });
+  var go = el.querySelector('.mx-install-go');
+  if (go) go.addEventListener('click', function () {
+    if (!moonaInstallPrompt) return;
+    moonaInstallPrompt.prompt();
+    moonaInstallPrompt.userChoice.finally(function () { moonaInstallPrompt = null; el.remove(); });
+  });
+}
+document.addEventListener('moona-installable', moonaInstallBanner);
+document.addEventListener('moona-installed', function () { var el = document.getElementById('mx-install'); if (el) el.remove(); });
+window.addEventListener('load', function () { setTimeout(moonaInstallBanner, 1500); });

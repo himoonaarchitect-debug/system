@@ -511,3 +511,12 @@ body.mx-client{background:var(--mx-paper)}
 .ar-actions .btn-red{background:#fff;color:#B3262D;border-color:#F0C4C6}
 .ar-actions .btn-red:hover{background:#FCEBEC;color:#992026}
 .ar-actions .btn-green{background:#fff;color:#1E7A4C;border-color:#BFE0CF}
+
+/* ==========================================================================
+   APP DI HP (PWA): banner pasang + mode aplikasi
+   ========================================================================== */
+@media print{.mx-install{display:none!important}}
+/* Saat dibuka sebagai app: jangan sampai teks terpilih tak sengaja saat tap menu */
+@media (display-mode:standalone){
+  .mx-topbar,.sidebar{-webkit-user-select:none;user-select:none}
+}

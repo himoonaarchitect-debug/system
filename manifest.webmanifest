@@ -1,0 +1,18 @@
+{
+  "id": "/",
+  "name": "Moona Hub",
+  "short_name": "Moona Hub",
+  "description": "Sistem operasional internal Moona Architect",
+  "lang": "id",
+  "start_url": "/moona-v2-login.html?source=app",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#F3F6FA",
+  "theme_color": "#0F2A4F",
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
