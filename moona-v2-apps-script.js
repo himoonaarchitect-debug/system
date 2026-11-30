@@ -73,6 +73,13 @@ function dispatchPost(action, data) {
     if (action === 'addCashflow') return addCashflow(data);
     if (action === 'deleteCashflow') return deleteCashflow(data);
     if (action === 'deleteInvoice') return deleteInvoice(data);
+    if (action === 'simpanInvoice') return simpanInvoice(data);
+    if (action === 'terbitkanInvoice') return terbitkanInvoice(data);
+    if (action === 'batalInvoice') return batalInvoice(data);
+    if (action === 'uploadBuktiBayar') return uploadBuktiBayar(data);
+    if (action === 'catatPembayaran') return catatPembayaran(data);
+    if (action === 'batalKwitansi') return batalKwitansi(data);
+    if (action === 'simpanPengaturanKeuangan') return simpanPengaturanKeuangan(data);
     // CONTENT
     if (action === 'addContentPlan') return addContentPlan(data);
     if (action === 'updateContentStatus') return updateContentStatus(data);
@@ -110,7 +117,7 @@ function dispatchPost(action, data) {
 function doGet(e) {
   var action = (e && e.parameter && e.parameter.action) || '';
   try {
-    if (!action) return response({ status: 'ok', message: 'Moona API v2 aktif' });
+    if (!action) return response({ status: 'ok', message: 'Moona API v2 aktif', versi: MX_VERSI });
     // Login lewat URL (GET) dimatikan: password tidak boleh muncul di alamat.
     if (action === 'login') return response({ status: 'error', code: 'LOGIN_POST', message: 'Muat ulang halaman login lalu coba lagi.' });
     // Aksi publik untuk portal klien (pakai token portal klien)
@@ -141,6 +148,10 @@ function routeGet_(e, u) {
   if (action === 'getActionItems') return getActionItems(e.parameter);
   if (action === 'getInvoices') return getInvoices();
   if (action === 'getCashflows') return getCashflows();
+  if (action === 'getKwitansi') return getKwitansi();
+  if (action === 'getPengaturanKeuangan') return getPengaturanKeuangan();
+  if (action === 'getDokumenKeuangan') return getDokumenKeuangan(e.parameter);
+  if (action === 'getBuktiBayar') return getBuktiBayar(e.parameter);
   if (action === 'getContentPlan') return getContentPlan(u);
   if (action === 'getClientChat') return getClientChat(e.parameter);
   if (action === 'getClientAccess') return getClientAccess();
@@ -234,6 +245,8 @@ function response(data) {
 // lalu izin modul untuk aksi itu. Ganti password = semua sid lama orang itu gugur.
 // Kunci rahasia dibuat otomatis sekali di Script Properties (MOONA_SESSION_SECRET).
 var MX_SESSION_DAYS = 30;
+// Penanda versi backend (tampil di <URL web app> tanpa parameter) — untuk cek deploy sudah masuk
+var MX_VERSI = '2026-11-30 invoice-kwitansi';
 
 // Aksi → modul yang boleh memakainya. Baca = punya akses modul (Lihat/Kelola).
 // Tulis = level Kelola. '*' = semua akun yang login. Owner selalu boleh.
@@ -246,6 +259,7 @@ var MX_PERM = {
   getLaporanDesign: 'laporan-design,projects', getLaporanBuild: 'laporan-build,projects',
   getMeetings: 'meetings,crm,dashboard', getActionItems: 'meetings,dashboard',
   getInvoices: 'finance', getCashflows: 'finance',
+  getKwitansi: 'finance', getPengaturanKeuangan: 'finance', getDokumenKeuangan: 'finance', getBuktiBayar: 'finance',
   getContentPlan: 'content,dashboard', getSosmedMetrics: 'content',
   getClientAccess: 'client-portal', getClientFiles: 'client-portal', getClientChat: 'client-portal',
   getSOP: 'sop', getTaskAssign: 'projects,dashboard',
@@ -267,6 +281,8 @@ var MX_PERM = {
   addMeeting: 'meetings,crm', deleteMeeting: 'meetings', updateMeeting: 'meetings',
   addActionItem: 'meetings', updateActionStatus: 'meetings',
   addInvoice: 'finance', updateInvoiceLunas: 'finance', addCashflow: 'finance', deleteCashflow: 'finance', deleteInvoice: 'finance',
+  simpanInvoice: 'finance', terbitkanInvoice: 'finance', batalInvoice: 'finance', uploadBuktiBayar: 'finance',
+  catatPembayaran: 'finance', batalKwitansi: 'finance', simpanPengaturanKeuangan: 'finance',
   addContentPlan: 'content', updateContentStatus: 'content', deleteContent: 'content',
   addSosmedMetrics: 'content', updateSosmedMetric: 'content', deleteSosmedMetric: 'content',
   addClientFile: 'client-portal', generateClientToken: 'client-portal', revokeClientAccess: 'client-portal',
@@ -282,7 +298,11 @@ var MX_ROLE_ONLY = {
   approvalLaporanBuild: ['OperasionalManager'],
   approvalLaporanBuildBatch: ['OperasionalManager'],
   approvalSOP: [],
-  deleteSOP: []
+  deleteSOP: [],
+  // Rekening tujuan transfer & pembatalan dokumen keuangan: hanya Finance (dan Owner)
+  simpanPengaturanKeuangan: ['Finance'],
+  batalInvoice: ['Finance'],
+  batalKwitansi: ['Finance']
 };
 
 function mxDenied_(code) {
@@ -1082,7 +1102,10 @@ function getInvoices() {
   return response({ status: 'ok', data: norm(sheet('Invoice').getDataRange().getValues()) });
 }
 
+// Cara lama (tombol "Lunas"): hanya untuk invoice lama. Invoice format baru dibayar lewat catatPembayaran.
 function updateInvoiceLunas(data) {
+  var inv = mxCari_(mxInvTabel_(), data.id);
+  if (inv && String(inv.StatusDok || '').trim()) return mxGagal_('Invoice ini dibayar lewat Catat pembayaran supaya kwitansinya ikut terbit.');
   updateCols('Invoice', data.id, { StatusBayar: 'Lunas', TanggalLunas: data.tgl });
   return response({ status: 'ok' });
 }
@@ -1102,17 +1125,583 @@ function deleteCashflow(data) {
   return response({ status: 'ok' });
 }
 
+// Hanya draft atau invoice lama tanpa nomor & tanpa kwitansi. Invoice bernomor → batalInvoice.
 function deleteInvoice(data) {
-  const sh = sheet('Invoice');
-  const rows = sh.getDataRange().getValues();
-  for (let i = 1; i < rows.length; i++) {
-    if (String(rows[i][0]) === String(data.id)) { sh.deleteRow(i + 1); break; }
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var tb = mxInvTabel_(), inv = mxCari_(tb, data.id);
+    if (!inv) return response({ status: 'ok' });
+    if (String(inv.NoInvoice || '').trim()) return mxGagal_('Invoice bernomor tidak bisa dihapus. Pakai Batalkan supaya nomornya tetap tercatat.');
+    var punya = mxKwiTabel_().rows.some(function (k) { return String(k.Invoice_ID) === String(inv.ID); });
+    if (punya) return mxGagal_('Invoice ini sudah punya kwitansi, jadi tidak bisa dihapus.');
+    tb.sh.deleteRow(inv._row);
+    return response({ status: 'ok' });
+  } finally {
+    lock.releaseLock();
   }
-  return response({ status: 'ok' });
 }
 
 function getCashflows() {
   return response({ status: 'ok', data: norm(sheet('Cashflow').getDataRange().getValues()) });
+}
+
+// ════════════════════════════════════════════════════
+// INVOICE & KWITANSI — mengikuti format dokumen Moona
+// ════════════════════════════════════════════════════
+// Alur: invoice Draft (masih bisa diubah) → Terbit (dapat nomor, terkunci) → setiap uang masuk
+// dicatat sebagai Kwitansi (boleh dicicil, foto bukti transfer wajib) → status invoice Sebagian/Lunas
+// dihitung otomatis dari kwitansi aktif.
+// Nomor: <urut>/INV/<kode proyek>/<bulan romawi>/<2 digit tahun>; urut berjalan per tahun untuk
+// semua proyek (KWI sama). Dokumen bernomor tidak dihapus: kalau salah, Batalkan lalu buat baru.
+// Baris invoice lama (sebelum fitur ini) tidak punya StatusDok → dianggap sudah terbit tanpa nomor.
+// Foto bukti transfer TIDAK dibagikan (berisi data rekening klien); dibuka lewat getBuktiBayar.
+var MX_INV_BASE = ['ID', 'Project_ID', 'Termin', 'Nominal', 'TanggalKirim', 'JatuhTempo', 'StatusBayar', 'TanggalLunas', 'DibuatOleh', 'Catatan'];
+var MX_INV_COLS = ['NoInvoice', 'StatusDok', 'Items', 'Subtotal', 'Adjustment', 'PPN', 'Dibayar', 'AdjBayar', 'KodeProyek',
+  'KepadaNama', 'KepadaAlamat', 'PembuatID', 'PembuatNama', 'TanggalTerbit', 'DisetujuiNama', 'AlasanBatal', 'Diubah'];
+var MX_KWI_HEAD = ['ID', 'NoKwitansi', 'Invoice_ID', 'Project_ID', 'TanggalBayar', 'Jumlah', 'Adjustment', 'Metode', 'Rekening',
+  'Keterangan', 'BuktiFoto', 'Status', 'AlasanBatal', 'PembuatID', 'PembuatNama', 'Dibuat', 'Ref'];
+var MX_SETEL_HEAD = ['Kunci', 'Nilai', 'Diubah', 'Oleh'];
+var MX_ROMAWI = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'];
+var MX_NOMOR_RE = /^(\d+)\/(INV|KWI)\/[^\/]+\/[IVX]+\/(\d{2})$/;
+var MX_SETEL_DEFAULT = {
+  penyetuju_nama: 'Elfira Kusuma Wardani',
+  rekening: '[{"bank":"BCA","atasNama":"CV MOONA STUDIO","nomor":""}]',
+  kode_file: 'MG_KFI'
+};
+
+function mxGagal_(m) { return response({ status: 'error', message: m }); }
+function mxNum_(v) {
+  if (typeof v === 'number') return isFinite(v) ? v : 0;
+  var s = String(v == null ? '' : v).trim();
+  if (!s) return 0;
+  if (/^-?\d+(\.\d+)?$/.test(s)) return parseFloat(s);
+  var neg = /^-/.test(s);
+  s = s.replace(/[^\d,]/g, '').replace(',', '.');
+  var n = parseFloat(s) || 0;
+  return neg ? -n : n;
+}
+function mxRpTeks_(n) {
+  var v = Math.round(n), s = String(Math.abs(v)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  return (v < 0 ? '-' : '') + 'Rp ' + s;
+}
+// Tanggal apa pun di sheet (Date, "2026-12-02", "2/12/2026, 10.00.00") → "YYYY-MM-DD"
+function mxTglIso_(v) {
+  if (v instanceof Date) return isNaN(v) ? '' : Utilities.formatDate(v, 'Asia/Jakarta', 'yyyy-MM-dd');
+  var s = String(v == null ? '' : v).trim(), m = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (m) return m[1] + '-' + m[2] + '-' + m[3];
+  m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+  if (m) return m[3] + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[1]).slice(-2);
+  if (!s) return '';
+  var d = new Date(s);
+  return isNaN(d) ? '' : Utilities.formatDate(d, 'Asia/Jakarta', 'yyyy-MM-dd');
+}
+// Nilai sel: teks disimpan apa adanya (tidak diubah Sheets jadi tanggal, angka, atau rumus)
+function mxSel_(v) {
+  if (v instanceof Date || typeof v === 'number' || typeof v === 'boolean') return v;
+  var s = String(v == null ? '' : v);
+  return s === '' ? '' : "'" + s;
+}
+function mxSheet_(name, head) {
+  var sh = sheet(name);
+  if (!sh) {
+    sh = ss().insertSheet(name);
+    sh.appendRow(head);
+    try { sh.setFrozenRows(1); } catch (e) {}
+    return sh;
+  }
+  mxEnsureCols_(sh, head);
+  return sh;
+}
+// Seluruh sheet sebagai objek {judul: nilai}; _row = nomor baris di sheet
+function mxTabel_(sh) {
+  var v = sh.getDataRange().getValues(), h = (v[0] || []).map(function (x) { return String(x).trim(); }), rows = [];
+  for (var i = 1; i < v.length; i++) {
+    if (!v[i].some(function (c) { return c !== '' && c !== null; })) continue;
+    var o = { _row: i + 1, _raw: v[i] };
+    for (var j = 0; j < h.length; j++) if (h[j]) o[h[j]] = v[i][j] === undefined ? '' : v[i][j];
+    rows.push(o);
+  }
+  return { sh: sh, h: h, rows: rows };
+}
+function mxCari_(tb, id) {
+  for (var i = 0; i < tb.rows.length; i++) if (String(tb.rows[i].ID) === String(id)) return tb.rows[i];
+  return null;
+}
+// Ubah beberapa kolom; satu baris ditulis ulang sekaligus (kolom tanpa judul tidak disentuh)
+function mxTulis_(tb, row, obj) {
+  for (var k in obj) row[k] = obj[k];
+  var arr = tb.h.map(function (k, j) {
+    if (!k) return (row._raw && row._raw[j] !== undefined) ? row._raw[j] : '';
+    return mxSel_(row.hasOwnProperty(k) ? row[k] : '');
+  });
+  tb.sh.getRange(row._row, 1, 1, tb.h.length).setValues([arr]);
+}
+function mxTambah_(tb, obj) {
+  tb.sh.appendRow(tb.h.map(function (k) { return mxSel_(k && obj.hasOwnProperty(k) ? obj[k] : ''); }));
+  obj._row = tb.sh.getLastRow();
+  tb.rows.push(obj);
+  return obj;
+}
+function mxObjTeks_(r) {
+  var o = {};
+  for (var k in r) {
+    if (k === '_row' || k === '_raw') continue;
+    var v = r[k];
+    o[k] = v instanceof Date ? mxTglIso_(v) : String(v == null ? '' : v);
+  }
+  return o;
+}
+function mxInvTabel_() { return mxTabel_(mxSheet_('Invoice', MX_INV_BASE.concat(MX_INV_COLS))); }
+function mxKwiTabel_() { return mxTabel_(mxSheet_('Kwitansi', MX_KWI_HEAD)); }
+function mxStatusDok_(inv) { return String(inv.StatusDok || '').trim() || 'Lama'; }
+function mxKolomProyek_(proj, nama) {
+  if (!proj) return '';
+  var i = proj.headers.map(function (x) { return String(x).trim(); }).indexOf(nama);
+  return i >= 0 ? String(proj.data[i] == null ? '' : proj.data[i]).trim() : '';
+}
+// Kode proyek & alamat klien disimpan di data proyek supaya invoice berikutnya terisi sendiri
+function mxSimpanInfoProyek_(projId, kode, alamat) {
+  try {
+    var sh = sheet('Projects'), h = mxEnsureCols_(sh, ['KodeProyek', 'AlamatKlien']), p = getById('Projects', projId);
+    if (!p) return;
+    var ck = h.indexOf('KodeProyek'), ca = h.indexOf('AlamatKlien');
+    if (kode && String(p.data[ck] || '') !== kode) sh.getRange(p.row, ck + 1).setValue(mxSel_(kode));
+    if (alamat && String(p.data[ca] || '') !== alamat) sh.getRange(p.row, ca + 1).setValue(mxSel_(alamat));
+  } catch (e) { /* info tambahan; tidak boleh menggagalkan simpan invoice */ }
+}
+
+// ── Pengaturan keuangan (sheet PengaturanKeuangan: Kunci | Nilai) ──
+function mxSetelan_() {
+  var tb = mxTabel_(mxSheet_('PengaturanKeuangan', MX_SETEL_HEAD)), o = {};
+  for (var k in MX_SETEL_DEFAULT) o[k] = MX_SETEL_DEFAULT[k];
+  tb.rows.forEach(function (r) { var key = String(r.Kunci || '').trim(); if (key) o[key] = String(r.Nilai == null ? '' : r.Nilai); });
+  return o;
+}
+function mxSetelSimpan_(pairs, oleh) {
+  var tb = mxTabel_(mxSheet_('PengaturanKeuangan', MX_SETEL_HEAD));
+  for (var key in pairs) {
+    var r = null;
+    for (var i = 0; i < tb.rows.length; i++) if (String(tb.rows[i].Kunci).trim() === key) { r = tb.rows[i]; break; }
+    var obj = { Kunci: key, Nilai: String(pairs[key]), Diubah: nowStr(), Oleh: String(oleh || '') };
+    if (r) mxTulis_(tb, r, obj); else mxTambah_(tb, obj);
+  }
+}
+function mxRekening_(set) {
+  try { var a = JSON.parse(set.rekening || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; }
+}
+function mxSetelPublik_(set) {
+  return { penyetujuNama: set.penyetuju_nama || '', rekening: mxRekening_(set), kodeFile: set.kode_file || 'MG_KFI' };
+}
+
+// ── Penomoran ──
+// Nomor terakhir = angka tertinggi antara pengaturan (diisi Finance untuk melanjutkan nomor manual)
+// dan nomor yang sudah tercatat di sheet, jadi nomor tidak pernah dobel.
+function mxNomorTerakhir_(jenis, tahun, set, tbDok, kolom) {
+  var n = parseInt(set['nomor_terakhir_' + jenis + '_' + tahun], 10) || 0, yy = String(tahun).slice(2);
+  tbDok.rows.forEach(function (r) {
+    var m = String(r[kolom] || '').trim().match(MX_NOMOR_RE);
+    if (m && m[2] === jenis && m[3] === yy) n = Math.max(n, parseInt(m[1], 10));
+  });
+  return n;
+}
+// Panggil di dalam LockService. tgl = tanggal dokumen (YYYY-MM-DD).
+function mxNomorBaru_(jenis, tgl, kode, tbDok, kolom, oleh) {
+  var th = tgl.slice(0, 4), set = mxSetelan_();
+  var n = mxNomorTerakhir_(jenis, th, set, tbDok, kolom) + 1, pair = {};
+  pair['nomor_terakhir_' + jenis + '_' + th] = n;
+  mxSetelSimpan_(pair, oleh);
+  return n + '/' + jenis + '/' + kode + '/' + MX_ROMAWI[parseInt(tgl.slice(5, 7), 10) - 1] + '/' + th.slice(2);
+}
+
+// ── Isi invoice ──
+function mxItemsDari_(v) {
+  var a = v;
+  if (typeof a === 'string') { try { a = JSON.parse(a || '[]'); } catch (e) { a = []; } }
+  return Array.isArray(a) ? a : [];
+}
+function mxItemsBersih_(arr) {
+  var out = [], salah = '';
+  mxItemsDari_(arr).slice(0, 40).forEach(function (it, i) {
+    it = it || {};
+    var nama = String(it.nama || '').trim().slice(0, 300);
+    var kts = (it.kts === undefined || it.kts === null || String(it.kts).trim() === '') ? 1 : mxNum_(it.kts);
+    var harga = Math.round(mxNum_(it.harga)), adj = Math.round(mxNum_(it.adj));
+    if (!nama && !harga && !adj) return;
+    if (!salah && !nama) salah = 'Uraian baris ' + (i + 1) + ' masih kosong';
+    if (!salah && !(kts > 0)) salah = 'Kts baris ' + (i + 1) + ' harus lebih dari 0';
+    if (!salah && harga < 0) salah = '@Harga baris ' + (i + 1) + ' tidak boleh minus';
+    out.push({ nama: nama, kts: kts, harga: harga, adj: adj, total: Math.round(kts * harga) + adj });
+  });
+  if (!salah && out.length > 20) salah = 'Maksimal 20 baris per invoice';
+  return { items: out, salah: salah };
+}
+// Pembayaran satu invoice dari kwitansi aktif. Invoice lama berstatus Lunas tanpa kwitansi = lunas penuh.
+// sampai(k) opsional: hanya hitung kwitansi yang lolos (untuk riwayat per tanggal kwitansi).
+function mxBayarInvoice_(inv, kwiRows, sampai) {
+  var dibayar = 0, adj = 0, akhir = '', ada = false;
+  kwiRows.forEach(function (k) {
+    if (String(k.Invoice_ID) !== String(inv.ID) || String(k.Status || 'Aktif') === 'Batal') return;
+    if (sampai && !sampai(k)) return;
+    ada = true;
+    dibayar += mxNum_(k.Jumlah); adj += mxNum_(k.Adjustment);
+    var t = mxTglIso_(k.TanggalBayar); if (t > akhir) akhir = t;
+  });
+  var total = mxNum_(inv.Nominal);
+  if (!ada && String(inv.StatusBayar) === 'Lunas') { dibayar = total; akhir = mxTglIso_(inv.TanggalLunas); }
+  return { total: total, dibayar: dibayar, adj: adj, sisa: Math.max(0, total - dibayar - adj), akhir: akhir, adaKwitansi: ada };
+}
+function mxSegarkanInvoice_(tbInv, inv, kwiRows) {
+  var b = mxBayarInvoice_(inv, kwiRows);
+  if (!b.adaKwitansi && String(inv.StatusBayar) === 'Lunas') { b.status = 'Lunas'; return b; }   // lunas cara lama
+  var status = (b.dibayar + b.adj) <= 0 ? 'Menunggu' : (b.sisa <= 0 ? 'Lunas' : 'Sebagian');
+  mxTulis_(tbInv, inv, { Dibayar: b.dibayar, AdjBayar: b.adj, StatusBayar: status, TanggalLunas: status === 'Lunas' ? b.akhir : '', Diubah: nowStr() });
+  b.status = status;
+  return b;
+}
+function mxTerbitkan_(tbInv, inv, actor) {
+  var tgl = mxTglIso_(inv.TanggalKirim) || mxToday_();
+  var no = mxNomorBaru_('INV', tgl, String(inv.KodeProyek).trim(), tbInv, 'NoInvoice', actor.nama);
+  mxTulis_(tbInv, inv, { NoInvoice: no, StatusDok: 'Terbit', TanggalTerbit: mxToday_(), DisetujuiNama: mxSetelan_().penyetuju_nama || '', Diubah: nowStr() });
+  return no;
+}
+
+// Buat / ubah invoice. data: {id?, projectId, kodeProyek, kepadaNama, kepadaAlamat, termin, tanggal,
+// jatuhTempo, items:[{nama,kts,harga,adj}], adjustment, catatan, terbitkan}
+function simpanInvoice(data) {
+  var actor = data.actor || {};
+  var proj = getById('Projects', String(data.projectId || ''));
+  if (!proj) return mxGagal_('Proyek tidak ditemukan');
+  var bersih = mxItemsBersih_(data.items);
+  if (bersih.salah) return mxGagal_(bersih.salah);
+  if (!bersih.items.length) return mxGagal_('Isi minimal satu baris tagihan');
+  var termin = String(data.termin || '').trim().slice(0, 60);
+  if (!termin) return mxGagal_('Termin wajib diisi');
+  var tgl = mxIsoDate_(data.tanggal) || mxToday_(), tempo = mxIsoDate_(data.jatuhTempo);
+  if (tempo && tempo < tgl) return mxGagal_('Jatuh tempo tidak boleh sebelum tanggal invoice');
+  var kode = String(data.kodeProyek || '').toUpperCase().replace(/\s+/g, '');
+  if (kode && !/^[A-Z0-9-]{2,12}$/.test(kode)) return mxGagal_('Kode proyek hanya huruf, angka, atau tanda minus (2–12 karakter)');
+  if (data.terbitkan && !kode) return mxGagal_('Isi kode proyek dulu sebelum menerbitkan');
+  var kepada = String(data.kepadaNama || '').trim().slice(0, 120), alamat = String(data.kepadaAlamat || '').trim().slice(0, 300);
+  if (!kepada) return mxGagal_('Nama klien (Kepada) wajib diisi');
+  var subtotal = 0;
+  bersih.items.forEach(function (it) { subtotal += it.total; });
+  var adj = Math.round(mxNum_(data.adjustment)), total = subtotal + adj;
+  if (total <= 0) return mxGagal_('Total tagihan harus lebih dari 0');
+  var projId = String(proj.data[0]), hasil;
+
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var tbInv = mxInvTabel_(), inv = null;
+    if (data.id) {
+      inv = mxCari_(tbInv, data.id);
+      if (!inv) return mxGagal_('Invoice tidak ditemukan');
+      if (mxStatusDok_(inv) === 'Batal') return mxGagal_('Invoice ini sudah dibatalkan');
+      if (String(inv.NoInvoice || '').trim()) return mxGagal_('Invoice yang sudah terbit tidak bisa diubah. Batalkan lalu buat invoice baru.');
+      var tbK = mxKwiTabel_(), b = mxBayarInvoice_(inv, tbK.rows);
+      if (b.adaKwitansi && String(inv.Project_ID) !== projId) return mxGagal_('Invoice yang sudah dibayar tidak bisa dipindah ke proyek lain');
+      if (b.dibayar + b.adj > total) return mxGagal_('Total tidak boleh lebih kecil dari yang sudah dibayar (' + mxRpTeks_(b.dibayar + b.adj) + ')');
+    }
+    var o = {
+      Project_ID: projId, Termin: termin, Nominal: total, TanggalKirim: tgl, JatuhTempo: tempo,
+      Catatan: String(data.catatan || '').trim().slice(0, 500), Items: JSON.stringify(bersih.items), Subtotal: subtotal,
+      Adjustment: adj, PPN: 0, KodeProyek: kode, KepadaNama: kepada, KepadaAlamat: alamat, Diubah: nowStr()
+    };
+    if (!inv) {
+      o.ID = 'INV-' + nowId(); o.StatusDok = 'Draft'; o.StatusBayar = 'Menunggu'; o.Dibayar = 0; o.AdjBayar = 0;
+      o.PembuatID = String(actor.id || ''); o.PembuatNama = String(actor.nama || ''); o.DibuatOleh = String(actor.nama || '');
+      inv = mxTambah_(tbInv, o);
+    } else {
+      // Invoice lama yang dilengkapi tetap berstatus lama sampai diterbitkan
+      if (!String(inv.PembuatNama || '').trim()) o.PembuatNama = String(inv.DibuatOleh || actor.nama || '');
+      mxTulis_(tbInv, inv, o);
+    }
+    if (data.terbitkan) mxTerbitkan_(tbInv, inv, actor);
+    hasil = { status: 'ok', id: String(inv.ID), noInvoice: String(inv.NoInvoice || ''), statusDok: mxStatusDok_(inv) };
+  } finally {
+    lock.releaseLock();
+  }
+  data.id = hasil.id;
+  mxSimpanInfoProyek_(projId, kode, alamat);
+  return response(hasil);
+}
+
+function terbitkanInvoice(data) {
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var tb = mxInvTabel_(), inv = mxCari_(tb, data.id);
+    if (!inv) return mxGagal_('Invoice tidak ditemukan');
+    if (String(inv.NoInvoice || '').trim()) return mxGagal_('Invoice ini sudah terbit dengan nomor ' + inv.NoInvoice);
+    if (mxStatusDok_(inv) === 'Batal') return mxGagal_('Invoice ini sudah dibatalkan');
+    if (!mxItemsDari_(inv.Items).length) return mxGagal_('Lengkapi rincian tagihan invoice ini dulu');
+    if (!String(inv.KodeProyek || '').trim()) return mxGagal_('Isi kode proyek dulu sebelum menerbitkan');
+    if (!String(inv.KepadaNama || '').trim()) return mxGagal_('Isi nama klien dulu sebelum menerbitkan');
+    var no = mxTerbitkan_(tb, inv, data.actor || {});
+    data.id = String(inv.ID);
+    return response({ status: 'ok', id: String(inv.ID), noInvoice: no });
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function batalInvoice(data) {
+  var alasan = String(data.alasan || '').trim().slice(0, 300);
+  if (alasan.length < 3) return mxGagal_('Tulis alasan pembatalan');
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var tb = mxInvTabel_(), inv = mxCari_(tb, data.id);
+    if (!inv) return mxGagal_('Invoice tidak ditemukan');
+    if (mxStatusDok_(inv) === 'Batal') return mxGagal_('Invoice ini sudah dibatalkan');
+    var aktif = mxKwiTabel_().rows.filter(function (k) { return String(k.Invoice_ID) === String(inv.ID) && String(k.Status || 'Aktif') !== 'Batal'; });
+    if (aktif.length) return mxGagal_('Invoice ini punya ' + aktif.length + ' kwitansi aktif. Batalkan kwitansinya dulu.');
+    mxTulis_(tb, inv, { StatusDok: 'Batal', AlasanBatal: alasan, Diubah: nowStr() });
+    data.id = String(inv.ID);
+    return response({ status: 'ok' });
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+// ── Bukti transfer: folder "Moona Hub — Keuangan/Bukti Transfer/<YYYY-MM>", tidak dibagikan ──
+function uploadBuktiBayar(data) {
+  var b64 = String(data.data || ''), mime = 'image/jpeg';
+  var m = b64.match(/^data:([\w.+-]+\/[\w.+-]+);base64,/);
+  if (m) { mime = m[1]; b64 = b64.slice(m[0].length); }
+  if (!/^image\/(jpeg|png|webp|heic|heif)$/.test(mime)) return mxGagal_('Format foto tidak didukung');
+  if (!b64) return mxGagal_('Foto kosong');
+  if (b64.length > MX_FOTO_MAX_BYTES * 4 / 3) return mxGagal_('Foto terlalu besar (maks 8 MB)');
+  var tgl = mxIsoDate_(data.tanggal) || mxToday_();
+  var ext = mime === 'image/png' ? 'png' : mime === 'image/webp' ? 'webp' : 'jpg';
+  var nama = 'bukti_' + tgl + '_' + Utilities.formatDate(new Date(), 'Asia/Jakarta', 'HHmmss') + '_' + Math.floor(Math.random() * 9000 + 1000) + '.' + ext;
+  var folder = mxSubfolder_(mxSubfolder_(mxFolderRoot_('MOONA_KEU_FOLDER', 'Moona Hub — Keuangan'), 'Bukti Transfer'), tgl.slice(0, 7));
+  var file = folder.createFile(Utilities.newBlob(Utilities.base64Decode(b64), mime, nama));
+  data.id = file.getId();
+  return response({ status: 'ok', id: file.getId() });
+}
+// File harus berada di bawah folder keuangan (mencegah kwitansi menautkan file Drive lain)
+function mxFileDiKeuangan_(id) {
+  try {
+    var root = PropertiesService.getScriptProperties().getProperty('MOONA_KEU_FOLDER');
+    if (!root) return false;
+    var antre = [], it = DriveApp.getFileById(id).getParents();
+    while (it.hasNext()) antre.push({ f: it.next(), d: 0 });
+    while (antre.length) {
+      var x = antre.shift();
+      if (x.f.getId() === root) return true;
+      if (x.d >= 3) continue;
+      var p = x.f.getParents();
+      while (p.hasNext()) antre.push({ f: p.next(), d: x.d + 1 });
+    }
+  } catch (e) {}
+  return false;
+}
+
+// Catat uang masuk → kwitansi bernomor. data: {invoiceId, tanggal, jumlah, adjustment, metode,
+// rekening, keterangan, bukti:[fileId], kodeProyek?, ref}. ref mencegah kwitansi dobel saat kirim ulang.
+function catatPembayaran(data) {
+  var actor = data.actor || {};
+  var tgl = mxIsoDate_(data.tanggal);
+  if (!tgl) return mxGagal_('Tanggal bayar wajib diisi');
+  if (tgl > mxToday_()) return mxGagal_('Tanggal bayar tidak boleh lebih dari hari ini');
+  var jumlah = Math.round(mxNum_(data.jumlah)), adj = Math.round(mxNum_(data.adjustment));
+  if (!(jumlah > 0)) return mxGagal_('Jumlah pembayaran harus lebih dari 0');
+  if (adj < 0) return mxGagal_('Adjustment tidak boleh minus');
+  var metode = String(data.metode) === 'Tunai' ? 'Tunai' : 'Transfer';
+  var bukti = (Array.isArray(data.bukti) ? data.bukti : []).map(function (x) { return String(x).trim(); })
+    .filter(function (x) { return /^[\w-]{10,}$/.test(x); }).slice(0, 6);
+  if (metode === 'Transfer' && !bukti.length) return mxGagal_('Lampirkan foto bukti transfer');
+  for (var i = 0; i < bukti.length; i++) if (!mxFileDiKeuangan_(bukti[i])) return mxGagal_('Foto bukti tidak dikenali. Unggah ulang fotonya.');
+  var rekening = metode === 'Tunai' ? '' : String(data.rekening || '').trim().slice(0, 150);
+  var ref = String(data.ref || '').trim().slice(0, 60), hasil, projId = '', kodeBaru = '';
+
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var tbInv = mxInvTabel_(), inv = mxCari_(tbInv, data.invoiceId);
+    if (!inv) return mxGagal_('Invoice tidak ditemukan');
+    var st = mxStatusDok_(inv);
+    if (st === 'Draft') return mxGagal_('Terbitkan invoice ini dulu sebelum mencatat pembayaran');
+    if (st === 'Batal') return mxGagal_('Invoice ini sudah dibatalkan');
+    var tbKwi = mxKwiTabel_();
+    if (ref) {
+      var lama = tbKwi.rows.filter(function (k) { return String(k.Ref) === ref; })[0];
+      if (lama) { data.id = String(lama.ID); return response({ status: 'ok', id: String(lama.ID), noKwitansi: String(lama.NoKwitansi), duplikat: true }); }
+    }
+    var b = mxBayarInvoice_(inv, tbKwi.rows);
+    if (jumlah + adj > b.sisa) return mxGagal_(b.sisa <= 0 ? 'Invoice ini sudah lunas' : 'Melebihi sisa tagihan (' + mxRpTeks_(b.sisa) + ')');
+    projId = String(inv.Project_ID);
+    var proj = getById('Projects', projId);
+    var kode = String(inv.KodeProyek || '').trim() || mxKolomProyek_(proj, 'KodeProyek');
+    if (!kode) { kode = String(data.kodeProyek || '').toUpperCase().replace(/\s+/g, ''); kodeBaru = kode; }
+    if (!/^[A-Z0-9-]{2,12}$/.test(kode)) return mxGagal_('Isi kode proyek dulu (dipakai di nomor kwitansi)');
+    var namaProyek = mxKolomProyek_(proj, 'NamaProyek');
+    var no = mxNomorBaru_('KWI', tgl, kode, tbKwi, 'NoKwitansi', actor.nama);
+    var k = mxTambah_(tbKwi, {
+      ID: 'KWI-' + nowId(), NoKwitansi: no, Invoice_ID: String(inv.ID), Project_ID: projId, TanggalBayar: tgl,
+      Jumlah: jumlah, Adjustment: adj, Metode: metode, Rekening: rekening,
+      Keterangan: String(data.keterangan || '').trim().slice(0, 200) || ('Pembayaran ' + String(inv.Termin || '') + (namaProyek ? ' ' + namaProyek : '')),
+      BuktiFoto: bukti.join(','), Status: 'Aktif', AlasanBatal: '', PembuatID: String(actor.id || ''), PembuatNama: String(actor.nama || ''),
+      Dibuat: nowStr(), Ref: ref
+    });
+    if (!String(inv.KodeProyek || '').trim()) inv.KodeProyek = kode;
+    var hb = mxSegarkanInvoice_(tbInv, inv, tbKwi.rows);
+    hasil = { status: 'ok', id: String(k.ID), noKwitansi: no, statusBayar: hb.status, sisa: hb.sisa };
+  } finally {
+    lock.releaseLock();
+  }
+  data.id = hasil.id;
+  if (kodeBaru) mxSimpanInfoProyek_(projId, kodeBaru, '');
+  return response(hasil);
+}
+
+function batalKwitansi(data) {
+  var alasan = String(data.alasan || '').trim().slice(0, 300);
+  if (alasan.length < 3) return mxGagal_('Tulis alasan pembatalan');
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var tbKwi = mxKwiTabel_(), k = mxCari_(tbKwi, data.id);
+    if (!k) return mxGagal_('Kwitansi tidak ditemukan');
+    if (String(k.Status) === 'Batal') return mxGagal_('Kwitansi ini sudah dibatalkan');
+    mxTulis_(tbKwi, k, { Status: 'Batal', AlasanBatal: alasan });
+    var tbInv = mxInvTabel_(), inv = mxCari_(tbInv, k.Invoice_ID);
+    if (inv) mxSegarkanInvoice_(tbInv, inv, tbKwi.rows);
+    data.id = String(k.ID);
+    return response({ status: 'ok' });
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function getKwitansi() {
+  return response({ status: 'ok', data: mxKwiTabel_().rows.map(mxObjTeks_) });
+}
+
+function getPengaturanKeuangan() {
+  var set = mxSetelan_(), th = mxToday_().slice(0, 4), out = mxSetelPublik_(set);
+  out.tahun = th;
+  out.nomorTerakhirInv = mxNomorTerakhir_('INV', th, set, mxInvTabel_(), 'NoInvoice');
+  out.nomorTerakhirKwi = mxNomorTerakhir_('KWI', th, set, mxKwiTabel_(), 'NoKwitansi');
+  return response({ status: 'ok', data: out });
+}
+
+// data: {penyetujuNama, rekening:[{bank, atasNama, nomor}], kodeFile, nomorTerakhirInv, nomorTerakhirKwi}
+function simpanPengaturanKeuangan(data) {
+  var nama = String(data.penyetujuNama || '').trim().slice(0, 80);
+  if (!nama) return mxGagal_('Nama penyetuju wajib diisi');
+  var rek = (Array.isArray(data.rekening) ? data.rekening : []).slice(0, 3).map(function (r) {
+    r = r || {};
+    return {
+      bank: String(r.bank || '').trim().slice(0, 40), atasNama: String(r.atasNama || '').trim().slice(0, 80),
+      nomor: String(r.nomor || '').replace(/[^\d\s.-]/g, '').trim().slice(0, 30)
+    };
+  }).filter(function (r) { return r.bank || r.atasNama || r.nomor; });
+  for (var i = 0; i < rek.length; i++) {
+    if (!rek[i].bank || !rek[i].atasNama || !rek[i].nomor) return mxGagal_('Lengkapi bank, atas nama, dan nomor untuk setiap rekening');
+  }
+  var kodeFile = String(data.kodeFile || '').toUpperCase().replace(/[^A-Z0-9_]/g, '').slice(0, 20) || 'MG_KFI';
+  var th = mxToday_().slice(0, 4);
+  var pairs = { penyetuju_nama: nama, rekening: JSON.stringify(rek), kode_file: kodeFile };
+  var jenis = [['Inv', 'INV'], ['Kwi', 'KWI']];
+  for (var j = 0; j < jenis.length; j++) {
+    var v = data['nomorTerakhir' + jenis[j][0]];
+    if (v === undefined || v === null || String(v).trim() === '') continue;
+    var n = Number(v);
+    if (!(n >= 0 && n <= 99999 && Math.floor(n) === n)) return mxGagal_('Nomor terakhir harus angka bulat 0–99999');
+    pairs['nomor_terakhir_' + jenis[j][1] + '_' + th] = n;
+  }
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    mxSetelSimpan_(pairs, (data.actor || {}).nama);
+  } finally {
+    lock.releaseLock();
+  }
+  return response({ status: 'ok' });
+}
+
+// Satu panggilan berisi semua yang dibutuhkan halaman cetak. params: {jenis: 'inv'|'kwi', id}
+function getDokumenKeuangan(params) {
+  var jenis = params.jenis === 'kwi' ? 'kwi' : 'inv', id = String(params.id || '');
+  var tbInv = mxInvTabel_(), tbKwi = mxKwiTabel_(), set = mxSetelan_(), kwi = null, inv;
+  if (jenis === 'kwi') {
+    kwi = mxCari_(tbKwi, id);
+    if (!kwi) return mxGagal_('Kwitansi tidak ditemukan');
+    inv = mxCari_(tbInv, kwi.Invoice_ID);
+  } else inv = mxCari_(tbInv, id);
+  if (!inv) return mxGagal_('Invoice tidak ditemukan');
+  var proj = getById('Projects', String(inv.Project_ID)), projObj = {};
+  if (proj) proj.headers.forEach(function (h, i) {
+    h = String(h).trim();
+    if (h) projObj[h] = proj.data[i] instanceof Date ? mxTglIso_(proj.data[i]) : String(proj.data[i] == null ? '' : proj.data[i]);
+  });
+  var out = { jenis: jenis, invoice: mxDokInvoice_(inv, tbKwi.rows), proyek: projObj, pengaturan: mxSetelPublik_(set) };
+  if (kwi) {
+    var urut = function (k) { return mxTglIso_(k.TanggalBayar) + '|' + String(k.ID); };
+    var batas = urut(kwi), tglK = mxTglIso_(kwi.TanggalBayar);
+    var sebelum = function (k) { return urut(k) <= batas; };
+    out.kwitansi = mxObjTeks_(kwi);
+    out.kwitansi.TanggalBayar = tglK;
+    // Riwayat: invoice proyek yang sudah terbit sampai tanggal kwitansi, dengan pembayaran per saat itu
+    var invProyek = tbInv.rows.filter(function (r) {
+      if (String(r.Project_ID) !== String(inv.Project_ID)) return false;
+      if (['Draft', 'Batal'].indexOf(mxStatusDok_(r)) >= 0) return false;
+      return String(r.ID) === String(inv.ID) || mxTglIso_(r.TanggalKirim) <= tglK;
+    }).sort(function (a, b) { var x = mxTglIso_(a.TanggalKirim) + a.ID, y = mxTglIso_(b.TanggalKirim) + b.ID; return x < y ? -1 : x > y ? 1 : 0; });
+    out.riwayat = invProyek.map(function (r, i) {
+      var b = mxBayarInvoice_(r, tbKwi.rows, sebelum);
+      return { ke: i + 1, id: String(r.ID), noInvoice: String(r.NoInvoice || ''), termin: String(r.Termin || ''), tanggal: mxTglIso_(r.TanggalKirim),
+        nilai: b.total, dibayar: b.dibayar, adj: b.adj, sisa: b.sisa };
+    });
+    // Foto bukti semua kwitansi aktif proyek ini sampai kwitansi ini (halaman 2 dan seterusnya)
+    var kwiProyek = tbKwi.rows.filter(function (k) {
+      return String(k.Project_ID) === String(inv.Project_ID) && String(k.Status || 'Aktif') !== 'Batal' && sebelum(k);
+    }).sort(function (a, b) { return urut(a) < urut(b) ? -1 : 1; });
+    var foto = [], bytes = 0;
+    kwiProyek.forEach(function (k) {
+      var ke = 0;
+      out.riwayat.forEach(function (r) { if (r.id === String(k.Invoice_ID)) ke = r.ke; });
+      String(k.BuktiFoto || '').split(',').filter(Boolean).forEach(function (fid) {
+        if (foto.length >= 12 || bytes > 9000000) return;
+        var info = { kwitansiId: String(k.ID), noKwitansi: String(k.NoKwitansi), invoiceKe: ke, tanggal: mxTglIso_(k.TanggalBayar), jumlah: mxNum_(k.Jumlah) };
+        try {
+          var blob = DriveApp.getFileById(fid).getBlob(), by = blob.getBytes();
+          bytes += by.length;
+          info.mime = blob.getContentType() || 'image/jpeg';
+          info.data = Utilities.base64Encode(by);
+        } catch (e) { info.gagal = true; }
+        foto.push(info);
+      });
+    });
+    out.bukti = foto;
+  }
+  return response({ status: 'ok', data: out });
+}
+function mxDokInvoice_(inv, kwiRows) {
+  var o = mxObjTeks_(inv);
+  o.items = mxItemsDari_(inv.Items);
+  o.bayar = mxBayarInvoice_(inv, kwiRows);
+  o.statusDok = mxStatusDok_(inv);
+  o.tanggal = mxTglIso_(inv.TanggalKirim);
+  o.jatuhTempo = mxTglIso_(inv.JatuhTempo);
+  return o;
+}
+
+// Foto bukti satu kwitansi (untuk dilihat di halaman Finance)
+function getBuktiBayar(params) {
+  var k = mxCari_(mxKwiTabel_(), String(params.id || ''));
+  if (!k) return mxGagal_('Kwitansi tidak ditemukan');
+  var out = [];
+  String(k.BuktiFoto || '').split(',').filter(Boolean).slice(0, 6).forEach(function (fid) {
+    try {
+      var blob = DriveApp.getFileById(fid).getBlob();
+      out.push({ mime: blob.getContentType() || 'image/jpeg', data: Utilities.base64Encode(blob.getBytes()) });
+    } catch (e) { out.push({ gagal: true }); }
+  });
+  return response({ status: 'ok', data: out });
 }
 
 // ── CONTENT PLANNER ──
@@ -1351,7 +1940,11 @@ function getClientData(params) {
   const meetings = norm(sheet('Meetings').getDataRange().getValues()).filter(r => {
     return projIds.indexOf(r['Project_ID']) >= 0 && r['VisibleToClient'] === 'Yes';
   });
-  const invoices = norm(sheet('Invoice').getDataRange().getValues()).filter(r => projIds.indexOf(r['Project_ID']) >= 0);
+  // Draft & invoice batal tidak pernah tampil ke klien; kolom internal (catatan, pembuat) tidak dikirim
+  const KOLOM_INV_KLIEN = ['ID', 'Project_ID', 'NoInvoice', 'Termin', 'Nominal', 'TanggalKirim', 'JatuhTempo', 'StatusBayar', 'TanggalLunas', 'Dibayar', 'AdjBayar'];
+  const invoices = norm(sheet('Invoice').getDataRange().getValues())
+    .filter(r => projIds.indexOf(r['Project_ID']) >= 0 && ['Draft', 'Batal'].indexOf(String(r['StatusDok'] || '').trim()) < 0)
+    .map(r => { const o = {}; KOLOM_INV_KLIEN.forEach(k => { if (r[k] !== undefined) o[k] = r[k]; }); return o; });
   const files = norm(sheet('ClientFiles').getDataRange().getValues()).filter(r => projIds.indexOf(r['Project_ID']) >= 0);
 
   return response({
@@ -1735,6 +2328,7 @@ function moduleOf(action) {
   if (a.indexOf('LaporanBuild') >= 0 || a === 'uploadFoto') return 'Laporan Build';
   if (a.indexOf('Meeting') >= 0 || a.indexOf('ActionItem') >= 0 || a.indexOf('ActionStatus') >= 0) return 'Meetings';
   if (a.indexOf('Invoice') >= 0 || a.indexOf('Cashflow') >= 0) return 'Finance';
+  if (a.indexOf('Kwitansi') >= 0 || a.indexOf('Pembayaran') >= 0 || a.indexOf('BuktiBayar') >= 0 || a.indexOf('Keuangan') >= 0) return 'Finance';
   if (a.indexOf('Content') >= 0 || a.indexOf('Sosmed') >= 0) return 'Content';
   if (a.indexOf('SOP') >= 0 || a.indexOf('ClientFile') >= 0) return 'SOP & Dokumen';
   if (a.indexOf('Client') >= 0 || a.indexOf('Chat') >= 0) return 'Client Portal';
