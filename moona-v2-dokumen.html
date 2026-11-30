@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dokumen keuangan — Moona Hub</title>
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<meta name="theme-color" content="#0F2A4F">
+<style>
+@page { size: A4; margin: 0; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { background: #e8e7e3; color: #000; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; }
+.bar { position: sticky; top: 0; z-index: 5; background: #fff; border-bottom: 1px solid #dcdad3; padding: 10px 14px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.bar button { min-height: 36px; padding: 0 14px; border-radius: 8px; border: 1px solid #cfccc4; background: #fff; font: inherit; font-size: 13px; font-weight: 500; cursor: pointer; color: #1a1a18; }
+.bar button.utama { background: #3E65B0; border-color: #3E65B0; color: #fff; }
+.bar .info { font-size: 12px; color: #6b6a64; min-width: 0; overflow-wrap: anywhere; }
+.bar .warn { font-size: 12px; color: #A32D2D; flex-basis: 100%; }
+.status { padding: 60px 20px; text-align: center; color: #6b6a64; font-size: 14px; }
+.wrap { padding: 16px 0 40px; zoom: var(--z, 1); }
+.page { width: 210mm; height: 297mm; margin: 0 auto 16px; background: #fff; position: relative; overflow: hidden; box-shadow: 0 1px 6px rgba(0,0,0,.18);
+  font-family: Arial, 'Liberation Sans', Helvetica, sans-serif; font-size: 9.5pt; line-height: 1.35; color: #000; }
+.kop { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+.abs { position: absolute; }
+.b { font-weight: bold; }
+.i { font-style: italic; }
+.judul { font-size: 20pt; font-weight: bold; line-height: 1.1; }
+.biru { background: #3E65B0; color: #fff; }
+.abu { background: #EDEDED; }
+table { border-collapse: collapse; }
+.t-inv { width: 100%; table-layout: fixed; }
+.t-inv th { height: 7.2mm; font-weight: normal; font-size: 9pt; text-align: center; }
+.t-inv td { padding: 2.2mm 1.5mm 0; vertical-align: top; font-size: 9pt; }
+.t-inv td.nama { padding-left: 2mm; white-space: pre-wrap; overflow-wrap: anywhere; }
+.c { text-align: center; }
+.terbilang { display: flex; align-items: center; margin-top: 4mm; }
+.terbilang .lbl { width: 34mm; padding-left: 2mm; }
+.terbilang .bar-t { flex: 1; min-height: 7.2mm; display: flex; align-items: center; padding: 1mm 2.5mm; font-style: italic; }
+.ringkas { margin: 1.5mm 0 0 103mm; width: 65.5mm; }
+.ringkas td { height: 7.4mm; vertical-align: middle; }
+.ringkas td:first-child { width: 34mm; }
+.ttd { display: flex; text-align: center; }
+.ttd > div { width: 57mm; }
+.ttd .nama { margin-top: 22mm; }
+.u { text-decoration: underline; }
+.box { padding: 3mm 3.5mm; }
+.kv td { padding: 0.6mm 0; vertical-align: top; }
+.kv td:first-child { width: 29mm; }
+.t-kwi { width: 100%; table-layout: fixed; }
+.t-kwi th { height: 8mm; font-weight: normal; font-size: 9pt; text-align: center; border: 1px solid #000; }
+.t-kwi th:first-child { text-align: left; padding-left: 2mm; }
+.t-kwi td { border: 1px solid #000; padding: 2.2mm 1.6mm; vertical-align: top; font-size: 9pt; height: 13mm; overflow-wrap: anywhere; }
+.t-kwi tr.ini td { font-weight: bold; }
+.ringkas-kwi { margin: 6mm 0 0 4.5mm; }
+.ringkas-kwi td { height: 7.4mm; vertical-align: middle; }
+.ringkas-kwi td:first-child { width: 36mm; }
+.band { margin: 1mm 0 0 3mm; width: 168.5mm; padding: 2mm 1.5mm 2.5mm; }
+.band .row { display: flex; padding: 1.2mm 0; }
+.band .row > span:first-child { width: 37mm; }
+.garis { border-top: 1px dashed #000; margin: 1mm 2mm 1mm; }
+.wm { position: absolute; left: 0; right: 0; top: 120mm; text-align: center; font-size: 64pt; font-weight: bold; color: rgba(163,45,45,.16); transform: rotate(-24deg); pointer-events: none; letter-spacing: 4mm; }
+.judul-bukti { left: 15mm; right: 15mm; top: 41mm; text-align: center; font-weight: bold; font-size: 10.5pt; }
+.grid-bukti { left: 15mm; right: 15mm; top: 49mm; display: grid; grid-template-columns: 1fr 1fr; gap: 5mm 6mm; }
+.sel-bukti .lbl { font-size: 8pt; line-height: 1.3; height: 8.5mm; overflow: hidden; }
+.sel-bukti .img { height: 88mm; border: 1px solid #ddd; display: flex; align-items: center; justify-content: center; background: #fafafa; }
+.sel-bukti img { max-width: 100%; max-height: 100%; object-fit: contain; display: block; }
+@media print {
+  html, body { background: #fff; }
+  .bar, .status { display: none !important; }
+  .wrap { padding: 0; zoom: 1; }
+  .page { margin: 0; box-shadow: none; break-after: page; page-break-after: always; }
+  .page:last-child { break-after: auto; page-break-after: auto; }
+}
+</style>
+</head>
+<body>
+<div class="bar">
+  <button type="button" onclick="kembali()">← Kembali</button>
+  <button type="button" class="utama" id="btn-cetak" onclick="cetak()" disabled>Cetak / simpan PDF</button>
+  <span class="info" id="info-file"></span>
+  <span class="warn" id="peringatan"></span>
+</div>
+<div class="status" id="status">Memuat dokumen…</div>
+<div class="wrap" id="wrap"></div>
+<script src="moona-core.js?v=8"></script>
+<script>
+var KOP = 'assets/kop-moona.png';
+var Q = new URLSearchParams(location.search), JENIS = Q.get('jenis') === 'kwi' ? 'kwi' : 'inv', ID = Q.get('id') || '';
+var esc = moonaEsc, rp = moonaRupiah;
+
+function kembali() { if (history.length > 1) history.back(); else location.href = 'moona-v2-finance.html'; }
+function cetak() { try { window.print(); } catch (e) { alert('Buka menu browser lalu pilih Cetak / Bagikan → Cetak.'); } }
+function status(msg) { var s = document.getElementById('status'); s.textContent = msg; s.style.display = msg ? '' : 'none'; }
+function skala() {
+  var w = window.innerWidth, halaman = 794 + 24;
+  document.documentElement.style.setProperty('--z', w < halaman ? String(Math.max(0.3, (w - 12) / 794)) : '1');
+}
+window.addEventListener('resize', skala);
+
+var S = moonaSession();
+if (!S) location.href = 'moona-v2-login.html';
+else if (!moonaHas('finance')) status('Halaman ini khusus tim Finance.');
+else if (!ID) status('Dokumen tidak ditemukan.');
+else muat();
+
+function muat() {
+  fetch(MOONA_API + '?action=getDokumenKeuangan&jenis=' + JENIS + '&id=' + encodeURIComponent(ID))
+    .then(function (r) { return r.json(); })
+    .then(function (d) {
+      if (!d || d.status !== 'ok') { status((d && d.message) || 'Dokumen gagal dimuat'); return; }
+      skala();
+      if (JENIS === 'kwi') renderKwitansi(d.data); else renderInvoice(d.data);
+      status('');
+      document.getElementById('btn-cetak').disabled = false;
+    })
+    .catch(function (e) { status('Dokumen gagal dimuat (' + moonaPesanError(e) + '). Muat ulang halaman ini.'); });
+}
+
+// ── Bantu ──
+function tglPanjang(v) { return moonaTanggalPanjang(v) || '…'; }
+function yymmdd(v) { var s = moonaISODate(v) || moonaToday(); return s.slice(2, 4) + s.slice(5, 7) + s.slice(8, 10); }
+function kodeNama(nama) {
+  var w = String(nama || '').trim().split(/\s+/).filter(Boolean);
+  if (!w.length) return 'X';
+  if (w.length === 1) return w[0].slice(0, 3).toUpperCase();
+  return w.slice(0, 3).map(function (x) { return x[0]; }).join('').toUpperCase();
+}
+function namaFile(parts) {
+  return parts.map(function (p) { return String(p || '').replace(/[\\\/:*?"<>|]+/g, '-').replace(/\s+/g, ' ').trim(); }).filter(Boolean).join('_');
+}
+function setNamaFile(n) {
+  document.title = n;
+  document.getElementById('info-file').innerHTML = 'Nama file PDF: <b>' + esc(n) + '</b>';
+}
+function peringatan(list) { document.getElementById('peringatan').textContent = list.filter(Boolean).join(' '); }
+function itemsDari(inv, namaProyek) {
+  var it = (inv.items || []).filter(function (x) { return x && (x.nama || x.harga); });
+  if (it.length) return it;
+  var nom = Number(inv.Nominal) || 0;   // invoice lama tanpa rincian
+  return [{ nama: 'Pembayaran ' + (inv.Termin || '') + (namaProyek ? ' ' + namaProyek : ''), kts: 1, harga: nom, adj: 0, total: nom }];
+}
+function halaman(isi, cls) {
+  var el = document.createElement('div');
+  el.className = 'page' + (cls ? ' ' + cls : '');
+  el.innerHTML = '<img class="kop" src="' + KOP + '" alt="">' + isi;
+  document.getElementById('wrap').appendChild(el);
+  return el;
+}
+function mm(el, px) { return px / el.getBoundingClientRect().height * 297; }
+
+// ── INVOICE ──
+function renderInvoice(d) {
+  var inv = d.invoice, pr = d.proyek || {}, set = d.pengaturan || {};
+  var namaProyek = pr.NamaProyek || '', items = itemsDari(inv, namaProyek);
+  var subtotal = 0; items.forEach(function (x) { subtotal += Number(x.total != null ? x.total : (Number(x.kts) || 0) * (Number(x.harga) || 0) + (Number(x.adj) || 0)); });
+  var adj = Number(inv.Adjustment) || 0, total = Number(inv.Nominal) || subtotal + adj;
+  var draft = inv.statusDok === 'Draft', batal = inv.statusDok === 'Batal';
+  var rek = (set.rekening || []).filter(function (r) { return r && r.nomor; });
+
+  var rows = items.map(function (x) {
+    var kts = Number(x.kts) || 0, harga = Number(x.harga) || 0, a = Number(x.adj) || 0;
+    var tot = x.total != null ? Number(x.total) : Math.round(kts * harga) + a;
+    return '<tr><td class="nama">' + esc(x.nama) + '</td><td class="c">' + esc(String(kts).replace('.', ',')) + '</td><td>' + rp(harga) + '</td>' +
+      '<td class="c">' + (a ? rp(a) : '0') + '</td><td>' + rp(tot) + '</td></tr>';
+  }).join('');
+
+  var html =
+    (draft ? '<div class="wm">DRAFT</div>' : batal ? '<div class="wm">DIBATALKAN</div>' : '') +
+    '<div class="abs" style="left:19mm;top:56mm;width:112mm">' +
+      '<div class="judul">INVOICE</div>' +
+      '<div class="b" style="margin-top:1.2mm;text-transform:uppercase">' + esc(inv.KepadaNama || pr.NamaKlien || '') + '</div>' +
+      '<div>' + esc(namaProyek) + '</div>' +
+      '<div style="white-space:pre-wrap">' + esc(inv.KepadaAlamat || pr.AlamatKlien || '') + '</div>' +
+    '</div>' +
+    '<div class="abs" style="left:143mm;top:56mm;width:54mm">' +
+      '<div>Tanggal</div><div class="b">' + esc(tglPanjang(inv.tanggal)) + '</div>' +
+      '<div style="margin-top:0.8mm">Nomor</div><div class="b" style="overflow-wrap:anywhere">' + esc(inv.NoInvoice || (draft ? '(draft, belum bernomor)' : '–')) + '</div>' +
+      (inv.jatuhTempo ? '<div style="margin-top:0.8mm">Jatuh tempo</div><div class="b">' + esc(tglPanjang(inv.jatuhTempo)) + '</div>' : '') +
+    '</div>' +
+    '<div class="abs" id="inv-isi" style="left:17mm;top:90mm;width:168.5mm">' +
+      '<table class="t-inv"><colgroup><col style="width:64mm"><col style="width:19mm"><col style="width:32mm"><col style="width:23mm"><col></colgroup>' +
+      '<thead><tr class="biru"><th>Nama Barang</th><th>Kts.</th><th>@Harga</th><th>Adjustment</th><th>Total Harga</th></tr></thead><tbody>' + rows + '</tbody></table>' +
+      '<div class="terbilang"><div class="lbl">Terbilang</div><div class="bar-t biru">' + esc(moonaTerbilangRupiah(total)) + '</div></div>' +
+      '<table class="ringkas">' +
+        '<tr><td>Sub Total</td><td>' + rp(subtotal) + '</td></tr>' +
+        '<tr><td>Adjustment</td><td>' + (adj ? rp(adj) : '') + '</td></tr>' +
+        '<tr><td>PPN (0%)</td><td></td></tr>' +
+        '<tr><td>Total</td><td>' + rp(total) + '</td></tr>' +
+      '</table>' +
+    '</div>' +
+    '<div class="abs ttd" id="inv-ttd" style="left:16.5mm;top:181mm">' +
+      '<div><div class="i">Disiapkan Oleh</div><div class="nama u">' + esc(inv.PembuatNama || inv.DibuatOleh || '') + '</div><div>Tgl ' + esc(tglPanjang(inv.tanggal)) + '</div></div>' +
+      '<div><div class="i">Disetujui Oleh</div><div class="nama u">' + esc(inv.DisetujuiNama || set.penyetujuNama || '') + '</div><div>Tgl ' + (inv.TanggalTerbit ? esc(tglPanjang(inv.TanggalTerbit)) : '……….') + '</div></div>' +
+    '</div>' +
+    '<div class="abs" style="left:25mm;top:265mm;width:115mm">' +
+      (rek.length ? '<div>Pembayaran di Transfer</div>' + rek.map(function (r) {
+        return '<div>Ke ' + esc(r.bank) + ' A.N ' + esc(r.atasNama) + ' ' + esc(r.nomor) + '</div>';
+      }).join('') : '') +
+    '</div>';
+  var pg = halaman(html);
+  rapikanTtd(pg, 'inv-isi', 'inv-ttd', 181, 14);
+
+  setNamaFile(namaFile([yymmdd(inv.tanggal), set.kodeFile || 'MG_KFI', 'INV', namaProyek, inv.Termin, kodeNama(inv.PembuatNama || inv.DibuatOleh)]));
+  peringatan([
+    draft ? 'Ini masih draft: nomor invoice muncul setelah diterbitkan.' : '',
+    batal ? 'Invoice ini sudah dibatalkan' + (inv.AlasanBatal ? ' (' + inv.AlasanBatal + ')' : '') + '.' : '',
+    rek.length ? '' : 'Rekening tujuan belum diisi di Finance → Pengaturan, jadi baris "Pembayaran di Transfer" tidak tercetak.'
+  ]);
+}
+
+// Tanda tangan turun kalau isi tabel panjang; kalau tetap tidak muat, isi dikecilkan
+function rapikanTtd(pg, idIsi, idTtd, topMin, jarak) {
+  var isi = pg.querySelector('#' + idIsi), ttd = pg.querySelector('#' + idTtd);
+  for (var ukuran = 9.5; ukuran >= 7; ukuran -= 0.5) {
+    isi.style.fontSize = ukuran + 'pt';
+    var bawah = mm(pg, isi.getBoundingClientRect().bottom - pg.getBoundingClientRect().top);
+    var top = Math.max(topMin, bawah + jarak);
+    ttd.style.top = top + 'mm';
+    var ttdBawah = top + mm(pg, ttd.getBoundingClientRect().height);
+    if (ttdBawah <= 262) break;
+  }
+}
+
+// ── KWITANSI ──
+function renderKwitansi(d) {
+  var k = d.kwitansi, inv = d.invoice, pr = d.proyek || {}, set = d.pengaturan || {};
+  var namaProyek = pr.NamaProyek || '', jumlah = Number(k.Jumlah) || 0, adj = Number(k.Adjustment) || 0;
+  var batal = k.Status === 'Batal';
+  var ket = String(k.Keterangan || '').replace(/^pembayaran\s+/i, '');
+  var metode = k.Metode === 'Tunai' ? 'Tunai' : 'Transfer' + (k.Rekening ? ' ke ' + k.Rekening : '');
+  var nilaiKontrak = Number(String(pr.NilaiKontrak || '').replace(/[^\d.-]/g, '')) || 0;
+
+  var rows = (d.riwayat || []).map(function (r) {
+    var ini = r.id === inv.ID;
+    return '<tr' + (ini ? ' class="ini"' : '') + '><td>' + esc(r.noInvoice || ('Invoice ' + (r.termin || 'lama'))) + '</td><td>' + esc(tglPanjang(r.tanggal)) + '</td>' +
+      '<td>' + rp(r.nilai) + '</td><td>' + rp(r.dibayar) + '</td><td>' + rp(r.adj) + '</td><td>' + rp(r.sisa) + '</td></tr>';
+  }).join('');
+
+  var html =
+    (batal ? '<div class="wm">DIBATALKAN</div>' : '') +
+    '<div class="abs b" style="left:17.5mm;top:48mm">Terima Dari</div>' +
+    '<div class="abs box abu" style="left:15.5mm;top:53mm;width:72mm;height:33mm;overflow:hidden">' +
+      '<div class="b">' + esc(inv.KepadaNama || pr.NamaKlien || '') + '</div><div>' + esc(namaProyek) + '</div>' +
+      '<div style="white-space:pre-wrap">' + esc(inv.KepadaAlamat || pr.AlamatKlien || '') + '</div>' +
+    '</div>' +
+    '<div class="abs judul" style="left:110.5mm;top:42.5mm">KWITANSI</div>' +
+    '<div class="abs box abu" style="left:109mm;top:53mm;width:84mm;height:33mm;overflow:hidden">' +
+      '<table class="kv">' +
+        '<tr><td>Nomor Kwitansi</td><td>: <b>' + esc(k.NoKwitansi) + '</b></td></tr>' +
+        '<tr><td>Tanggal</td><td>: ' + esc(tglPanjang(k.TanggalBayar)) + '</td></tr>' +
+        '<tr><td>Pembayaran</td><td>: ' + esc(metode) + '</td></tr>' +
+        '<tr><td></td><td>: ' + esc(ket) + '</td></tr>' +
+      '</table>' +
+    '</div>' +
+    '<div class="abs" id="kwi-isi" style="left:14mm;top:91mm;width:183mm">' +
+      '<table class="t-kwi"><colgroup><col style="width:44mm"><col style="width:27mm"><col style="width:28mm"><col style="width:28mm"><col style="width:27mm"><col></colgroup>' +
+      '<thead><tr class="biru"><th>No. Invoice Penagihan</th><th>Tanggal</th><th>Nilai Penagihan</th><th>Pembayaran</th><th>Adjustment</th><th>Sisa Piutang</th></tr></thead>' +
+      '<tbody>' + rows + '</tbody></table>' +
+      '<table class="ringkas-kwi">' +
+        '<tr><td>Nilai Kontrak</td><td>' + (nilaiKontrak ? rp(nilaiKontrak) : '–') + '</td></tr>' +
+        '<tr><td>Adjustment</td><td>' + rp(adj) + '</td></tr>' +
+        '<tr><td>PPN (0%)</td><td>' + rp(0) + '</td></tr>' +
+      '</table>' +
+      '<div class="band abu">' +
+        '<div class="row b"><span>Nominal Pembayaran</span><span>' + rp(jumlah) + '</span></div>' +
+        '<div class="row i"><span>Terbilang</span><b>' + esc(moonaTerbilangRupiah(jumlah)) + '</b></div>' +
+      '</div>' +
+    '</div>' +
+    '<div class="abs ttd" id="kwi-ttd" style="left:16.5mm;top:209mm">' +
+      '<div><div class="i">Mengetahui</div><div class="nama b">' + esc(set.penyetujuNama || '') + '</div><div class="garis"></div><div>Tgl. ' + esc(tglPanjang(k.TanggalBayar)) + '</div></div>' +
+      '<div><div class="i">Penerima</div><div class="nama b">' + esc(inv.KepadaNama || pr.NamaKlien || '') + '</div><div class="garis"></div><div>Tgl. ………………</div></div>' +
+    '</div>';
+  var pg = halaman(html);
+  rapikanTtd(pg, 'kwi-isi', 'kwi-ttd', 209, 12);
+
+  // Halaman bukti pembayaran: 4 foto per halaman
+  var foto = d.bukti || [], judul = 'BUKTI PEMBAYARAN ' + String(namaProyek).toUpperCase() + '_' + String(inv.Termin || '').toUpperCase();
+  for (var i = 0; i < foto.length; i += 4) {
+    var sel = foto.slice(i, i + 4).map(function (f) {
+      var lbl = 'Foto bukti pembayaran Inv ke ' + (f.invoiceKe || '?') + ' · ' + f.noKwitansi + ' · ' + tglPanjang(f.tanggal) + ' · ' + rp(f.jumlah);
+      var isi = f.data ? '<img src="data:' + esc(f.mime || 'image/jpeg') + ';base64,' + f.data + '" alt="">' : '<span style="color:#999">Foto tidak bisa dimuat</span>';
+      return '<div class="sel-bukti"><div class="lbl">' + esc(lbl) + '</div><div class="img">' + isi + '</div></div>';
+    }).join('');
+    halaman('<div class="abs judul-bukti">' + esc(judul) + '</div><div class="abs grid-bukti">' + sel + '</div>');
+  }
+
+  setNamaFile(namaFile([yymmdd(k.TanggalBayar), set.kodeFile || 'MG_KFI', 'KWI', namaProyek, inv.Termin, kodeNama(k.PembuatNama)]));
+  peringatan([
+    batal ? 'Kwitansi ini sudah dibatalkan' + (k.AlasanBatal ? ' (' + k.AlasanBatal + ')' : '') + '.' : '',
+    foto.some(function (f) { return f.gagal; }) ? 'Ada foto bukti yang tidak bisa dimuat dari Drive.' : '',
+    jumlah > 5000000 ? 'Nominal di atas Rp5 juta kena bea meterai Rp10.000 (meterai tempel saat dicetak, atau e-meterai untuk PDF).' : ''
+  ]);
+}
+</script>
+</body>
+</html>

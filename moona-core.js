@@ -449,8 +449,12 @@ function moonaPesanError(e) {
   return m;
 }
 
+// info.action = 'uploadBuktiBayar' → foto bukti transfer (disimpan privat di folder Keuangan, hasilnya ID file)
 function moonaUnggahFoto(dataUrl, info) {
-  return fetch(MOONA_API, { method: 'POST', body: JSON.stringify({ action: 'uploadFoto', data: dataUrl, projectId: info.projectId, jenis: info.jenis || 'build', tanggal: info.tanggal || '' }) })
+  var body = info.action === 'uploadBuktiBayar'
+    ? { action: 'uploadBuktiBayar', data: dataUrl, tanggal: info.tanggal || '' }
+    : { action: 'uploadFoto', data: dataUrl, projectId: info.projectId, jenis: info.jenis || 'build', tanggal: info.tanggal || '' };
+  return fetch(MOONA_API, { method: 'POST', body: JSON.stringify(body) })
     .then(function (r) { return r.json(); })
     .then(function (d) {
       if (d && d.status === 'ok') return d;
@@ -468,10 +472,10 @@ function moonaUnggahFoto(dataUrl, info) {
 //     Foto yang sudah terunggah tidak diunggah ulang saat dicoba lagi.
 function moonaFotoPicker(el, opt) {
   opt = opt || {};
-  var items = [], seq = 0, sibuk = false;
+  var items = [], seq = 0, sibuk = false, MAKS = opt.maks || MOONA_FOTO_MAKS;
   el.innerHTML = '<div class="mx-foto"><div class="mx-foto-grid"></div>' +
     '<label class="mx-foto-add"><input type="file" accept="image/*" multiple><span class="mx-foto-add-ic" aria-hidden="true">+</span><span>Tambah foto</span></label>' +
-    '<div class="mx-foto-note">Dari kamera atau galeri, maksimal ' + MOONA_FOTO_MAKS + ' foto. Ukuran dikecilkan otomatis.</div></div>';
+    '<div class="mx-foto-note">' + (opt.catatan || ('Dari kamera atau galeri, maksimal ' + MAKS + ' foto. Ukuran dikecilkan otomatis.')) + '</div></div>';
   var grid = el.querySelector('.mx-foto-grid'), input = el.querySelector('input[type=file]'), add = el.querySelector('.mx-foto-add');
   function pesan(m) { if (opt.onPesan) opt.onPesan(m); }
   function render() {
@@ -484,7 +488,7 @@ function moonaFotoPicker(el, opt) {
         (it.src ? '<img src="' + it.src + '" alt="">' : '') + st +
         (sibuk ? '' : '<button type="button" class="mx-foto-x" aria-label="Hapus foto">×</button>') + '</div>';
     }).join('');
-    add.style.display = (items.length >= MOONA_FOTO_MAKS || sibuk) ? 'none' : '';
+    add.style.display = (items.length >= MAKS || sibuk) ? 'none' : '';
   }
   grid.addEventListener('click', function (e) {
     var b = e.target.closest ? e.target.closest('.mx-foto-x') : null;
@@ -496,8 +500,8 @@ function moonaFotoPicker(el, opt) {
   input.addEventListener('change', function () {
     var files = Array.prototype.slice.call(input.files || []);
     input.value = '';
-    var sisa = MOONA_FOTO_MAKS - items.length;
-    if (files.length > sisa) pesan('Maksimal ' + MOONA_FOTO_MAKS + ' foto per laporan');
+    var sisa = MAKS - items.length;
+    if (files.length > sisa) pesan('Maksimal ' + MAKS + ' foto');
     files.slice(0, Math.max(0, sisa)).forEach(function (f) {
       var it = { id: ++seq, status: 'proses', src: '', data: '', url: '' };
       items.push(it);
@@ -525,7 +529,7 @@ function moonaFotoPicker(el, opt) {
             return moonaUnggahFoto(it.data, info).catch(function (e) { if (n > 1 && !e.permanen) return coba(n - 1); throw e; });
           };
           return coba(2)
-            .then(function (d) { it.status = 'ok'; it.url = d.url; selesai++; render(); })
+            .then(function (d) { it.status = 'ok'; it.url = d.url || d.id; selesai++; render(); })
             .catch(function (e) { it.status = 'gagal'; render(); if (e.permanen) stop = e; else if (!stop) it.err = moonaPesanError(e); });
         });
       });
@@ -540,4 +544,55 @@ function moonaFotoPicker(el, opt) {
       });
     }
   };
+}
+
+// ============================================================
+// UANG & DOKUMEN KEUANGAN (invoice, kwitansi)
+// ============================================================
+var MOONA_ROMAWI = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'];
+// "Rp. 45.000.000" — sama dengan format dokumen Moona
+function moonaRupiah(n) {
+  var v = Math.round(Number(n) || 0);
+  return (v < 0 ? '-' : '') + 'Rp. ' + Math.abs(v).toLocaleString('id-ID');
+}
+// Angka → kata: 45000000 → "empat puluh lima juta"
+function moonaTerbilang(n) {
+  var S = ['', 'satu', 'dua', 'tiga', 'empat', 'lima', 'enam', 'tujuh', 'delapan', 'sembilan', 'sepuluh', 'sebelas'];
+  function t(x) {
+    if (x < 12) return S[x];
+    if (x < 20) return t(x - 10) + ' belas';
+    if (x < 100) return t(Math.floor(x / 10)) + ' puluh' + (x % 10 ? ' ' + t(x % 10) : '');
+    if (x < 200) return 'seratus' + (x - 100 ? ' ' + t(x - 100) : '');
+    if (x < 1000) return t(Math.floor(x / 100)) + ' ratus' + (x % 100 ? ' ' + t(x % 100) : '');
+    if (x < 2000) return 'seribu' + (x - 1000 ? ' ' + t(x - 1000) : '');
+    if (x < 1e6) return t(Math.floor(x / 1000)) + ' ribu' + (x % 1000 ? ' ' + t(x % 1000) : '');
+    if (x < 1e9) return t(Math.floor(x / 1e6)) + ' juta' + (x % 1e6 ? ' ' + t(x % 1e6) : '');
+    if (x < 1e12) return t(Math.floor(x / 1e9)) + ' miliar' + (x % 1e9 ? ' ' + t(x % 1e9) : '');
+    return t(Math.floor(x / 1e12)) + ' triliun' + (x % 1e12 ? ' ' + t(x % 1e12) : '');
+  }
+  var v = Math.floor(Math.abs(Number(n) || 0));
+  return (Number(n) < 0 ? 'minus ' : '') + (v === 0 ? 'nol' : t(v));
+}
+// "Empat Puluh Lima Juta Rupiah"
+function moonaTerbilangRupiah(n) {
+  return (moonaTerbilang(n) + ' rupiah').replace(/(^|\s)\S/g, function (c) { return c.toUpperCase(); });
+}
+// "2 Desember 2026"
+function moonaTanggalPanjang(v) {
+  var d = moonaParseDate(v); if (!d) return v ? String(v) : '';
+  return d.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+}
+// Baca angka dari input yang diketik dengan titik ribuan ("45.000.000" → 45000000; boleh minus)
+function moonaBacaAngka(v) {
+  var s = String(v == null ? '' : v).trim(); if (!s) return 0;
+  var neg = /^-/.test(s);
+  s = s.replace(/[^\d,]/g, '').replace(',', '.');
+  var n = parseFloat(s) || 0;
+  return neg ? -n : n;
+}
+// Format isi input angka saat diketik: 45000000 → "45.000.000"
+function moonaFormatInputAngka(el, bolehMinus) {
+  var raw = String(el.value || ''), neg = bolehMinus && /^\s*-/.test(raw);
+  var digit = raw.replace(/\D/g, '').replace(/^0+(?=\d)/, '');
+  el.value = (neg ? '-' : '') + (digit ? Number(digit).toLocaleString('id-ID') : '');
 }
