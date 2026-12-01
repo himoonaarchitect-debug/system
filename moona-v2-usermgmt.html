@@ -166,7 +166,7 @@ tbody tr:hover td{background:#fcfbf9}
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="moona-ui.css?v=8">
+<link rel="stylesheet" href="moona-ui.css?v=9">
 </head>
 <body>
 <div class="app">
@@ -333,7 +333,7 @@ tbody tr:hover td{background:#fcfbf9}
 </div>
 
 <div class="toast" id="toast"></div>
-<script src="moona-core.js?v=8"></script>
+<script src="moona-core.js?v=9"></script>
 <script>
 var API = MOONA_API;
 
@@ -382,6 +382,7 @@ function guard(){ if(!CAN_EDIT){ showToast('Akses kamu di modul ini hanya lihat'
 var users=[], roles=[], statusFilter='aktif', selRole=null, editRole=null, curUser=null, curOver={};
 
 window.onload=function(){ reloadAll(); };
+moonaSaatDataBaru(reloadAll);
 function reloadAll(){
   return Promise.all([
     fetch(API+'?action=getAllUsers').then(function(r){return r.json();}),

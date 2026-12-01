@@ -87,7 +87,7 @@ body{background:var(--bg);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="moona-ui.css?v=8">
+<link rel="stylesheet" href="moona-ui.css?v=9">
 </head>
 <body>
 <div class="app">
@@ -221,7 +221,7 @@ body{background:var(--bg);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI
 </div>
 </div>
 
-<script src="moona-core.js?v=8"></script>
+<script src="moona-core.js?v=9"></script>
 <script>
 const API=MOONA_API;
 
@@ -263,7 +263,7 @@ function p(o,...ks){for(const k of ks){if(o[k]!==undefined&&o[k]!==null&&String(
 function fmtDate(s){if(!s)return'–';var d=moonaParseDate(s);return d?d.toLocaleDateString('id-ID',{day:'numeric',month:'short'}):String(s);}
 function rp(n){if(!n||isNaN(n))return'–';const v=parseFloat(n);if(v>=1e9)return'Rp '+(v/1e9).toFixed(1)+' M';if(v>=1e6)return'Rp '+Math.round(v/1e6)+' jt';return'Rp '+v.toLocaleString('id-ID');}
 
-window.onload=async()=>{
+async function muatDashboard(){
   const staffName=S?S.nama:'';
   // Data lead hanya untuk akun yang punya akses CRM (server juga menolaknya)
   const HAS_CRM=moonaHas('crm');
@@ -297,7 +297,10 @@ window.onload=async()=>{
   renderProjects(projects);
   renderMeetings(meetings);
   if(tasks.length) renderMyTasks(tasks);
-};
+}
+window.onload=muatDashboard;
+// Data di server berubah (mis. diisi rekan lain) → muat ulang tanpa reload halaman
+moonaSaatDataBaru(muatDashboard);
 
 // Gabungan tugas dari 3 sumber, di-filter ke nama user yang login
 function buildMyActionItems(staffName, actions, tasks, contents, meetings, projects){

@@ -107,7 +107,7 @@ tr:hover td{background:var(--bg)}
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="moona-ui.css?v=8">
+<link rel="stylesheet" href="moona-ui.css?v=9">
 </head>
 <body>
 <div class="app">
@@ -190,7 +190,7 @@ tr:hover td{background:var(--bg)}
 </div>
 
 <div class="toast" id="toast"></div>
-<script src="moona-core.js?v=8"></script>
+<script src="moona-core.js?v=9"></script>
 <script>
 var API = MOONA_API;
 
@@ -235,6 +235,7 @@ function todayISO(){ var d=new Date(); return d.getFullYear()+'-'+('0'+(d.getMon
 function isoDay(waktu){ var m=String(waktu||'').match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/); if(!m)return''; return m[3]+'-'+('0'+m[2]).slice(-2)+'-'+('0'+m[1]).slice(-2); }
 
 window.onload = function(){ if(S) reloadAll(); };
+moonaSaatDataBaru(function(){ if(S) reloadAll(); });
 function reloadAll(){ Promise.all([loadUsers()]).then(function(){ loadLog(); loadRecap(); }); }
 
 function loadUsers(){

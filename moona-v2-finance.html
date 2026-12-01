@@ -202,7 +202,7 @@ textarea.form-input#if-alamat{min-height:58px}
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="moona-ui.css?v=8">
+<link rel="stylesheet" href="moona-ui.css?v=9">
 </head>
 <body>
 <div class="app">
@@ -524,7 +524,7 @@ textarea.form-input#if-alamat{min-height:58px}
 </div>
 
 <div class="toast" id="toast"></div>
-<script src="moona-core.js?v=8"></script>
+<script src="moona-core.js?v=9"></script>
 <script>
 var API = MOONA_API;
 var invoices = [], kwitansi = [], cashflows = [], projects = [], rabAll = [];
@@ -630,10 +630,15 @@ window.onload = function() {
   if (BOLEH_SETEL && KELOLA) document.getElementById('btn-setel').style.display = '';
   if (!KELOLA) Array.prototype.forEach.call(document.querySelectorAll('.kelola'), function (b) { b.style.display = 'none'; });
   // Render setelah semua data siap — supaya nama proyek tidak tampil "-" kalau data proyek termuat belakangan
-  Promise.all([loadInvoices(), loadKwitansi(), loadCashflows(), loadProjects(), loadRAB()]).then(function(){
-    renderInvoices(); renderKwitansi(); renderCashflows(); updateStats();
-  });
+  muatSemua();
 };
+function muatSemua() {
+  return Promise.all([loadInvoices(), loadKwitansi(), loadCashflows(), loadProjects(), loadRAB()]).then(function(){
+    renderInvoices(); renderKwitansi(); renderCashflows(); updateStats();
+    if (document.getElementById('tab-proyek').style.display !== 'none') renderProyek();
+  });
+}
+moonaSaatDataBaru(function(){ if (S) return muatSemua(); });
 
 function loadInvoices() {
   return getApi('action=getInvoices').then(function(d){ if (d.status === 'ok' && Array.isArray(d.data)) invoices = d.data; }).catch(function(){});

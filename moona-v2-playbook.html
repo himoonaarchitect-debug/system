@@ -178,7 +178,7 @@ h3{font-size:13px;font-weight:600;color:var(--text);margin:20px 0 9px;letter-spa
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="moona-ui.css?v=8">
+<link rel="stylesheet" href="moona-ui.css?v=9">
 </head>
 <body>
 <div class="app">
@@ -233,7 +233,7 @@ h3{font-size:13px;font-weight:600;color:var(--text);margin:20px 0 9px;letter-spa
 </div>
 </div>
 
-<script src="moona-core.js?v=8"></script>
+<script src="moona-core.js?v=9"></script>
 <script>
 var API = MOONA_API;
 
@@ -277,13 +277,16 @@ var filterSOP = 'all'; // all / spine / pendukung
 var filterIK = 'all'; // all / Gel.1 / Gel.2 / Gel.3
 
 window.onload = function() { loadPlaybooks(); };
+moonaSaatDataBaru(loadPlaybooks);
 
 function loadPlaybooks() {
   return fetch(API + '?action=getPlaybooks').then(function(r){return r.json();}).then(function(d){
     if (d.status !== 'ok') return showError('Gagal memuat daftar playbook.');
     playbooks = d.data || [];
     renderSwitcher();
-    if (playbooks.length) selectPeta(playbooks[0]['Layanan']);
+    // Muat ulang (data berubah) → tetap di peta yang sedang dibuka
+    var tetap = activePeta && playbooks.some(function(pb){ return pb['Layanan'] === activePeta; });
+    if (playbooks.length) selectPeta(tetap ? activePeta : playbooks[0]['Layanan']);
   }).catch(function(){ showError('Gagal memuat daftar playbook.'); });
 }
 

@@ -97,42 +97,221 @@ function moonaSession() { try { return JSON.parse(localStorage.getItem('moona_v2
 // (sesi habis, password diganti, atau akun dinonaktifkan) → kembali ke halaman login.
 function moonaSid() { try { return localStorage.getItem('moona_v2_sid') || ''; } catch (e) { return ''; } }
 function moonaClearSession() {
-  try { ['moona_v2_session', 'moona_v2_access', 'moona_v2_sid'].forEach(function (k) { localStorage.removeItem(k); }); } catch (e) {}
+  try { ['moona_v2_session', 'moona_v2_access', 'moona_v2_sid', 'moona_v2_access_t'].forEach(function (k) { localStorage.removeItem(k); }); } catch (e) {}
+  moonaHapusCacheData();
 }
 function moonaSessionExpired() {
   if (window.__moonaExpired) return; window.__moonaExpired = true;
   moonaClearSession();
   location.href = 'moona-v2-login.html?expired=1';
 }
+
+// ── Data cepat ────────────────────────────────────────────────
+// Server (Apps Script) butuh ±1,5 detik per panggilan, jadi:
+// 1) Permintaan data yang muncul bersamaan digabung jadi SATU panggilan (action=batch).
+// 2) Jawaban disimpan di browser (per user). Halaman yang pernah dibuka langsung tampil;
+//    ≤30 detik dianggap segar, lebih dari itu tampil dulu lalu diperbarui di belakang layar.
+//    Kalau ternyata ada yang berubah, halaman memuat ulang datanya (moonaSaatDataBaru).
+// 3) Setiap simpan (POST) menandai data lama: 15 detik sesudahnya data selalu diambil dari
+//    server, jadi hasil simpan pasti langsung terlihat.
+var MX_DATA_CACHE = 'moona-data-v1';
+var MX_SEGAR_MS = 30000, MX_UMUR_MAKS_MS = 12 * 3600000, MX_PASCA_SIMPAN_MS = 15000;
+var MX_TANPA_CACHE = { getDokumenKeuangan: 1, getBuktiBayar: 1, getClientChat: 1, getActivityLog: 1, getMyAccess: 1 };
+var MX_LANGSUNG = { batch: 1, login: 1, validateClientToken: 1, getClientData: 1 };
+var MX_BATCH_MAKS = 12, MX_URL_MAKS = 6000, MX_TEKS_MAKS = 1500000;
+var mxF = window.fetch ? window.fetch.bind(window) : null;   // fetch asli (sebelum dibungkus)
+var mxAntrian = [], mxAntrianTimer = null, mxSedangJalan = {}, mxPendengar = [], mxAdaBaru = false, mxBaruTimer = null, mxJagaTimer = null;
+
+function mxLs(k, v) {
+  try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) {}
+  return null;
+}
+function mxTandaTulis() { return mxLs('moona_v2_tulis') || '0'; }
+function mxTandaiTulis() { mxLs('moona_v2_tulis', Date.now() + '.' + Math.random().toString(36).slice(2, 8)); }
+function mxWaktuTulis() { return Number(String(mxTandaTulis()).split('.')[0]) || 0; }
+function mxCacheAda() { try { return typeof caches !== 'undefined' && location.protocol !== 'file:'; } catch (e) { return false; } }
+function moonaHapusCacheData() {
+  try { if (mxCacheAda()) return caches.delete(MX_DATA_CACHE).catch(function () {}); } catch (e) {}
+  return Promise.resolve();
+}
+function mxJawaban(teks) { return new Response(teks, { status: 200, headers: { 'Content-Type': 'application/json' } }); }
+function mxCekAuth(teks) { if (teks && teks.length < 400 && teks.indexOf('"code":"AUTH"') >= 0) moonaSessionExpired(); }
+// URL → { action, prm (untuk batch), kunci (urutan tetap, tanpa sesi) }
+function mxUraikan(url) {
+  try {
+    var u = new URL(url), prm = {}, bag = [];
+    u.searchParams.forEach(function (v, k) { if (k !== 'sesi' && k !== 'sid' && k !== '_') prm[k] = v; });
+    Object.keys(prm).sort().forEach(function (k) { bag.push(encodeURIComponent(k) + '=' + encodeURIComponent(prm[k])); });
+    return prm.action ? { action: prm.action, prm: prm, kunci: bag.join('&') } : null;
+  } catch (e) { return null; }
+}
+function mxQs(prm) { return Object.keys(prm).map(function (k) { return encodeURIComponent(k) + '=' + encodeURIComponent(prm[k]); }).join('&'); }
+function mxKunciCache(uid, kunci) { return location.origin + '/__moona-data/' + encodeURIComponent(uid) + '?' + kunci; }
+function mxCacheBaca(kunci) {
+  return caches.open(MX_DATA_CACHE).then(function (c) { return c.match(kunci); }).then(function (res) {
+    if (!res) return null;
+    var waktu = Number(res.headers.get('X-Moona-Waktu')) || 0;
+    return res.text().then(function (t) { return { teks: t, waktu: waktu }; });
+  });
+}
+function mxCacheTulis(kunci, teks) {
+  try {
+    caches.open(MX_DATA_CACHE).then(function (c) {
+      return c.put(kunci, new Response(teks, { headers: { 'Content-Type': 'application/json', 'X-Moona-Waktu': String(Date.now()) } }));
+    }).catch(function () {});
+  } catch (e) {}
+}
+// Antrean: permintaan yang datang dalam 25 ms digabung jadi satu panggilan batch
+function mxAntre(prm) {
+  return new Promise(function (resolve, reject) {
+    mxAntrian.push({ prm: prm, resolve: resolve, reject: reject });
+    if (!mxAntrianTimer) mxAntrianTimer = setTimeout(mxKirimAntrian, 25);
+  });
+}
+function mxKirimAntrian() {
+  mxAntrianTimer = null;
+  var semua = mxAntrian; mxAntrian = [];
+  while (semua.length) mxKirimKelompok(semua.splice(0, MX_BATCH_MAKS));
+}
+function mxTunggal(x) {
+  mxF(MOONA_API + '?' + mxQs(x.prm) + '&sesi=' + encodeURIComponent(moonaSid()))
+    .then(function (r) { return r.text(); }).then(x.resolve, x.reject);
+}
+function mxKirimKelompok(kel) {
+  if (kel.length === 1) return mxTunggal(kel[0]);
+  var url = MOONA_API + '?action=batch&q=' + encodeURIComponent(JSON.stringify(kel.map(function (x) { return x.prm; })))
+    + '&sesi=' + encodeURIComponent(moonaSid());
+  if (url.length > MX_URL_MAKS) {
+    var t = Math.ceil(kel.length / 2);
+    mxKirimKelompok(kel.slice(0, t)); mxKirimKelompok(kel.slice(t));
+    return;
+  }
+  mxF(url).then(function (r) { return r.text(); }).then(function (teks) {
+    var d = null; try { d = JSON.parse(teks); } catch (e) {}
+    if (d && d.status === 'ok' && Array.isArray(d.hasil) && d.hasil.length === kel.length) {
+      kel.forEach(function (x, i) { x.resolve(JSON.stringify(d.hasil[i])); });
+    } else if (d && d.code === 'AUTH') {
+      kel.forEach(function (x) { x.resolve(teks); });
+    } else {
+      kel.forEach(mxTunggal);              // server belum kenal batch / gagal → satu per satu
+    }
+  }, function () { kel.forEach(mxTunggal); });
+}
+// Ambil dari server (digabung), simpan ke cache kalau tidak ada simpan di tengah jalan
+function mxDariServer(info, kunci) {
+  if (kunci && mxSedangJalan[kunci]) return mxSedangJalan[kunci];
+  var tanda = mxTandaTulis();
+  var p = mxAntre(info.prm).then(function (teks) {
+    if (kunci && mxSedangJalan[kunci] === p) delete mxSedangJalan[kunci];
+    if (kunci && mxTandaTulis() === tanda && teks.length < MX_TEKS_MAKS && /^\{"status":"ok"/.test(teks)) mxCacheTulis(kunci, teks);
+    return teks;
+  }, function (err) {
+    if (kunci && mxSedangJalan[kunci] === p) delete mxSedangJalan[kunci];
+    throw err;
+  });
+  if (kunci) mxSedangJalan[kunci] = p;
+  return p;
+}
+function mxSegarkanBelakang(info, kunci, lama) {
+  if (mxSedangJalan[kunci]) return;
+  mxDariServer(info, kunci).then(function (teks) {
+    if (teks !== lama && /^\{"status":"ok"/.test(teks)) mxDataBaru();
+  }, function () {});
+}
+function mxAmbilData(url) {
+  var info = mxUraikan(url);
+  if (!info || MX_LANGSUNG[info.action]) return mxF(url).then(function (r) { return r.text(); });
+  var s = moonaSession(), uid = s && s.id;
+  if (MX_TANPA_CACHE[info.action] || !uid || !mxCacheAda()) return mxDariServer(info, null);
+  var kunci = mxKunciCache(uid, info.kunci);
+  return mxCacheBaca(kunci).then(function (hit) {
+    var now = Date.now(), tulis = mxWaktuTulis();
+    if (hit && now - hit.waktu < MX_UMUR_MAKS_MS) {
+      var praTulis = hit.waktu < tulis;
+      if (!praTulis && now - hit.waktu < MX_SEGAR_MS) return hit.teks;
+      if (!(praTulis && now - tulis < MX_PASCA_SIMPAN_MS)) { mxSegarkanBelakang(info, kunci, hit.teks); return hit.teks; }
+    }
+    return mxDariServer(info, kunci);
+  }, function () { return mxDariServer(info, kunci); });
+}
+
+// Halaman mendaftarkan cara memuat ulang datanya; dipanggil kalau data di server ternyata berubah.
+function moonaSaatDataBaru(fn) { if (typeof fn === 'function') mxPendengar.push(fn); }
+function mxSibuk() {
+  var m = document.querySelectorAll('.modal-overlay.open,[id^="modal-"].open,.um-modal.show,[id^="modal-"].show,[aria-modal="true"]');
+  for (var i = 0; i < m.length; i++) if (m[i].getClientRects().length) return true;   // hanya yang benar-benar tampil
+  var a = document.activeElement;
+  return !!(a && (a.isContentEditable || (/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && !/^(button|submit|checkbox|radio|file)$/.test(a.type || ''))));
+}
+function mxDataBaru() {
+  mxAdaBaru = true;
+  clearTimeout(mxBaruTimer); mxBaruTimer = setTimeout(mxTerapkanBaru, 400);
+}
+function mxTerapkanBaru() {
+  if (!mxAdaBaru) return;
+  if (!mxPendengar.length) { mxBarDataBaru(true); return; }
+  if (document.hidden || mxSibuk()) {
+    if (!mxJagaTimer) mxJagaTimer = setInterval(function () {
+      if (document.hidden || mxSibuk()) return;
+      clearInterval(mxJagaTimer); mxJagaTimer = null; mxTerapkanBaru();
+    }, 1500);
+    return;
+  }
+  mxAdaBaru = false; mxBarDataBaru(false);
+  mxPendengar.forEach(function (fn) { try { var r = fn(); if (r && r.catch) r.catch(function () {}); } catch (e) {} });
+}
+function mxBarDataBaru(tampil) {
+  var b = document.getElementById('mx-data-baru');
+  if (!b && !tampil) return;
+  if (!b) {
+    b = document.createElement('div'); b.id = 'mx-data-baru'; b.setAttribute('role', 'status');
+    b.innerHTML = '<span>Ada data terbaru</span><button type="button">Perbarui</button>';
+    b.querySelector('button').addEventListener('click', function () { location.reload(); });
+    document.body.appendChild(b);
+  }
+  b.classList.toggle('on', !!tampil);
+}
+
 (function () {
   if (window.__moonaFetchWrapped || typeof window.fetch !== 'function') return;
   // Portal klien & halaman login tidak memakai sesi tim
   if (/moona-v2-(client-view|login)(\.html)?$/.test(location.pathname)) return;
   window.__moonaFetchWrapped = true;   // pembungkus lama di tiap halaman otomatis tidak aktif
-  var _f = window.fetch.bind(window);
   window.fetch = function (url, opts) {
-    if (typeof url !== 'string' || url.indexOf(MOONA_API) !== 0) return _f(url, opts);
+    if (typeof url !== 'string' || url.indexOf(MOONA_API) !== 0) return mxF(url, opts);
     var sid = moonaSid(), s = moonaSession();
-    try {
-      var method = String((opts && opts.method) || 'GET').toUpperCase();
-      if (method === 'POST' && typeof opts.body === 'string') {
-        var b = JSON.parse(opts.body);
-        if (b && b.action) {
-          if (sid) b.sid = sid;
-          if (s && s.id) { if (b.actorId === undefined) b.actorId = s.id; if (b.actorRole === undefined) b.actorRole = s.role; }
-          opts = Object.assign({}, opts, { body: JSON.stringify(b) });
+    var method = String((opts && opts.method) || 'GET').toUpperCase();
+    if (method === 'POST') {
+      try {
+        if (typeof opts.body === 'string') {
+          var b = JSON.parse(opts.body);
+          if (b && b.action) {
+            if (sid) b.sid = sid;
+            if (s && s.id) { if (b.actorId === undefined) b.actorId = s.id; if (b.actorRole === undefined) b.actorRole = s.role; }
+            opts = Object.assign({}, opts, { body: JSON.stringify(b) });
+          }
         }
-      } else if (method === 'GET' && sid && !/[?&]sesi=/.test(url)) {
-        // Di URL pakai nama "sesi" — parameter bernama "sid" diblokir server Google.
-        url += (url.indexOf('?') >= 0 ? '&' : '?') + 'sesi=' + encodeURIComponent(sid);
-      }
-    } catch (e) {}
-    return _f(url, opts).then(function (res) {
-      try { res.clone().json().then(function (d) { if (d && d.code === 'AUTH') moonaSessionExpired(); }, function () {}); } catch (e) {}
+      } catch (e) {}
+      // Data berubah: data tersimpan sebelum ini tidak dipakai mentah-mentah lagi (semua tab)
+      mxTandaiTulis();
+      return mxF(url, opts).then(function (res) {
+        mxTandaiTulis(); mxSedangJalan = {};
+        try { res.clone().text().then(mxCekAuth, function () {}); } catch (e) {}
+        return res;
+      }, function (err) { mxTandaiTulis(); mxSedangJalan = {}; throw err; });
+    }
+    if (method === 'GET' && sid && !(opts && opts.body)) {
+      if (!/[?&]sesi=/.test(url)) url += (url.indexOf('?') >= 0 ? '&' : '?') + 'sesi=' + encodeURIComponent(sid);
+      return mxAmbilData(url).then(function (teks) { mxCekAuth(teks); return mxJawaban(teks); });
+    }
+    return mxF(url, opts).then(function (res) {
+      try { res.clone().text().then(mxCekAuth, function () {}); } catch (e) {}
       return res;
     });
   };
 })();
+// Halaman login: bersihkan data tim yang tersimpan di perangkat ini
+if (/moona-v2-login(\.html)?$/.test(location.pathname)) moonaHapusCacheData();
 function moonaAccess() {
   var acc = null; try { acc = JSON.parse(localStorage.getItem('moona_v2_access')); } catch (e) {}
   if (acc && acc.modules) return acc;
@@ -255,6 +434,7 @@ function moonaRequireAccess(currentModule) {
     else moonaApplyNav();
     return true;
   }
+  moonaRefreshAccess(true);   // mungkin aksesnya baru saja dibuka admin → cek ulang ke server
   moonaDenied(s, acc.default || 'moona-v2-dashboard.html');
   return false;
 }
@@ -281,15 +461,19 @@ function moonaApplyNav() {
 }
 
 // Ambil akses terbaru dari server (di belakang layar).
-function moonaRefreshAccess() {
-  if (window.__moonaRefreshing) return; window.__moonaRefreshing = true;
+function moonaRefreshAccess(paksa) {
+  if (window.__moonaRefreshing) return;
   var s = moonaSession(); if (!s || !s.id) return;
   var before = localStorage.getItem('moona_v2_access') || '';
+  // Cukup tiap 5 menit (server tetap mengecek izin di setiap permintaan)
+  if (!paksa && before && Date.now() - (Number(mxLs('moona_v2_access_t')) || 0) < 5 * 60000) return;
+  window.__moonaRefreshing = true;
   fetch(MOONA_API + '?action=getMyAccess&id=' + encodeURIComponent(s.id))
     .then(function (r) { return r.json(); })
     .then(function (d) {
       if (!d || d.status !== 'ok' || !d.access) return; // backend lama → pakai yang tersimpan
       if (d.aktif === false) { moonaClearSession(); location.href = 'moona-v2-login.html'; return; }
+      mxLs('moona_v2_access_t', String(Date.now()));
       var after = JSON.stringify(d.access);
       localStorage.setItem('moona_v2_access', after);
       var ns = Object.assign({}, s, { nama: d.nama || s.nama, role: d.role || s.role, jobTitle: d.jobTitle || s.jobTitle || '' });
