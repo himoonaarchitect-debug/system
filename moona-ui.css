@@ -574,9 +574,18 @@ body.mx-client{background:var(--mx-paper)}
 /* ── Bilah "Ada data terbaru" (moona-core.js) ── */
 #mx-data-baru{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));z-index:900;display:flex;align-items:center;gap:12px;
   background:var(--mx-cyan-900);color:#fff;border-radius:999px;padding:7px 8px 7px 16px;font-family:var(--mx-font);font-size:13px;font-weight:500;
-  box-shadow:var(--mx-pop);opacity:0;pointer-events:none;transform:translate(-50%,12px);transition:opacity .2s,transform .2s}
+  box-shadow:var(--mx-pop);opacity:0;pointer-events:none;transform:translate(-50%,12px);transition:opacity .2s,transform .2s;white-space:nowrap}
 #mx-data-baru.on{opacity:1;pointer-events:auto;transform:translate(-50%,0)}
 #mx-data-baru button{min-height:32px;padding:0 14px;border:0;border-radius:999px;background:var(--mx-blue);color:#fff;font:inherit;font-weight:600;cursor:pointer}
 #mx-data-baru button:focus-visible{outline:2px solid #fff;outline-offset:2px}
 @media (prefers-reduced-motion:reduce){#mx-data-baru{transition:none}}
 @media print{#mx-data-baru{display:none!important}}
+/* Tanda kecil saat data yang tampil sedang diperbarui di belakang layar */
+#mx-memperbarui{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:899;display:flex;align-items:center;gap:8px;
+  background:#fff;color:var(--mx-ink-2,#4D5C74);border:1px solid var(--mx-blue-100);border-radius:999px;padding:6px 12px;font-family:var(--mx-font);
+  font-size:12px;font-weight:500;box-shadow:0 6px 18px -8px rgba(10,29,58,.25);opacity:0;pointer-events:none;transition:opacity .2s}
+#mx-memperbarui.on{opacity:1}
+#mx-memperbarui .mx-titik{width:8px;height:8px;border-radius:50%;background:var(--mx-blue);animation:mx-denyut 1s ease-in-out infinite}
+@keyframes mx-denyut{0%,100%{opacity:.35}50%{opacity:1}}
+@media (prefers-reduced-motion:reduce){#mx-memperbarui .mx-titik{animation:none}}
+@media print{#mx-memperbarui{display:none!important}}

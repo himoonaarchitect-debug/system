@@ -115,12 +115,12 @@ function moonaSessionExpired() {
 // 3) Setiap simpan (POST) menandai data lama: 15 detik sesudahnya data selalu diambil dari
 //    server, jadi hasil simpan pasti langsung terlihat.
 var MX_DATA_CACHE = 'moona-data-v1';
-var MX_SEGAR_MS = 30000, MX_UMUR_MAKS_MS = 12 * 3600000, MX_PASCA_SIMPAN_MS = 15000;
+var MX_SEGAR_MS = 30000, MX_UMUR_MAKS_MS = 72 * 3600000, MX_PASCA_SIMPAN_MS = 15000;   // 72 jam: pagi/Senin tetap tampil instan
 var MX_TANPA_CACHE = { getDokumenKeuangan: 1, getBuktiBayar: 1, getClientChat: 1, getActivityLog: 1, getMyAccess: 1 };
 var MX_LANGSUNG = { batch: 1, login: 1, validateClientToken: 1, getClientData: 1 };
 var MX_BATCH_MAKS = 12, MX_URL_MAKS = 6000, MX_TEKS_MAKS = 1500000;
 var mxF = window.fetch ? window.fetch.bind(window) : null;   // fetch asli (sebelum dibungkus)
-var mxAntrian = [], mxAntrianTimer = null, mxSedangJalan = {}, mxPendengar = [], mxAdaBaru = false, mxBaruTimer = null, mxJagaTimer = null;
+var mxAntrian = [], mxAntrianTimer = null, mxSedangJalan = {}, mxPendengar = [], mxAdaBaru = false, mxBaruTimer = null, mxJagaTimer = null, mxLatar = 0;
 
 function mxLs(k, v) {
   try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) {}
@@ -214,9 +214,21 @@ function mxDariServer(info, kunci) {
 }
 function mxSegarkanBelakang(info, kunci, lama) {
   if (mxSedangJalan[kunci]) return;
+  mxLatar++;
+  setTimeout(mxTandaMemperbarui, 1500);           // hanya tampil kalau pembaruan terasa lama (server baru bangun)
   mxDariServer(info, kunci).then(function (teks) {
     if (teks !== lama && /^\{"status":"ok"/.test(teks)) mxDataBaru();
-  }, function () {});
+  }, function () {}).then(function () { mxLatar--; mxTandaMemperbarui(); });
+}
+function mxTandaMemperbarui() {
+  var el = document.getElementById('mx-memperbarui');
+  if (!el) {
+    if (!mxLatar || !document.body) return;
+    el = document.createElement('div'); el.id = 'mx-memperbarui'; el.setAttribute('role', 'status');
+    el.innerHTML = '<span class="mx-titik" aria-hidden="true"></span><span>Memperbarui data…</span>';
+    document.body.appendChild(el);
+  }
+  el.classList.toggle('on', mxLatar > 0);
 }
 function mxAmbilData(url) {
   var info = mxUraikan(url);
