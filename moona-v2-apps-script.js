@@ -3,7 +3,7 @@
 // ============================================================
 
 function doPost(e) {
-  var data = {}, action = '', u = null;
+  var data = {}, action = '', u = null, t0 = Date.now();
   try {
     data = JSON.parse(e.postData.contents);
     action = data.action;
@@ -21,10 +21,14 @@ function doPost(e) {
     delete data.sid;
     var res = dispatchPost(action, data);
     logActivity(u.id, u.role, action, data.id || '', 'ok', '');
+    mxSelesaiTulis_();       // data berubah → cache jawaban GET lama tidak dipakai lagi
     return res;
   } catch (err) {
     logActivity(u ? u.id : '', u ? u.role : '', action, (data && data.id) || '', 'error', err.toString());
+    mxSelesaiTulis_();
     return response({ status: 'error', message: err.toString() });
+  } finally {
+    mxCatatLambat_('POST', action, t0);
   }
 }
 
@@ -115,7 +119,7 @@ function dispatchPost(action, data) {
 }
 
 function doGet(e) {
-  var action = (e && e.parameter && e.parameter.action) || '';
+  var action = (e && e.parameter && e.parameter.action) || '', t0 = Date.now();
   try {
     if (!action) return response({ status: 'ok', message: 'Moona API v2 aktif', versi: MX_VERSI });
     // Login lewat URL (GET) dimatikan: password tidak boleh muncul di alamat.
@@ -128,10 +132,13 @@ function doGet(e) {
     var u = mxAuth_(e.parameter.sesi || e.parameter.sid);
     if (action === 'getClientChat' && !u) return getClientChatPublic_(e.parameter);
     if (!u) return mxDenied_('AUTH');
+    if (action === 'batch') return mxBatch_(e, u);
     if (!mxCan_(u, action, false)) return mxDenied_('FORBIDDEN');
-    return routeGet_(e, u);
+    return mxGetCepat_(e, u);
   } catch (err) {
     return response({ status: 'error', message: err.toString() });
+  } finally {
+    mxCatatLambat_('GET', action, t0, e);
   }
 }
 
@@ -170,6 +177,164 @@ function routeGet_(e, u) {
   if (action === 'getPlaybooks')      return getPlaybooks();
   if (action === 'getPlaybookDetail') return getPlaybookDetail(e.parameter);
   return response({ status: 'ok', message: 'Moona API v2 aktif' });
+}
+
+// ════════════════════════════════════════════════════
+// KECEPATAN — cache jawaban GET di server (CacheService)
+// ════════════════════════════════════════════════════
+// Jawaban GET disimpan per "versi data". Setiap simpan lewat hub (doPost) dan setiap edit manual
+// langsung di Google Sheets (onEdit) menaikkan versi, jadi jawaban lama otomatis tidak dipakai:
+// data yang dikirim ke hub tidak pernah basi. Izin tetap dicek (mxCan_) sebelum cache dibaca.
+// Nilai 1 = sama untuk semua user, 2 = berbeda per user.
+var MX_CACHE_GET = {
+  getUsers: 1, getLeads: 1, getFollowUpLogs: 1, getProjects: 1, getRAB: 1, getLaporanDesign: 1, getLaporanBuild: 1,
+  getMeetings: 1, getActionItems: 1, getInvoices: 1, getCashflows: 1, getKwitansi: 1, getPengaturanKeuangan: 1,
+  getClientAccess: 1, getSosmedMetrics: 1, getSOP: 1, getClientFiles: 1, getTaskAssign: 1, getAssets: 1,
+  getAssetAgenda: 1, getActivityRecap: 1, getAccessMap: 1, getAllUsers: 1, getPlaybooks: 1, getPlaybookDetail: 1,
+  getContentPlan: 2, getMyAccess: 2
+};
+var MX_CACHE_TTL = 1200;          // detik; batas atas untuk perubahan yang tidak lewat hub maupun edit manual
+var MX_CACHE_POTONG = 30000;      // karakter per kunci (batas CacheService 100 KB per nilai)
+var MX_LAMBAT_MS = 2500;          // permintaan lebih lama dari ini dicatat di log eksekusi
+
+function mxVersiData_() {
+  var c = CacheService.getScriptCache(), v = c.get('mx_versi_data');
+  if (!v) { v = String(Date.now()); c.put('mx_versi_data', v, 21600); }
+  return v;
+}
+function mxNaikkanVersi_() {
+  try { CacheService.getScriptCache().put('mx_versi_data', String(Date.now()) + '-' + Math.floor(Math.random() * 1e6), 21600); } catch (e) {}
+}
+// Dipanggil setelah setiap simpan: tulis dulu ke sheet, baru versi dinaikkan
+function mxSelesaiTulis_() {
+  try { SpreadsheetApp.flush(); } catch (e) {}
+  mxNaikkanVersi_();
+}
+// Edit langsung di Google Sheets (bukan lewat hub) → cache data hub dianggap usang
+function onEdit(e) { mxNaikkanVersi_(); }
+
+function mxCacheSimpan_(key, teks) {
+  var c = CacheService.getScriptCache();
+  if (teks.length <= MX_CACHE_POTONG) { c.put(key, teks, MX_CACHE_TTL); return; }
+  var n = Math.ceil(teks.length / MX_CACHE_POTONG);
+  if (n > 60) return;                                   // > ±1,8 juta karakter: tidak di-cache
+  var obj = {};
+  for (var i = 0; i < n; i++) obj[key + '_' + i] = teks.slice(i * MX_CACHE_POTONG, (i + 1) * MX_CACHE_POTONG);
+  c.putAll(obj, MX_CACHE_TTL);
+  c.put(key, '#potong:' + n, MX_CACHE_TTL);             // penanda ditulis terakhir
+}
+function mxCacheBaca_(key) {
+  var c = CacheService.getScriptCache(), v = c.get(key);
+  if (v === null || v === undefined) return null;
+  var m = /^#potong:(\d+)$/.exec(v);
+  if (!m) return v;
+  var keys = [];
+  for (var i = 0; i < Number(m[1]); i++) keys.push(key + '_' + i);
+  var all = c.getAll(keys), parts = [];
+  for (var j = 0; j < keys.length; j++) {
+    if (all[keys[j]] === null || all[keys[j]] === undefined) return null;
+    parts.push(all[keys[j]]);
+  }
+  return parts.join('');
+}
+function mxGetCepat_(e, u, versi) {
+  var action = e.parameter.action, jenis = MX_CACHE_GET[action], key = null;
+  if (!jenis) return routeGet_(e, u);
+  try {
+    var p = [];
+    Object.keys(e.parameter).sort().forEach(function (k) {
+      if (['sesi', 'sid', '_', 'action'].indexOf(k) < 0) p.push(k + '=' + e.parameter[k]);
+    });
+    var mentah = action + '|' + p.join('&') + (jenis === 2 ? '|u=' + u.id : '');
+    key = 'mxr_' + (versi || mxVersiData_()) + '_' + Utilities.base64EncodeWebSafe(
+      Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, mentah, Utilities.Charset.UTF_8)).replace(/=+$/, '');
+    var hit = mxCacheBaca_(key);
+    if (hit !== null) return ContentService.createTextOutput(hit).setMimeType(ContentService.MimeType.JSON);
+  } catch (err) { key = null; }
+  var out = routeGet_(e, u);
+  if (key) {
+    try {
+      var teks = out.getContent();
+      if (/^\{"status":"ok"/.test(teks)) mxCacheSimpan_(key, teks);
+    } catch (err2) { /* cache hanya pelengkap */ }
+  }
+  return out;
+}
+// Banyak GET dalam satu permintaan: q = [{"action":"getProjects"}, {"action":"getRAB","projectId":"…"}].
+// Satu halaman biasanya butuh 4–7 data; digabung jadi satu panggilan supaya tidak antre di server Google.
+var MX_BATCH_MAKS = 12;
+function mxBatch_(e, u) {
+  var q;
+  try { q = JSON.parse(e.parameter.q || '[]'); } catch (err) { return response({ status: 'error', message: 'Format batch salah' }); }
+  if (!Array.isArray(q) || !q.length || q.length > MX_BATCH_MAKS) return response({ status: 'error', message: 'Isi batch 1–' + MX_BATCH_MAKS + ' permintaan' });
+  var versi = mxVersiData_();
+  var bagian = q.map(function (item) {
+    try {
+      var prm = {};
+      Object.keys(item || {}).forEach(function (k) { if (k !== 'sesi' && k !== 'sid') prm[k] = String(item[k]); });
+      var a = prm.action || '';
+      if (!a || a === 'batch' || a === 'login') return '{"status":"error","message":"Aksi tidak valid"}';
+      if (!mxCan_(u, a, false)) return mxDenied_('FORBIDDEN').getContent();
+      return mxGetCepat_({ parameter: prm }, u, versi).getContent();
+    } catch (err) {
+      return JSON.stringify({ status: 'error', message: String(err) });
+    }
+  });
+  return ContentService.createTextOutput('{"status":"ok","hasil":[' + bagian.join(',') + ']}').setMimeType(ContentService.MimeType.JSON);
+}
+
+// ── Pemicu pendukung kecepatan ──
+// 1) Jaga hangat: setelah lama tidak dipakai, permintaan pertama ke web app bisa ±18 detik
+//    (server Google memuat ulang script). Tiap 5 menit pada jam kerja web app dipanggil sekali.
+// 2) Perubahan struktur sheet (hapus/sisip baris, urutkan, dsb.) tidak memicu onEdit,
+//    jadi pemicu onChange ikut menandai cache data hub usang.
+var MX_URL_WEBAPP = 'https://script.google.com/macros/s/AKfycbx8-PT1ZpbuCfSLoso8gF2JDpuN7nKI1zU1K-7AA4sBVZhrRyU_w_rN6KjBuQoKtGQQkw/exec';
+var MX_PEMICU_CEPAT = ['mxJagaHangat', 'mxSaatSheetBerubah'];
+function mxJagaHangat() {
+  var jam = Number(Utilities.formatDate(new Date(), 'Asia/Jakarta', 'HH'));
+  if (jam < 6 || jam >= 22) return;                    // malam: biarkan tidur
+  try { UrlFetchApp.fetch(MX_URL_WEBAPP, { muteHttpExceptions: true, followRedirects: true }); } catch (e) {}
+}
+function mxSaatSheetBerubah(e) { mxNaikkanVersi_(); }
+// Jalankan sekali dari editor (akun hi.moonaarchitect). Aman diulang: pemicu lama diganti, tidak dobel.
+function mxPasangPemicuCepat() {
+  mxCopotPemicuCepat();
+  ScriptApp.newTrigger('mxJagaHangat').timeBased().everyMinutes(5).create();
+  ScriptApp.newTrigger('mxSaatSheetBerubah').forSpreadsheet(ss()).onChange().create();
+  mxJagaHangat();
+  var pesan = 'Pemicu terpasang: jaga hangat tiap 5 menit (06.00–22.00 WIB) + tanda data berubah saat struktur sheet diubah';
+  Logger.log(pesan);
+  return pesan;
+}
+function mxCopotPemicuCepat() {
+  var n = 0;
+  ScriptApp.getProjectTriggers().forEach(function (t) {
+    if (MX_PEMICU_CEPAT.indexOf(t.getHandlerFunction()) >= 0) { ScriptApp.deleteTrigger(t); n++; }
+  });
+  return n + ' pemicu kecepatan dihapus';
+}
+
+function mxCatatLambat_(jenis, action, t0, e) {
+  var ms = Date.now() - t0;
+  if (ms < MX_LAMBAT_MS) return;
+  if (action === 'batch') {
+    try { action = 'batch[' + JSON.parse(e.parameter.q).map(function (x) { return x.action; }).join(',') + ']'; } catch (err) {}
+  }
+  console.log('[lambat] ' + jenis + ' ' + (action || '-') + ' ' + ms + ' ms');
+}
+// Utilitas (hanya membaca): ukuran & waktu baca tiap sheet. Jalankan dari editor, hasil di Log eksekusi.
+function mxProfilKecepatan() {
+  var t0 = Date.now(), s = ss(), out = ['buka spreadsheet ' + (Date.now() - t0) + ' ms'], total = 0;
+  s.getSheets().forEach(function (sh) {
+    var a = Date.now(), v = sh.getDataRange().getValues(), ms = Date.now() - a;
+    total += ms;
+    out.push(sh.getName() + ': ' + v.length + ' baris x ' + ((v[0] || []).length) + ' kolom (grid ' + sh.getMaxRows() + 'x' + sh.getMaxColumns() + '), baca ' + ms + ' ms');
+  });
+  var c = CacheService.getScriptCache(), x = Date.now();
+  c.put('mx_tes_kecepatan', 'x', 60); c.get('mx_tes_kecepatan');
+  out.push('total baca semua sheet ' + total + ' ms; cache tulis+baca ' + (Date.now() - x) + ' ms');
+  Logger.log(out.join('\n'));
+  return out;
 }
 
 // ── HELPER ──
@@ -246,7 +411,7 @@ function response(data) {
 // Kunci rahasia dibuat otomatis sekali di Script Properties (MOONA_SESSION_SECRET).
 var MX_SESSION_DAYS = 30;
 // Penanda versi backend (tampil di <URL web app> tanpa parameter) — untuk cek deploy sudah masuk
-var MX_VERSI = '2026-11-30 invoice-kwitansi';
+var MX_VERSI = '2026-12-01 cache-cepat';
 
 // Aksi → modul yang boleh memakainya. Baca = punya akses modul (Lihat/Kelola).
 // Tulis = level Kelola. '*' = semua akun yang login. Owner selalu boleh.
