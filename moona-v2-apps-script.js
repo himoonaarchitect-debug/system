@@ -19,6 +19,7 @@ function doPost(e) {
     }
     data.actor = u;          // identitas pelaku dari sesi (tidak bisa dipalsukan dari browser)
     delete data.sid;
+    mxMulaiLacak_();
     var res = dispatchPost(action, data);
     logActivity(u.id, u.role, action, data.id || '', 'ok', '');
     mxSelesaiTulis_();       // data berubah → cache jawaban GET lama tidak dipakai lagi
@@ -205,20 +206,50 @@ function mxVersiData_() {
 function mxNaikkanVersi_() {
   try { CacheService.getScriptCache().put('mx_versi_data', String(Date.now()) + '-' + Math.floor(Math.random() * 1e6), 21600); } catch (e) {}
 }
-// Dipanggil setelah setiap simpan: tulis dulu ke sheet, baru versi dinaikkan
-function mxSelesaiTulis_() {
-  try { SpreadsheetApp.flush(); } catch (e) {}
-  mxNaikkanVersi_();
+// ── Versi per sheet ──
+// Setiap jawaban GET mencatat sheet yang dibacanya. Simpan (POST) hanya menandai usang sheet yang
+// disentuhnya, jadi data dari sheet lain tetap diambil dari cache (mis. simpan invoice tidak membuang
+// cache RAB, Leads, Laporan). Sheet "disentuh" = dibuka lewat sheet()/mxSheetDari_ (baca atau tulis).
+var MX_SH = null;                                     // sheet yang disentuh selama dilacak (null = tidak melacak)
+function mxLacak_(nama) { if (MX_SH && nama) MX_SH[String(nama)] = 1; }
+function mxMulaiLacak_() { MX_SH = {}; }
+function mxSelesaiLacak_() { var d = MX_SH ? Object.keys(MX_SH) : []; MX_SH = null; return d; }
+function mxVersiSheet_(names) {
+  var c = CacheService.getScriptCache(), keys = names.map(function (n) { return 'mx_vs_' + n; });
+  var all = keys.length ? c.getAll(keys) : {}, baru = {}, out = {};
+  names.forEach(function (n, i) {
+    var v = all[keys[i]];
+    // belum ada / terbuang dari cache → buat versi baru (jawaban lama tidak akan pernah cocok)
+    if (v === null || v === undefined) { v = 'i' + Date.now() + '-' + Math.floor(Math.random() * 1e6); baru[keys[i]] = v; }
+    out[n] = v;
+  });
+  if (Object.keys(baru).length) c.putAll(baru, 21600);
+  return out;
 }
-// Edit langsung di Google Sheets (bukan lewat hub) → cache data hub dianggap usang
-function onEdit(e) { mxNaikkanVersi_(); }
+function mxNaikkanSheet_(names) {
+  if (!names.length) return;
+  var obj = {}, v = Date.now() + '-' + Math.floor(Math.random() * 1e6);
+  names.forEach(function (n) { obj['mx_vs_' + n] = v; });
+  try { CacheService.getScriptCache().putAll(obj, 21600); } catch (e) { mxNaikkanVersi_(); }
+}
+// Dipanggil setelah setiap simpan: tulis dulu ke sheet, baru versi sheet yang disentuh dinaikkan
+function mxSelesaiTulis_() {
+  var disentuh = mxSelesaiLacak_();
+  try { SpreadsheetApp.flush(); } catch (e) {}
+  if (disentuh.length) mxNaikkanSheet_(disentuh); else mxNaikkanVersi_();   // tidak diketahui → semua usang
+}
+// Edit langsung di Google Sheets (bukan lewat hub) → cache sheet itu dianggap usang
+function onEdit(e) {
+  try { mxNaikkanSheet_([e.range.getSheet().getName()]); } catch (err) { mxNaikkanVersi_(); }
+}
 
-function mxCacheSimpan_(key, teks) {
+function mxCacheSimpan_(key, teks, dep) {
   var c = CacheService.getScriptCache();
-  if (teks.length <= MX_CACHE_POTONG) { c.put(key, teks, MX_CACHE_TTL); return; }
+  if (teks.length <= MX_CACHE_POTONG) { c.put(key + '_d', dep || '{}', MX_CACHE_TTL); c.put(key, teks, MX_CACHE_TTL); return; }
   var n = Math.ceil(teks.length / MX_CACHE_POTONG);
   if (n > 60) return;                                   // > ±1,8 juta karakter: tidak di-cache
   var obj = {};
+  obj[key + '_d'] = dep || '{}';
   for (var i = 0; i < n; i++) obj[key + '_' + i] = teks.slice(i * MX_CACHE_POTONG, (i + 1) * MX_CACHE_POTONG);
   c.putAll(obj, MX_CACHE_TTL);
   c.put(key, '#potong:' + n, MX_CACHE_TTL);             // penanda ditulis terakhir
@@ -238,9 +269,11 @@ function mxCacheBaca_(key) {
   return parts.join('');
 }
 function mxGetCepat_(e, u, versi) {
-  var action = e.parameter.action, jenis = MX_CACHE_GET[action], key = null;
+  var action = e.parameter.action, jenis = MX_CACHE_GET[action], key = null, c = null;
   if (!jenis) return routeGet_(e, u);
+  var tebakan = null, vAwal = null;
   try {
+    c = CacheService.getScriptCache();
     var p = [];
     Object.keys(e.parameter).sort().forEach(function (k) {
       if (['sesi', 'sid', '_', 'action'].indexOf(k) < 0) p.push(k + '=' + e.parameter[k]);
@@ -248,14 +281,32 @@ function mxGetCepat_(e, u, versi) {
     var mentah = action + '|' + p.join('&') + (jenis === 2 ? '|u=' + u.id : '');
     key = 'mxr_' + (versi || mxVersiData_()) + '_' + Utilities.base64EncodeWebSafe(
       Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, mentah, Utilities.Charset.UTF_8)).replace(/=+$/, '');
-    var hit = mxCacheBaca_(key);
-    if (hit !== null) return ContentService.createTextOutput(hit).setMimeType(ContentService.MimeType.JSON);
+    var dep = c.get(key + '_d'), hit = dep ? mxCacheBaca_(key) : null;
+    if (hit !== null) {
+      var simpan = JSON.parse(dep), skr = mxVersiSheet_(Object.keys(simpan)), sama = true;
+      Object.keys(simpan).forEach(function (n) { if (skr[n] !== simpan[n]) sama = false; });
+      if (sama) return ContentService.createTextOutput(hit).setMimeType(ContentService.MimeType.JSON);
+    }
+    // versi sheet yang biasa dibaca aksi ini, diambil SEBELUM membaca data (penjaga balapan dengan simpan)
+    tebakan = JSON.parse(c.get('mx_dep_' + action) || 'null');
+    if (tebakan) vAwal = mxVersiSheet_(tebakan);
   } catch (err) { key = null; }
-  var out = routeGet_(e, u);
-  if (key) {
+  mxMulaiLacak_();
+  var out;
+  try { out = routeGet_(e, u); } finally { var dibaca = mxSelesaiLacak_(); }
+  if (key && dibaca.length) {
     try {
       var teks = out.getContent();
-      if (/^\{"status":"ok"/.test(teks)) mxCacheSimpan_(key, teks);
+      var lengkap = tebakan && dibaca.every(function (n) { return tebakan.indexOf(n) >= 0; });
+      if (!lengkap) {
+        // aksi baru / membaca sheet lain dari biasanya: catat dulu, cache mulai permintaan berikutnya
+        var gabung = (tebakan || []).concat(dibaca.filter(function (n) { return !tebakan || tebakan.indexOf(n) < 0; }));
+        c.put('mx_dep_' + action, JSON.stringify(gabung), 21600);
+      } else if (/^\{"status":"ok"/.test(teks)) {
+        var vAkhir = mxVersiSheet_(dibaca), aman = true, catat = {};
+        dibaca.forEach(function (n) { if (vAkhir[n] !== vAwal[n]) aman = false; catat[n] = vAkhir[n]; });
+        if (aman) mxCacheSimpan_(key, teks, JSON.stringify(catat));   // ada yang simpan di tengah jalan → jangan di-cache
+      }
     } catch (err2) { /* cache hanya pelengkap */ }
   }
   return out;
@@ -339,7 +390,8 @@ function mxProfilKecepatan() {
 
 // ── HELPER ──
 function ss() { return SpreadsheetApp.getActiveSpreadsheet(); }
-function sheet(name) { return ss().getSheetByName(name); }
+function sheet(name) { mxLacak_(name); return ss().getSheetByName(name); }
+function mxSheetDari_(s, name) { mxLacak_(name); return s.getSheetByName(name); }
 
 function norm(rows) {
   if (rows.length <= 1) return [];
@@ -411,7 +463,7 @@ function response(data) {
 // Kunci rahasia dibuat otomatis sekali di Script Properties (MOONA_SESSION_SECRET).
 var MX_SESSION_DAYS = 30;
 // Penanda versi backend (tampil di <URL web app> tanpa parameter) — untuk cek deploy sudah masuk
-var MX_VERSI = '2026-12-01 cache-cepat';
+var MX_VERSI = '2026-12-02 cache-per-sheet';
 
 // Aksi → modul yang boleh memakainya. Baca = punya akses modul (Lihat/Kelola).
 // Tulis = level Kelola. '*' = semua akun yang login. Owner selalu boleh.
@@ -2342,12 +2394,12 @@ function addDaysISO(d, n) {
 // Jalankan SEKALI dari editor Apps Script untuk membuat sheet.
 function setupAssetSheets() {
   const ssx = ss();
-  if (!ssx.getSheetByName('Assets')) {
+  if (!mxSheetDari_(ssx, 'Assets')) {
     const sh = ssx.insertSheet('Assets');
     sh.appendRow(['ID','KodeAset','NamaAset','Kategori','Lokasi','LokasiProyek_ID','PenanggungJawab_ID','Kondisi','Status','Catatan','TanggalBeli','NilaiBeli','UmurEkonomisTahun','NilaiResidu','CreatedAt']);
     sh.setFrozenRows(1);
   }
-  if (!ssx.getSheetByName('AssetAgenda')) {
+  if (!mxSheetDari_(ssx, 'AssetAgenda')) {
     const sh2 = ssx.insertSheet('AssetAgenda');
     sh2.appendRow(['ID','Asset_ID','JenisAgenda','Judul','TanggalJatuhTempo','Status','TanggalSelesai','Biaya','UlangTiap','PIC_ID','Catatan','CreatedAt']);
     sh2.setFrozenRows(1);
@@ -2461,7 +2513,7 @@ function addInterval(dateStr, ulang) {
 // Jalankan SEKALI dari editor untuk membuat sheet.
 function setupActivityLog() {
   var ssx = ss();
-  if (!ssx.getSheetByName('ActivityLog')) {
+  if (!mxSheetDari_(ssx, 'ActivityLog')) {
     var sh = ssx.insertSheet('ActivityLog');
     sh.appendRow(['ID','Waktu','User_ID','Role','Modul','Aksi','Target_ID','Hasil','Ringkasan']);
     sh.setFrozenRows(1);
@@ -2473,7 +2525,7 @@ function setupActivityLog() {
 function logActivity(actorId, actorRole, action, targetId, result, summary) {
   try {
     if (!action) return;
-    var sh = ss().getSheetByName('ActivityLog');
+    var sh = mxSheetDari_(ss(), 'ActivityLog');
     if (!sh) return; // belum di-setup
     sh.appendRow([
       'LOG-' + nowId(), nowStr(), actorId || '', actorRole || '',
@@ -2506,7 +2558,7 @@ function moduleOf(action) {
 
 // FASE 2 — Audit: kembalikan log (terbaru dulu, dibatasi).
 function getActivityLog(params) {
-  var sh = ss().getSheetByName('ActivityLog');
+  var sh = mxSheetDari_(ss(), 'ActivityLog');
   if (!sh) return response({ status: 'ok', data: [] });
   var data = norm(sh.getDataRange().getValues());
   data.reverse(); // terbaru dulu
@@ -2517,7 +2569,7 @@ function getActivityLog(params) {
 
 // FASE 3 — Rekap: agregasi dihitung di server.
 function getActivityRecap(params) {
-  var sh = ss().getSheetByName('ActivityLog');
+  var sh = mxSheetDari_(ss(), 'ActivityLog');
   if (!sh) return response({ status: 'ok', data: { perModul: {}, perUser: [], perDay: {}, total: 0 } });
   var rows = norm(sh.getDataRange().getValues());
 
@@ -2571,7 +2623,7 @@ function isoDay(waktu) {
 // Jalankan SEKALI dari editor. Seed = persis MOONA_ACCESS sekarang (akses tidak berubah hari pertama).
 function setupRoleAccess() {
   var ssx = ss();
-  var sh = ssx.getSheetByName('RoleAccess');
+  var sh = mxSheetDari_(ssx, 'RoleAccess');
   if (!sh) {
     sh = ssx.insertSheet('RoleAccess');
     sh.appendRow(['Role', 'DefaultModule', 'Modules', 'Aktif']);
@@ -2595,7 +2647,7 @@ function setupRoleAccess() {
 // Akses 1 role → {modules:[...], default:'file'} ; null kalau tak ada.
 function getAccessForRole(role) {
   try {
-    var sh = ss().getSheetByName('RoleAccess');
+    var sh = mxSheetDari_(ss(), 'RoleAccess');
     if (!sh) return null;
     var vals = sh.getDataRange().getValues();
     for (var i = 1; i < vals.length; i++) {
@@ -2613,7 +2665,7 @@ function getAccessForRole(role) {
 
 // Seluruh matriks untuk UI.
 function getAccessMap() {
-  var sh = ss().getSheetByName('RoleAccess');
+  var sh = mxSheetDari_(ss(), 'RoleAccess');
   if (!sh) return response({ status: 'ok', data: [] });
   var vals = sh.getDataRange().getValues();
   var out = [];
@@ -2636,7 +2688,7 @@ function getAccessMap() {
 // Simpan akses 1 role (update / insert).
 function saveRoleAccess(data) {
   if (String(data.role).trim() === 'Owner' && !mxIsOwner_(data)) return response({ status: 'error', code: 'FORBIDDEN', message: 'Hanya Owner yang boleh mengubah akses role Owner.' });
-  var sh = ss().getSheetByName('RoleAccess');
+  var sh = mxSheetDari_(ss(), 'RoleAccess');
   if (!sh) return response({ status: 'error', message: 'Sheet RoleAccess belum ada' });
   var mods = Array.isArray(data.modules) ? data.modules.join(',') : String(data.modules || '');
   var def = data.defaultModule || 'moona-v2-dashboard.html';
@@ -2799,7 +2851,7 @@ function deleteRole(data) {
   for (var i = 1; i < users.length; i++) {
     if (String(users[i][4]).trim() === role) return response({ status: 'error', message: 'Masih ada user dengan role ini. Pindahkan dulu user-nya.' });
   }
-  var sh = ss().getSheetByName('RoleAccess');
+  var sh = mxSheetDari_(ss(), 'RoleAccess');
   var vals = sh.getDataRange().getValues();
   for (var j = vals.length - 1; j >= 1; j--) {
     if (String(vals[j][0]).trim() === role) sh.deleteRow(j + 1);
@@ -2811,7 +2863,7 @@ function deleteRole(data) {
 // MENIMPA isi RoleAccess. Aman dijalankan karena belum ada kustomisasi.
 function reseedRoleAccessLevels() {
   var ssx = ss();
-  var sh = ssx.getSheetByName('RoleAccess');
+  var sh = mxSheetDari_(ssx, 'RoleAccess');
   if (!sh) { sh = ssx.insertSheet('RoleAccess'); }
   sh.clear();
   sh.appendRow(['Role', 'DefaultModule', 'Modules', 'Aktif']);
@@ -2848,7 +2900,7 @@ function setupPlaybookSheets() {
   ];
   var created = [], exist = [];
   sheets.forEach(function(spec){
-    var sh = ssx.getSheetByName(spec.name);
+    var sh = mxSheetDari_(ssx, spec.name);
     if (sh) { exist.push(spec.name); return; }
     sh = ssx.insertSheet(spec.name);
     sh.appendRow(spec.headers);
@@ -2862,7 +2914,7 @@ function setupPlaybookSheets() {
 // Default: Owner, OperasionalManager, StudioHead → manage. Sales, Designer, Estimator, SiteEngineer, Marketing, Finance → manage (read-only di praktiknya).
 // Aman dijalankan berulang kali — kalau sudah ada, di-skip.
 function grantPlaybookAccess() {
-  var sh = ss().getSheetByName('RoleAccess');
+  var sh = mxSheetDari_(ss(), 'RoleAccess');
   if (!sh) return 'Sheet RoleAccess belum ada — jalankan setupRoleAccess() dulu.';
   var vals = sh.getDataRange().getValues();
   var changes = [];
@@ -2886,7 +2938,7 @@ function wipePlaybookData() {
   var names = ['Playbooks','PlaybookKebijakan','PlaybookFase','PlaybookAktivitas','PlaybookGate','PlaybookSOPItem','PlaybookDiskusi','PlaybookChangelog'];
   var wiped = [];
   names.forEach(function(n){
-    var sh = ss().getSheetByName(n);
+    var sh = mxSheetDari_(ss(), n);
     if (!sh) return;
     var last = sh.getLastRow();
     if (last > 1) {
@@ -2901,7 +2953,7 @@ function wipePlaybookData() {
 
 // List semua playbook (metadata saja, untuk switcher).
 function getPlaybooks() {
-  var sh = ss().getSheetByName('Playbooks');
+  var sh = mxSheetDari_(ss(), 'Playbooks');
   if (!sh) return response({ status: 'ok', data: [] });
   return response({ status: 'ok', data: norm(sh.getDataRange().getValues()) });
 }
@@ -2911,7 +2963,7 @@ function getPlaybookDetail(params) {
   var pid = String(params.id || '').trim();
   var layanan = String(params.layanan || '').trim();
   // Resolve playbook id
-  var pbSh = ss().getSheetByName('Playbooks');
+  var pbSh = mxSheetDari_(ss(), 'Playbooks');
   if (!pbSh) return response({ status: 'error', message: 'Sheet Playbooks belum ada' });
   var playbooks = norm(pbSh.getDataRange().getValues());
   var pb = null;
@@ -2926,7 +2978,7 @@ function getPlaybookDetail(params) {
   pid = pb['ID'];
 
   function rowsFor(name) {
-    var sh = ss().getSheetByName(name);
+    var sh = mxSheetDari_(ss(), name);
     if (!sh) return [];
     return norm(sh.getDataRange().getValues()).filter(function(r){ return r['Playbook_ID'] === pid; });
   }
