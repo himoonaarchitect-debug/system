@@ -85,6 +85,22 @@ function dispatchPost(action, data) {
     if (action === 'catatPembayaran') return catatPembayaran(data);
     if (action === 'batalKwitansi') return batalKwitansi(data);
     if (action === 'simpanPengaturanKeuangan') return simpanPengaturanKeuangan(data);
+    // RAPAT MANAGER
+    if (action === 'siapkanRapat') return siapkanRapat(data);
+    if (action === 'simpanRapatPengaturan') return simpanRapatPengaturan(data);
+    if (action === 'simpanMetrik') return simpanMetrik(data);
+    if (action === 'hapusMetrik') return hapusMetrik(data);
+    if (action === 'isiNilaiMetrik') return isiNilaiMetrik(data);
+    if (action === 'ubahRapat') return ubahRapat(data);
+    if (action === 'mulaiRapat') return mulaiRapat(data);
+    if (action === 'pindahSegmen') return pindahSegmen(data);
+    if (action === 'simpanRapatTeks') return simpanRapatTeks(data);
+    if (action === 'tutupRapat') return tutupRapat(data);
+    if (action === 'simpanPrioritas') return simpanPrioritas(data);
+    if (action === 'simpanHeadline') return simpanHeadline(data);
+    if (action === 'simpanIsu') return simpanIsu(data);
+    if (action === 'simpanTodo') return simpanTodo(data);
+    if (action === 'ubahStatusTodo') return ubahStatusTodo(data);
     // CONTENT
     if (action === 'addContentPlan') return addContentPlan(data);
     if (action === 'updateContentStatus') return updateContentStatus(data);
@@ -177,6 +193,11 @@ function routeGet_(e, u) {
   // ── PLAYBOOK MODULE ──
   if (action === 'getPlaybooks')      return getPlaybooks();
   if (action === 'getPlaybookDetail') return getPlaybookDetail(e.parameter);
+  // ── RAPAT MANAGER ──
+  if (action === 'getRapatDaftar') return getRapatDaftar();
+  if (action === 'getRapat') return getRapat(e.parameter);
+  if (action === 'getRapatAngka') return getRapatAngka(e.parameter);
+  if (action === 'getTodoSaya') return getTodoSaya(u);
   return response({ status: 'ok', message: 'Moona API v2 aktif' });
 }
 
@@ -192,7 +213,8 @@ var MX_CACHE_GET = {
   getMeetings: 1, getActionItems: 1, getInvoices: 1, getCashflows: 1, getKwitansi: 1, getPengaturanKeuangan: 1,
   getClientAccess: 1, getSosmedMetrics: 1, getSOP: 1, getClientFiles: 1, getTaskAssign: 1, getAssets: 1,
   getAssetAgenda: 1, getActivityRecap: 1, getAccessMap: 1, getAllUsers: 1, getPlaybooks: 1, getPlaybookDetail: 1,
-  getContentPlan: 2, getMyAccess: 2
+  getRapatDaftar: 1, getRapat: 1, getRapatAngka: 1,
+  getContentPlan: 2, getMyAccess: 2, getTodoSaya: 2
 };
 var MX_CACHE_TTL = 1200;          // detik; batas atas untuk perubahan yang tidak lewat hub maupun edit manual
 var MX_CACHE_POTONG = 30000;      // karakter per kunci (batas CacheService 100 KB per nilai)
@@ -463,7 +485,7 @@ function response(data) {
 // Kunci rahasia dibuat otomatis sekali di Script Properties (MOONA_SESSION_SECRET).
 var MX_SESSION_DAYS = 30;
 // Penanda versi backend (tampil di <URL web app> tanpa parameter) — untuk cek deploy sudah masuk
-var MX_VERSI = '2026-12-02 cache-per-sheet';
+var MX_VERSI = '2026-12-02 rapat-manager';
 
 // Aksi → modul yang boleh memakainya. Baca = punya akses modul (Lihat/Kelola).
 // Tulis = level Kelola. '*' = semua akun yang login. Owner selalu boleh.
@@ -484,6 +506,7 @@ var MX_PERM = {
   getActivityLog: 'activity', getActivityRecap: 'activity',
   getAccessMap: 'usermgmt', getAllUsers: 'usermgmt',
   getPlaybooks: 'playbook', getPlaybookDetail: 'playbook',
+  getRapatDaftar: 'rapat', getRapat: 'rapat', getRapatAngka: 'rapat', getTodoSaya: '*',
   // tulis
   addUser: 'usermgmt', updateUser: 'usermgmt', setUserActive: 'usermgmt', resetPassword: 'usermgmt',
   saveRoleAccess: 'usermgmt', deleteRole: 'usermgmt', saveUserAccess: 'usermgmt',
@@ -507,7 +530,11 @@ var MX_PERM = {
   addSOP: 'sop', updateSOP: 'sop', approvalSOP: 'sop', deleteSOP: 'sop',
   addTaskAssign: 'projects', updateTaskAssign: 'projects', updateTaskStatus: 'projects,dashboard',
   pauseTaskAssign: 'projects', deleteTaskAssign: 'projects',
-  addAsset: 'aset', updateAsset: 'aset', deleteAsset: 'aset', addAgenda: 'aset', updateAgenda: 'aset', deleteAgenda: 'aset'
+  addAsset: 'aset', updateAsset: 'aset', deleteAsset: 'aset', addAgenda: 'aset', updateAgenda: 'aset', deleteAgenda: 'aset',
+  // Rapat Manager: modul 'rapat' hanya terbuka untuk Owner & peserta (lihat getAccessForUser)
+  siapkanRapat: 'rapat', simpanRapatPengaturan: 'rapat', simpanMetrik: 'rapat', hapusMetrik: 'rapat', isiNilaiMetrik: 'rapat',
+  ubahRapat: 'rapat', mulaiRapat: 'rapat', pindahSegmen: 'rapat', simpanRapatTeks: 'rapat', tutupRapat: 'rapat',
+  simpanPrioritas: 'rapat', simpanHeadline: 'rapat', simpanIsu: 'rapat', simpanTodo: 'rapat', ubahStatusTodo: '*'
 };
 // Aksi persetujuan: hanya role tertentu (Owner selalu boleh). [] = hanya Owner.
 var MX_ROLE_ONLY = {
@@ -519,7 +546,9 @@ var MX_ROLE_ONLY = {
   // Rekening tujuan transfer & pembatalan dokumen keuangan: hanya Finance (dan Owner)
   simpanPengaturanKeuangan: ['Finance'],
   batalInvoice: ['Finance'],
-  batalKwitansi: ['Finance']
+  batalKwitansi: ['Finance'],
+  // Peserta, jadwal & daftar metrik Rapat Manager: hanya Owner
+  simpanRapatPengaturan: [], simpanMetrik: [], hapusMetrik: []
 };
 
 function mxDenied_(code) {
@@ -1273,13 +1302,19 @@ function addMeeting(data) {
   return response({ status: 'ok', id });
 }
 
+// Hanya kolom yang dikirim yang diubah. Dulu semua kolom ditulis ulang, jadi reschedule/batal
+// (yang hanya mengirim 2–3 field) menghapus peserta, keputusan, catatan, dan proyek.
+var MX_MEETING_KOLOM = { judul: 'Judul', tipe: 'Tipe', projectId: 'Project_ID', peserta: 'Peserta', keputusan: 'Keputusan', catatan: 'Catatan',
+  tanggalMeeting: 'TanggalMeeting', lokasi: 'Lokasi', pesertaHadir: 'PesertaHadir', visibleToClient: 'VisibleToClient', status: 'Status' };
 function updateMeeting(data) {
-  updateCols('Meetings', data.id, {
-    Judul: data.judul, Tipe: data.tipe, Project_ID: data.projectId || '',
-    Peserta: data.peserta || '', Keputusan: data.keputusan || '', Catatan: data.catatan || '',
-    TanggalMeeting: data.tanggalMeeting || '', Lokasi: data.lokasi || '',
-    PesertaHadir: data.pesertaHadir || '', VisibleToClient: data.visibleToClient || 'No'
-  });
+  var ubah = {};
+  Object.keys(MX_MEETING_KOLOM).forEach(function (k) { if (data[k] !== undefined && data[k] !== null) ubah[MX_MEETING_KOLOM[k]] = data[k]; });
+  if (ubah.Status !== undefined) {
+    if (['', 'Terjadwal', 'Selesai', 'Batal'].indexOf(String(ubah.Status)) < 0) return mxGagal_('Status meeting tidak valid');
+    mxEnsureCols_(sheet('Meetings'), ['Status']);
+  }
+  if (!Object.keys(ubah).length) return mxGagal_('Tidak ada yang diubah');
+  if (!updateCols('Meetings', data.id, ubah)) return mxGagal_('Meeting tidak ditemukan');
   return response({ status: 'ok' });
 }
 
@@ -2790,6 +2825,10 @@ function getAccessForUser(userRow, headers) {
   Object.keys(over).forEach(function (k) {
     if (over[k] === 'none') delete levels[k]; else levels[k] = over[k];
   });
+  // Rapat Manager dibuka per ORANG (Owner + peserta), bukan per role / akses khusus
+  try {
+    if (role === 'Owner' || mxRpPesertaIds_()[String(userRow[0])]) levels['rapat'] = 'manage'; else delete levels['rapat'];
+  } catch (eRp) { delete levels['rapat']; }
   var mods = Object.keys(levels);
   var def = base.default;
   var defKey = moduleKeyFromFile_(def);
@@ -2801,7 +2840,8 @@ var MODULE_FILES_ = {
   'projects': 'moona-v2-projects.html', 'laporan-design': 'moona-v2-laporan-design-v4.html',
   'laporan-build': 'moona-v2-laporan-build-v4.html', 'aset': 'moona-v2-assets.html', 'meetings': 'moona-v2-meetings.html',
   'finance': 'moona-v2-finance.html', 'content': 'moona-v2-content.html', 'playbook': 'moona-v2-playbook.html',
-  'sop': 'moona-v2-sop.html', 'activity': 'moona-v2-activity.html', 'usermgmt': 'moona-v2-usermgmt.html'
+  'sop': 'moona-v2-sop.html', 'activity': 'moona-v2-activity.html', 'usermgmt': 'moona-v2-usermgmt.html',
+  'rapat': 'moona-v2-rapat.html'
 };
 function fileFromModuleKey_(k) { return MODULE_FILES_[k] || 'moona-v2-dashboard.html'; }
 function moduleKeyFromFile_(f) {
@@ -3450,4 +3490,734 @@ function seedPlaybook_Interior_v2_2() {
   });
 
   return 'Seeded Peta Sistem Interior v2.2 (ID: ' + PID + ') — 1 playbook, 10 kebijakan, 4 fase, 19 aktivitas, 4 gate, 27 SOP item, 10 diskusi/risk, 3 changelog.';
+}
+
+// ════════════════════════════════════════════════════
+// RAPAT MANAGER MINGGUAN (format rapat Lokalè Hub / EOS Level 10)
+// ════════════════════════════════════════════════════
+// Rapat 90 menit tiap minggu: Owner (fasilitator) + manager Growth, Delivery, Engine
+// (struktur organisasi Okt 2026). Akses per ORANG, bukan per role: hanya Owner dan peserta
+// di Pengaturan rapat (supaya admin dengan role yang sama tidak ikut bisa membuka).
+// Scorecard diambil otomatis dari data hub; angka yang belum ada di hub diisi PIC sebelum rapat.
+// Angka dibekukan saat rapat ditutup, jadi rapat berikutnya membandingkan angka yang sama.
+var MX_RP_HEAD = ['ID', 'Tanggal', 'Jam', 'Status', 'Fasilitator_ID', 'Notulis_ID', 'MulaiAt', 'SelesaiAt', 'SegmenAktif', 'WaktuSegmen',
+  'KabarBaik', 'NilaiRapat', 'PesanTim', 'Catatan', 'MingguReview', 'CreatedAt', 'Diubah'];
+var MX_RP_METRIK_HEAD = ['ID', 'Nama', 'Divisi', 'PIC_ID', 'Target', 'Arah', 'Satuan', 'Sumber', 'Urutan', 'Aktif', 'CreatedAt', 'Diubah'];
+var MX_RP_NILAI_HEAD = ['ID', 'Metrik_ID', 'Minggu', 'Nilai', 'Otomatis', 'DiisiOleh', 'DiisiAt'];
+var MX_RP_PRIO_HEAD = ['ID', 'Kuartal', 'Judul', 'PIC_ID', 'Divisi', 'Status', 'Catatan', 'CreatedAt', 'Diubah'];
+var MX_RP_HL_HEAD = ['ID', 'Rapat_ID', 'Divisi', 'Isi', 'Oleh_ID', 'Status', 'CreatedAt'];
+var MX_RP_ISU_HEAD = ['ID', 'Judul', 'Detail', 'Divisi', 'Dari_ID', 'Sumber', 'Status', 'Prioritas', 'Keputusan', 'Rapat_ID', 'CreatedAt', 'SelesaiAt'];
+var MX_RP_TODO_HEAD = ['ID', 'Rapat_ID', 'Isu_ID', 'Deskripsi', 'PIC_ID', 'Tenggat', 'Status', 'SelesaiAt', 'CreatedAt', 'CreatedBy'];
+var MX_RP_DIVISI = ['Growth', 'Delivery', 'Engine'];
+var MX_RP_MINGGU = 13;                 // kolom scorecard: 13 minggu terakhir
+// Metrik awal: [nama, divisi, target, arah, satuan, sumber]. Target & PIC bisa diubah Owner di "Atur metrik".
+var MX_RP_METRIK_AWAL = [
+  ['Lead masuk', 'Growth', '15', '>=', 'angka', 'lead_masuk'],
+  ['Meeting klien', 'Growth', '4', '>=', 'angka', 'meeting_klien'],
+  ['Deal baru', 'Growth', '1', '>=', 'angka', 'deal_baru'],
+  ['Follow-up lewat jadwal', 'Growth', '0', '<=', 'angka', 'followup_telat'],
+  ['Konten tayang', 'Growth', '5', '>=', 'angka', 'konten_tayang'],
+  ['Tugas desain lewat target', 'Delivery', '0', '<=', 'angka', 'tugas_desain_telat'],
+  ['Laporan design menunggu approve', 'Delivery', '0', '<=', 'angka', 'laporan_design_pending'],
+  ['Tahap desain disetujui klien', 'Delivery', '2', '>=', 'angka', 'manual'],
+  ['Kenaikan progres fisik', 'Delivery', '5', '>=', 'persen', 'progres_fisik'],
+  ['Laporan harian masuk', 'Delivery', '90', '>=', 'persen', 'laporan_harian'],
+  ['Kendala dilaporkan', 'Delivery', '', '<=', 'angka', 'kendala'],
+  ['Uang masuk', 'Engine', '', '>=', 'rupiah', 'uang_masuk'],
+  ['Piutang', 'Engine', '', '<=', 'rupiah', 'piutang'],
+  ['Invoice telat', 'Engine', '0', '<=', 'angka', 'invoice_telat'],
+  ['Keterlambatan tim', 'Engine', '5', '<=', 'angka', 'manual'],
+  ['PIVOT masuk', 'Engine', '', '>=', 'angka', 'manual'],
+  ['Posisi terbuka', 'Engine', '', '<=', 'angka', 'manual']
+];
+// Sumber angka otomatis. alir = dihitung per minggu dari data bertanggal (bisa mundur ke minggu lalu);
+// potret = kondisi saat rapat (dibekukan saat rapat ditutup).
+var MX_RP_SUMBER = {
+  lead_masuk: { nama: 'Lead masuk (CRM)', jenis: 'alir' },
+  meeting_klien: { nama: 'Meeting dengan klien (Meeting Tracker)', jenis: 'alir' },
+  deal_baru: { nama: 'Deal baru (CRM)', jenis: 'alir' },
+  followup_telat: { nama: 'Follow-up lead lewat jadwal (CRM)', jenis: 'potret' },
+  konten_tayang: { nama: 'Konten tayang (Content Planner)', jenis: 'alir' },
+  tugas_desain_telat: { nama: 'Tugas proyek lewat target', jenis: 'potret' },
+  laporan_design_pending: { nama: 'Laporan design menunggu approve', jenis: 'potret' },
+  laporan_build_pending: { nama: 'Laporan build menunggu approve', jenis: 'potret' },
+  progres_fisik: { nama: 'Kenaikan progres fisik proyek build (%)', jenis: 'alir' },
+  laporan_harian: { nama: 'Laporan harian masuk (%)', jenis: 'alir' },
+  kendala: { nama: 'Kendala dilaporkan (Laporan Build)', jenis: 'alir' },
+  uang_masuk: { nama: 'Uang masuk dari kwitansi', jenis: 'alir' },
+  invoice_terbit: { nama: 'Invoice terbit (nilai)', jenis: 'alir' },
+  pengeluaran: { nama: 'Pengeluaran proyek (Finance)', jenis: 'alir' },
+  piutang: { nama: 'Piutang', jenis: 'potret' },
+  invoice_telat: { nama: 'Invoice lewat jatuh tempo', jenis: 'potret' }
+};
+
+function mxRpJson_(s, dflt) { try { var v = JSON.parse(String(s == null ? '' : s)); return v == null ? dflt : v; } catch (e) { return dflt; } }
+function mxRpTambahHari_(iso, n) { var p = String(iso).split('-').map(Number); return new Date(Date.UTC(p[0], p[1] - 1, p[2] + n)).toISOString().slice(0, 10); }
+function mxRpSenin_(iso) { var p = String(iso).split('-').map(Number), d = new Date(Date.UTC(p[0], p[1] - 1, p[2])); return mxRpTambahHari_(iso, -((d.getUTCDay() + 6) % 7)); }
+function mxRpMingguReview_(tgl) { return mxRpTambahHari_(mxRpSenin_(tgl), -7); }      // minggu yang dibahas = minggu lalu (Senin–Minggu)
+function mxRpDaftarMinggu_(akhir, n) { var out = []; for (var i = n - 1; i >= 0; i--) out.push(mxRpTambahHari_(akhir, -7 * i)); return out; }
+function mxRpHariKe_(senin, hari) { return mxRpTambahHari_(senin, (Number(hari) + 6) % 7); }   // hari: 0 = Minggu … 6 = Sabtu
+function mxRpKuartal_(tgl) { var p = String(tgl).split('-'); return p[0] + '-Q' + (Math.floor((Number(p[1]) - 1) / 3) + 1); }
+function mxRpKunci_(fn) { var lock = LockService.getScriptLock(); lock.waitLock(20000); try { return fn(); } finally { lock.releaseLock(); } }
+function mxRpId_(awal) { return awal + '-' + nowId() + '-' + Math.floor(Math.random() * 1000); }
+function mxRpTabel_(nama, head) { var sh = sheet(nama); return sh ? mxTabel_(sh) : { sh: null, h: head, rows: [] }; }
+function mxRpTambahBanyak_(tb, objs) {
+  if (!objs.length) return;
+  var awal = tb.sh.getLastRow() + 1;
+  tb.sh.getRange(awal, 1, objs.length, tb.h.length).setValues(objs.map(function (o) {
+    return tb.h.map(function (k) { return mxSel_(k && o.hasOwnProperty(k) ? o[k] : ''); });
+  }));
+  objs.forEach(function (o, i) { o._row = awal + i; tb.rows.push(o); });
+}
+
+// ── Pengaturan & peserta ──
+function mxRpSetelanMentah_() {
+  var sh = sheet('RapatPengaturan'), out = {};
+  if (!sh) return out;
+  var v = sh.getDataRange().getValues();
+  for (var i = 1; i < v.length; i++) if (String(v[i][0]).trim()) out[String(v[i][0]).trim()] = String(v[i][1] == null ? '' : v[i][1]);
+  return out;
+}
+// Peserta awal sesuai struktur organisasi Okt 2026 (bisa diubah Owner di Pengaturan rapat)
+function mxRpPesertaAwal_() {
+  var rows = sheet('Users').getDataRange().getValues(), peserta = [], fas = '', owner1 = '';
+  var aktif = function (r) { return String(r[5]).trim().toUpperCase() === 'TRUE'; };
+  [['Growth', /\bdarma\b/i], ['Delivery', /\b(nuli|antina|nuliantika)\b/i], ['Engine', /\belfira\b/i]].forEach(function (pp) {
+    for (var i = 1; i < rows.length; i++) if (aktif(rows[i]) && pp[1].test(String(rows[i][1]))) { peserta.push({ id: String(rows[i][0]), divisi: pp[0] }); return; }
+  });
+  for (var j = 1; j < rows.length; j++) {
+    if (!aktif(rows[j]) || String(rows[j][4]) !== 'Owner') continue;
+    if (!owner1) owner1 = String(rows[j][0]);
+    if (/\b(adhim|fauzan)\b/i.test(String(rows[j][1]))) { fas = String(rows[j][0]); break; }
+  }
+  return { peserta: peserta, fasilitator: fas || owner1 };
+}
+function mxRpSetelan_() {
+  var raw = mxRpSetelanMentah_();
+  var set = {
+    peserta: mxRpJson_(raw.peserta, null), fasilitator: raw.fasilitator || '',
+    hari: raw.hari === undefined || raw.hari === '' ? 2 : Number(raw.hari),
+    jam: raw.jam || '09:00', targetMenit: Number(raw.targetMenit) || 90,
+    urutanNotulis: mxRpJson_(raw.urutanNotulis, null), tersimpan: !!raw.peserta
+  };
+  if (!Array.isArray(set.peserta) || !set.fasilitator) {
+    var awal = mxRpPesertaAwal_();
+    if (!Array.isArray(set.peserta)) set.peserta = awal.peserta;
+    if (!set.fasilitator) set.fasilitator = awal.fasilitator;
+  }
+  var ids = set.peserta.map(function (p) { return String(p.id); });
+  if (!Array.isArray(set.urutanNotulis)) set.urutanNotulis = [];
+  set.urutanNotulis = set.urutanNotulis.map(String).filter(function (id) { return ids.indexOf(id) >= 0; });
+  ids.forEach(function (id) { if (set.urutanNotulis.indexOf(id) < 0) set.urutanNotulis.push(id); });
+  return set;
+}
+function mxRpSimpanSetelan_(set, actor) {
+  var tb = mxTabel_(mxSheet_('RapatPengaturan', MX_SETEL_HEAD));
+  var nilai = { peserta: JSON.stringify(set.peserta), fasilitator: String(set.fasilitator || ''), hari: String(set.hari), jam: String(set.jam),
+    targetMenit: String(set.targetMenit), urutanNotulis: JSON.stringify(set.urutanNotulis || []) };
+  Object.keys(nilai).forEach(function (k) {
+    var row = null;
+    for (var i = 0; i < tb.rows.length; i++) if (String(tb.rows[i].Kunci).trim() === k) { row = tb.rows[i]; break; }
+    var isi = { Kunci: k, Nilai: nilai[k], Diubah: nowStr(), Oleh: actor ? actor.nama : '' };
+    if (row) mxTulis_(tb, row, isi); else mxTambah_(tb, isi);
+  });
+  try { CacheService.getScriptCache().remove('mx_rapat_peserta'); } catch (e) {}
+}
+// {userId: divisi} — dipakai cek akses di setiap permintaan, jadi disimpan di cache
+function mxRpPesertaIds_() {
+  var c = CacheService.getScriptCache(), hit = c.get('mx_rapat_peserta');
+  if (hit) { try { return JSON.parse(hit); } catch (e) {} }
+  var set = mxRpSetelan_(), m = {};
+  set.peserta.forEach(function (p) { if (p && p.id) m[String(p.id)] = p.divisi || ''; });
+  if (set.fasilitator) m[String(set.fasilitator)] = m[String(set.fasilitator)] || 'Fasilitator';
+  c.put('mx_rapat_peserta', JSON.stringify(m), set.tersimpan ? 21600 : 600);
+  return m;
+}
+function mxRpBoleh_(u) { return !!u && (u.role === 'Owner' || !!mxRpPesertaIds_()[String(u.id)]); }
+function mxRpOrang_() {
+  var rows = sheet('Users').getDataRange().getValues(), out = [];
+  for (var i = 1; i < rows.length; i++) if (rows[i][0]) out.push({ id: String(rows[i][0]), nama: String(rows[i][1]), role: String(rows[i][4]), aktif: String(rows[i][5]).trim().toUpperCase() === 'TRUE' });
+  return out;
+}
+function mxRpGiliranNotulis_(set, sesudahId) {
+  var u = set.urutanNotulis;
+  if (!u.length) return '';
+  var i = u.indexOf(String(sesudahId || ''));
+  return i < 0 ? u[0] : u[(i + 1) % u.length];
+}
+
+// ── Angka otomatis ──
+// minggu: daftar Senin (naik). review: Senin minggu yang dibahas. hariIni: YYYY-MM-DD.
+// perlu: {sumber: 1}. Hasil: {sumber: {Senin: angka|null}}; metrik potret hanya untuk minggu review.
+function mxRpHitung_(minggu, review, hariIni, perlu) {
+  var hasil = {}, ada = {}, cache = {};
+  minggu.forEach(function (m) { ada[m] = 1; });
+  function tb(nama) { if (!(nama in cache)) { var sh = sheet(nama); cache[nama] = sh ? mxTabel_(sh).rows : []; } return cache[nama]; }
+  function kosong() { var o = {}; minggu.forEach(function (m) { o[m] = 0; }); return o; }
+  function tambah(o, iso, n) { if (!iso) return; var s = mxRpSenin_(iso); if (ada[s]) o[s] += (n === undefined ? 1 : n); }
+  function hitungAlir(kunci, fn) { if (!perlu[kunci]) return; var o = kosong(); fn(o); hasil[kunci] = o; }
+  function potret(kunci, fn) { if (!perlu[kunci]) return; var o = {}; o[review] = fn(); hasil[kunci] = o; }
+
+  hitungAlir('lead_masuk', function (o) { tb('Leads').forEach(function (l) { tambah(o, mxTglIso_(l.TanggalMasuk)); }); });
+  hitungAlir('deal_baru', function (o) {
+    tb('Leads').forEach(function (l) { if (String(l.StatusAkhir).trim() === 'Deal') tambah(o, mxTglIso_(l.TanggalClosing || l.TanggalMasukTahap)); });
+  });
+  hitungAlir('meeting_klien', function (o) {
+    tb('Meetings').forEach(function (m) {
+      if (String(m.Tipe).trim() !== 'Klien' || String(m.Status || '') === 'Batal' || /^\[CANCELLED\]/.test(String(m.Catatan || ''))) return;
+      tambah(o, mxTglIso_(m.TanggalMeeting || m.Tanggal));
+    });
+  });
+  hitungAlir('konten_tayang', function (o) { tb('ContentPlan').forEach(function (k) { if (String(k.StatusKonten).trim() === 'Posted') tambah(o, mxTglIso_(k.Tanggal)); }); });
+  hitungAlir('kendala', function (o) {
+    var sudah = {};
+    tb('LaporanBuild').forEach(function (r) {
+      if (!String(r.Kendala || '').trim()) return;
+      var k = String(r.Laporan_ID || r.ID); if (sudah[k]) return; sudah[k] = 1;
+      tambah(o, mxTglIso_(r.TanggalLaporan || r.Tanggal));
+    });
+  });
+  hitungAlir('uang_masuk', function (o) {
+    tb('Kwitansi').forEach(function (k) { if (String(k.Status || 'Aktif') !== 'Batal') tambah(o, mxTglIso_(k.TanggalBayar), mxNum_(k.Jumlah)); });
+  });
+  hitungAlir('invoice_terbit', function (o) {
+    tb('Invoice').forEach(function (inv) { var st = mxStatusDok_(inv); if (st === 'Terbit' || st === 'Lama') tambah(o, mxTglIso_(inv.TanggalTerbit || inv.TanggalKirim), mxNum_(inv.Nominal)); });
+  });
+  hitungAlir('pengeluaran', function (o) { tb('Cashflow').forEach(function (c) { tambah(o, mxTglIso_(c.Tanggal), mxNum_(c.Keluar)); }); });
+
+  // Proyek build yang sedang berjalan: aktif, layanan build, sudah pernah ada laporan lapangan
+  if (perlu.laporan_harian || perlu.progres_fisik) {
+    var lap = tb('LaporanBuild'), punyaLap = {};
+    lap.forEach(function (r) { punyaLap[String(r.Project_ID)] = 1; });
+    var proyek = tb('Projects').filter(function (p) {
+      var st = String(p.StatusProyek || 'Aktif').trim(), lay = (String(p.TipeProyek || '') + '|' + String(p.TipeLayanan || '')).toLowerCase();
+      return (st === '' || st === 'Aktif') && lay.indexOf('build') >= 0 && punyaLap[String(p.ID)];
+    }).map(function (p) { return String(p.ID); });
+
+    if (perlu.laporan_harian) {
+      var o = {};
+      minggu.forEach(function (m) {
+        var hari = 0;
+        for (var d = 0; d < 6; d++) if (mxRpTambahHari_(m, d) <= hariIni) hari++;      // Senin–Sabtu sampai hari ini
+        if (!proyek.length || !hari) { o[m] = null; return; }
+        var isi = 0;
+        proyek.forEach(function (pid) {
+          var tgl = {};
+          lap.forEach(function (r) {
+            if (String(r.Project_ID) !== pid) return;
+            var t = mxTglIso_(r.TanggalLaporan || r.Tanggal);
+            if (t && t >= m && t <= mxRpTambahHari_(m, 5) && t <= hariIni) tgl[t] = 1;
+          });
+          isi += Math.min(Object.keys(tgl).length, hari);
+        });
+        o[m] = Math.round(isi / (proyek.length * hari) * 100);
+      });
+      hasil.laporan_harian = o;
+    }
+    if (perlu.progres_fisik) {
+      // Kenaikan per proyek = Σ bobot × (progres item tertinggi yang disetujui s/d akhir minggu − sebelum minggu) ÷ Σ bobot
+      var rab = tb('RAB'), approved = lap.filter(function (r) { return String(r.StatusApproval) === 'Approved' && r.RAB_ID; });
+      var o2 = {};
+      minggu.forEach(function (m) {
+        if (!proyek.length) { o2[m] = null; return; }
+        var akhir = mxRpTambahHari_(m, 6), total = 0;
+        proyek.forEach(function (pid) {
+          var item = rab.filter(function (x) { return String(x.Project_ID) === pid; }), bobot = 0, naik = 0;
+          item.forEach(function (it) {
+            var b = mxNum_(it.Bobot), sebelum = 0, sesudah = 0;
+            bobot += b;
+            approved.forEach(function (r) {
+              if (String(r.RAB_ID) !== String(it.ID)) return;
+              var t = mxTglIso_(r.TanggalLaporan || r.Tanggal), v = mxNum_(r.ProgressItem);
+              if (!t) return;
+              if (t < m && v > sebelum) sebelum = v;
+              if (t <= akhir && v > sesudah) sesudah = v;
+            });
+            naik += b * Math.max(0, sesudah - sebelum);
+          });
+          total += bobot > 0 ? naik / bobot : 0;
+        });
+        o2[m] = Math.round(total / proyek.length * 10) / 10;
+      });
+      hasil.progres_fisik = o2;
+    }
+  }
+
+  potret('followup_telat', function () {
+    return tb('Leads').filter(function (l) {
+      var t = mxTglIso_(l.FollowUpBerikutnya);
+      return !String(l.StatusAkhir || '').trim() && t && t < hariIni;
+    }).length;
+  });
+  potret('tugas_desain_telat', function () {
+    return tb('TaskAssign').filter(function (t) {
+      var st = String(t.Status || '').trim(), s = mxTglIso_(t.TanggalSelesai);
+      return st !== 'Selesai' && st !== 'Done' && st !== 'Paused' && s && s < hariIni;
+    }).length;
+  });
+  potret('laporan_design_pending', function () {
+    return tb('LaporanDesign').filter(function (l) { return (String(l.StatusApproval || '').trim() || 'Pending') === 'Pending'; }).length;
+  });
+  potret('laporan_build_pending', function () {
+    var k = {};
+    tb('LaporanBuild').forEach(function (l) { if ((String(l.StatusApproval || '').trim() || 'Pending') === 'Pending') k[String(l.Laporan_ID || l.ID)] = 1; });
+    return Object.keys(k).length;
+  });
+  if (perlu.piutang || perlu.invoice_telat) {
+    var kwi = tb('Kwitansi'), sisa = 0, telat = 0;
+    tb('Invoice').forEach(function (inv) {
+      var st = mxStatusDok_(inv);
+      if (st !== 'Terbit' && st !== 'Lama') return;
+      var b = mxBayarInvoice_(inv, kwi);
+      if (b.sisa <= 0) return;
+      sisa += b.sisa;
+      var jt = mxTglIso_(inv.JatuhTempo);
+      if (jt && jt < hariIni) telat++;
+    });
+    potret('piutang', function () { return sisa; });
+    potret('invoice_telat', function () { return telat; });
+  }
+  return hasil;
+}
+
+// Kendala lapangan minggu review → saran isu
+function mxRpKendalaMinggu_(review) {
+  var sh = sheet('LaporanBuild');
+  if (!sh) return [];
+  var akhir = mxRpTambahHari_(review, 6), sudah = {}, out = [], nama = {};
+  var pr = sheet('Projects');
+  if (pr) mxTabel_(pr).rows.forEach(function (p) { nama[String(p.ID)] = String(p.NamaProyek || ''); });
+  mxTabel_(sh).rows.forEach(function (r) {
+    var ken = String(r.Kendala || '').trim(); if (!ken) return;
+    var t = mxTglIso_(r.TanggalLaporan || r.Tanggal); if (!t || t < review || t > akhir) return;
+    var k = String(r.Laporan_ID || r.ID); if (sudah[k]) return; sudah[k] = 1;
+    out.push({ id: k, proyek: nama[String(r.Project_ID)] || String(r.Project_ID || ''), kendala: ken, tanggal: t });
+  });
+  return out.slice(-15);
+}
+
+// ── Baca ──
+function mxRpUrutMetrik_(rows) {
+  return rows.filter(function (m) { return String(m.Aktif).toUpperCase() !== 'FALSE'; }).sort(function (a, b) {
+    var da = MX_RP_DIVISI.indexOf(String(a.Divisi)), db = MX_RP_DIVISI.indexOf(String(b.Divisi));
+    if (da !== db) return (da < 0 ? 9 : da) - (db < 0 ? 9 : db);
+    return mxNum_(a.Urutan) - mxNum_(b.Urutan);
+  });
+}
+function mxRpRapatTeks_(r) {
+  var o = mxObjTeks_(r);
+  o.WaktuSegmen = mxRpJson_(o.WaktuSegmen, []);
+  o.KabarBaik = mxRpJson_(o.KabarBaik, {});
+  o.NilaiRapat = mxRpJson_(o.NilaiRapat, {});
+  o.MingguReview = o.MingguReview || mxRpMingguReview_(o.Tanggal);
+  return o;
+}
+function getRapatDaftar() {
+  var tb = mxRpTabel_('RapatManager', MX_RP_HEAD), todo = mxRpTabel_('RapatTodo', MX_RP_TODO_HEAD).rows, isu = mxRpTabel_('RapatIsu', MX_RP_ISU_HEAD).rows;
+  var nama = {}; mxRpOrang_().forEach(function (o) { nama[o.id] = o.nama; });
+  var out = tb.rows.map(function (r) {
+    var o = mxRpRapatTeks_(r), nilai = Object.keys(o.NilaiRapat).map(function (k) { return mxNum_(o.NilaiRapat[k]); }).filter(function (v) { return v > 0; });
+    return {
+      ID: o.ID, Tanggal: o.Tanggal, Jam: o.Jam, Status: o.Status, FasilitatorNama: nama[o.Fasilitator_ID] || '', NotulisNama: nama[o.Notulis_ID] || '',
+      MulaiAt: o.MulaiAt, SelesaiAt: o.SelesaiAt, RataNilai: nilai.length ? Math.round(nilai.reduce(function (s, v) { return s + v; }, 0) / nilai.length * 10) / 10 : '',
+      TodoBaru: todo.filter(function (t) { return String(t.Rapat_ID) === o.ID && String(t.Status) !== 'Batal'; }).length,
+      IsuSelesai: isu.filter(function (x) { return String(x.Rapat_ID) === o.ID && String(x.Status) === 'Selesai'; }).length
+    };
+  }).sort(function (a, b) { return a.Tanggal < b.Tanggal ? 1 : a.Tanggal > b.Tanggal ? -1 : 0; });
+  var set = mxRpSetelan_();
+  return response({ status: 'ok', data: out, setelan: { hari: set.hari, jam: set.jam, targetMenit: set.targetMenit, tersimpan: set.tersimpan } });
+}
+function getRapat(p) {
+  var tb = mxRpTabel_('RapatManager', MX_RP_HEAD);
+  var r = p.id ? mxCari_(tb, p.id) : null;
+  if (!r) {
+    var aktif = tb.rows.filter(function (x) { return String(x.Status) !== 'Selesai'; }).sort(function (a, b) { return String(a.Tanggal) < String(b.Tanggal) ? -1 : 1; });
+    r = aktif[0] || null;
+  }
+  if (!r) return response({ status: 'ok', data: null });
+  var rapat = mxRpRapatTeks_(r), set = mxRpSetelan_(), orang = mxRpOrang_();
+  var review = rapat.MingguReview, minggu = mxRpDaftarMinggu_(review, MX_RP_MINGGU), adaMinggu = {};
+  minggu.forEach(function (m) { adaMinggu[m] = 1; });
+  var metrik = mxRpUrutMetrik_(mxRpTabel_('RapatMetrik', MX_RP_METRIK_HEAD).rows).map(mxObjTeks_);
+  var idMetrik = {}; metrik.forEach(function (m) { idMetrik[m.ID] = 1; });
+  var nilai = mxRpTabel_('RapatNilai', MX_RP_NILAI_HEAD).rows.map(mxObjTeks_).filter(function (n) { return idMetrik[n.Metrik_ID] && adaMinggu[n.Minggu]; })
+    .map(function (n) { return { Metrik_ID: n.Metrik_ID, Minggu: n.Minggu, Nilai: n.Nilai, Otomatis: n.Otomatis, DiisiOleh: n.DiisiOleh }; });
+  var kuartal = mxRpKuartal_(rapat.Tanggal);
+  var prioritas = mxRpTabel_('RapatPrioritas', MX_RP_PRIO_HEAD).rows.map(mxObjTeks_).filter(function (x) { return x.Kuartal === kuartal && x.Status !== 'Dihapus'; });
+  var headline = mxRpTabel_('RapatHeadline', MX_RP_HL_HEAD).rows.map(mxObjTeks_).filter(function (x) { return x.Rapat_ID === rapat.ID && x.Status !== 'Dihapus'; });
+  var isu = mxRpTabel_('RapatIsu', MX_RP_ISU_HEAD).rows.map(mxObjTeks_).filter(function (x) { return x.Status === 'Terbuka' || (x.Status === 'Selesai' && x.Rapat_ID === rapat.ID); });
+  // Rapat sebelumnya (yang sudah selesai) → to-do yang dibahas di "Review to-do"
+  var sebelum = tb.rows.map(mxRpRapatTeks_).filter(function (x) { return x.Status === 'Selesai' && x.ID !== rapat.ID && x.Tanggal <= rapat.Tanggal; })
+    .sort(function (a, b) { return a.Tanggal < b.Tanggal ? 1 : -1; })[0] || null;
+  var batasSelesai = sebelum ? Number(sebelum.SelesaiAt) || 0 : 0;
+  var tanggalRapat = {}; tb.rows.forEach(function (x) { tanggalRapat[String(x.ID)] = String(x.Tanggal); });
+  var todo = mxRpTabel_('RapatTodo', MX_RP_TODO_HEAD).rows.map(mxObjTeks_).filter(function (t) {
+    if (t.Status === 'Batal') return false;
+    if (t.Rapat_ID === rapat.ID) return true;
+    if ((tanggalRapat[t.Rapat_ID] || '') > rapat.Tanggal) return false;
+    if (sebelum && t.Rapat_ID === sebelum.ID) return true;          // semua to-do minggu lalu dibahas, selesai atau belum
+    return t.Status === 'Terbuka' || (Number(t.SelesaiAt) || 0) >= batasSelesai;
+  });
+  return response({
+    status: 'ok',
+    data: {
+      rapat: rapat, minggu: minggu, review: review, kuartal: kuartal,
+      setelan: { peserta: set.peserta, fasilitator: set.fasilitator, hari: set.hari, jam: set.jam, targetMenit: set.targetMenit, urutanNotulis: set.urutanNotulis, tersimpan: set.tersimpan },
+      orang: orang.filter(function (o) { return o.aktif; }).map(function (o) { return { id: o.id, nama: o.nama, role: o.role }; }),
+      metrik: metrik, nilai: nilai, prioritas: prioritas, headline: headline, isu: isu, todo: todo,
+      sebelum: sebelum ? { ID: sebelum.ID, Tanggal: sebelum.Tanggal } : null,
+      berikut: (function () {
+        var b = tb.rows.map(mxRpRapatTeks_).filter(function (x) { return x.Status !== 'Selesai' && x.ID !== rapat.ID; })
+          .sort(function (a, b2) { return a.Tanggal < b2.Tanggal ? -1 : 1; })[0];
+        return b ? { ID: b.ID, Tanggal: b.Tanggal, Notulis_ID: b.Notulis_ID } : null;
+      })(),
+      sumber: MX_RP_SUMBER
+    }
+  });
+}
+// Angka otomatis dipisah dari getRapat: perhitungannya membaca banyak sheet, sedangkan data rapat
+// berubah terus selama rapat. Jadi simpan isu/to-do tidak membuat angka dihitung ulang.
+function getRapatAngka(p) {
+  var tb = mxRpTabel_('RapatManager', MX_RP_HEAD), r = mxCari_(tb, p.id);
+  if (!r) return mxGagal_('Rapat tidak ditemukan');
+  var rapat = mxRpRapatTeks_(r), review = rapat.MingguReview, minggu = mxRpDaftarMinggu_(review, MX_RP_MINGGU);
+  var metrik = mxRpUrutMetrik_(mxRpTabel_('RapatMetrik', MX_RP_METRIK_HEAD).rows), perlu = {};
+  var selesai = String(rapat.Status) === 'Selesai';
+  metrik.forEach(function (m) {
+    var s = String(m.Sumber), info = MX_RP_SUMBER[s];
+    if (!info) return;
+    if (info.jenis === 'potret' && selesai) return;     // rapat selesai → pakai angka yang dibekukan
+    perlu[s] = 1;
+  });
+  var hitung = mxRpHitung_(minggu, review, mxToday_(), perlu), nilai = {};
+  metrik.forEach(function (m) { var h = hitung[String(m.Sumber)]; if (h) nilai[String(m.ID)] = h; });
+  return response({ status: 'ok', data: { minggu: minggu, review: review, nilai: nilai, kendala: selesai ? [] : mxRpKendalaMinggu_(review) } });
+}
+// To-do rapat milik orang yang login (untuk Dashboard). Isi rapat lain tidak ikut terkirim.
+function getTodoSaya(u) {
+  var sh = sheet('RapatTodo');
+  if (!sh) return response({ status: 'ok', data: [] });
+  var tanggal = {}, rp = sheet('RapatManager');
+  if (rp) mxTabel_(rp).rows.forEach(function (x) { tanggal[String(x.ID)] = mxTglIso_(x.Tanggal); });
+  var out = mxTabel_(sh).rows.map(mxObjTeks_).filter(function (t) { return t.PIC_ID === String(u.id) && t.Status === 'Terbuka'; })
+    .map(function (t) { return { ID: t.ID, Deskripsi: t.Deskripsi, Tenggat: t.Tenggat, Rapat_ID: t.Rapat_ID, RapatTanggal: tanggal[t.Rapat_ID] || '' }; });
+  return response({ status: 'ok', data: out });
+}
+
+// ── Tulis ──
+// Pastikan pengaturan, metrik awal, dan satu rapat terjadwal sudah ada (aman dipanggil berulang).
+function siapkanRapat(data) {
+  return mxRpKunci_(function () {
+    var set = mxRpSetelan_();
+    if (!set.tersimpan) mxRpSimpanSetelan_(set, data.actor);
+    var tbM = mxTabel_(mxSheet_('RapatMetrik', MX_RP_METRIK_HEAD));
+    if (!tbM.rows.length) {
+      mxRpTambahBanyak_(tbM, MX_RP_METRIK_AWAL.map(function (m, i) {
+        return { ID: 'RMT-' + nowId() + '-' + i, Nama: m[0], Divisi: m[1], PIC_ID: '', Target: m[2], Arah: m[3], Satuan: m[4], Sumber: m[5],
+          Urutan: String(i + 1), Aktif: 'TRUE', CreatedAt: nowStr(), Diubah: '' };
+      }));
+    }
+    var tb = mxTabel_(mxSheet_('RapatManager', MX_RP_HEAD));
+    var aktif = tb.rows.filter(function (x) { return String(x.Status) !== 'Selesai'; }).sort(function (a, b) { return String(a.Tanggal) < String(b.Tanggal) ? -1 : 1; });
+    if (aktif.length) return response({ status: 'ok', id: String(aktif[0].ID), baru: false });
+    var hariIni = mxToday_(), tgl = mxRpHariKe_(mxRpSenin_(hariIni), set.hari);
+    if (tgl < hariIni) tgl = mxRpTambahHari_(tgl, 7);
+    var terakhir = tb.rows.slice().sort(function (a, b) { return String(a.Tanggal) < String(b.Tanggal) ? 1 : -1; })[0];
+    var r = mxRpBuat_(tb, tgl, set, terakhir ? String(terakhir.Notulis_ID) : '');
+    return response({ status: 'ok', id: r.ID, baru: true });
+  });
+}
+function mxRpBuat_(tb, tgl, set, notulisSebelum) {
+  return mxTambah_(tb, {
+    ID: mxRpId_('RPM'), Tanggal: tgl, Jam: set.jam, Status: 'Terjadwal', Fasilitator_ID: set.fasilitator,
+    Notulis_ID: mxRpGiliranNotulis_(set, notulisSebelum), MulaiAt: '', SelesaiAt: '', SegmenAktif: '', WaktuSegmen: '[]',
+    KabarBaik: '{}', NilaiRapat: '{}', PesanTim: '', Catatan: '', MingguReview: mxRpMingguReview_(tgl), CreatedAt: nowStr(), Diubah: ''
+  });
+}
+function simpanRapatPengaturan(data) {
+  var orang = {}; mxRpOrang_().forEach(function (o) { if (o.aktif) orang[o.id] = o; });
+  var peserta = (Array.isArray(data.peserta) ? data.peserta : []).map(function (p) { return { id: String(p.id || ''), divisi: String(p.divisi || '') }; })
+    .filter(function (p) { return p.id; });
+  if (!peserta.length) return mxGagal_('Pilih minimal satu peserta');
+  for (var i = 0; i < peserta.length; i++) {
+    if (!orang[peserta[i].id]) return mxGagal_('Peserta tidak ditemukan atau nonaktif');
+    if (MX_RP_DIVISI.indexOf(peserta[i].divisi) < 0) return mxGagal_('Divisi peserta harus Growth, Delivery, atau Engine');
+  }
+  var fas = String(data.fasilitator || '');
+  if (!orang[fas]) return mxGagal_('Pilih fasilitator');
+  var hari = Number(data.hari);
+  if (!(hari >= 0 && hari <= 6)) return mxGagal_('Hari rapat tidak valid');
+  var jam = String(data.jam || '09:00');
+  if (!/^\d{2}:\d{2}$/.test(jam)) return mxGagal_('Jam rapat tidak valid');
+  var lama = mxRpSetelan_();
+  var set = { peserta: peserta, fasilitator: fas, hari: hari, jam: jam, targetMenit: Math.max(15, Number(data.targetMenit) || 90),
+    urutanNotulis: (Array.isArray(data.urutanNotulis) ? data.urutanNotulis : peserta.map(function (p) { return p.id; })).map(String) };
+  mxRpKunci_(function () { mxRpSimpanSetelan_(set, data.actor); });
+  // Akses ikut berubah: lupakan cache user lama & baru, tandai jawaban getMyAccess usang
+  lama.peserta.concat(peserta).concat([{ id: lama.fasilitator }, { id: fas }]).forEach(function (p) { if (p && p.id) mxForgetUser_(p.id); });
+  mxNaikkanSheet_(['Users']);
+  return response({ status: 'ok' });
+}
+function simpanMetrik(data) {
+  var nama = String(data.nama || '').trim();
+  if (!nama) return mxGagal_('Nama metrik wajib diisi');
+  if (MX_RP_DIVISI.indexOf(String(data.divisi)) < 0) return mxGagal_('Pilih divisi');
+  var sumber = String(data.sumber || 'manual');
+  if (sumber !== 'manual' && !MX_RP_SUMBER[sumber]) return mxGagal_('Sumber angka tidak dikenal');
+  var arah = ['>=', '<='].indexOf(String(data.arah)) >= 0 ? String(data.arah) : '>=';
+  var satuan = ['angka', 'rupiah', 'persen'].indexOf(String(data.satuan)) >= 0 ? String(data.satuan) : 'angka';
+  var target = String(data.target == null ? '' : data.target).trim();
+  if (target !== '' && !/^-?\d+(\.\d+)?$/.test(target)) return mxGagal_('Target harus angka (kosongkan kalau tidak ada target)');
+  return mxRpKunci_(function () {
+    var tb = mxTabel_(mxSheet_('RapatMetrik', MX_RP_METRIK_HEAD));
+    var isi = { Nama: nama, Divisi: String(data.divisi), PIC_ID: String(data.picId || ''), Target: target, Arah: arah, Satuan: satuan, Sumber: sumber, Diubah: nowStr() };
+    if (data.urutan !== undefined && data.urutan !== '') isi.Urutan = String(mxNum_(data.urutan));
+    if (data.id) {
+      var r = mxCari_(tb, data.id);
+      if (!r) return mxGagal_('Metrik tidak ditemukan');
+      mxTulis_(tb, r, isi);
+      return response({ status: 'ok', id: String(r.ID) });
+    }
+    isi.ID = mxRpId_('RMT'); isi.Aktif = 'TRUE'; isi.CreatedAt = nowStr();
+    if (!isi.Urutan) isi.Urutan = String(tb.rows.length + 1);
+    mxTambah_(tb, isi);
+    return response({ status: 'ok', id: isi.ID });
+  });
+}
+function hapusMetrik(data) {
+  return mxRpKunci_(function () {
+    var tb = mxTabel_(mxSheet_('RapatMetrik', MX_RP_METRIK_HEAD)), r = mxCari_(tb, data.id);
+    if (!r) return mxGagal_('Metrik tidak ditemukan');
+    mxTulis_(tb, r, { Aktif: 'FALSE', Diubah: nowStr() });        // riwayat angkanya tetap tersimpan
+    return response({ status: 'ok' });
+  });
+}
+function isiNilaiMetrik(data) {
+  var minggu = mxIsoDate_(data.minggu);
+  if (!minggu || mxRpSenin_(minggu) !== minggu) return mxGagal_('Minggu tidak valid');
+  var nilai = String(data.nilai == null ? '' : data.nilai).trim();
+  if (nilai !== '' && !/^-?\d+(\.\d+)?$/.test(nilai)) return mxGagal_('Isi dengan angka');
+  return mxRpKunci_(function () {
+    var m = mxCari_(mxRpTabel_('RapatMetrik', MX_RP_METRIK_HEAD), data.metrikId);
+    if (!m) return mxGagal_('Metrik tidak ditemukan');
+    if (String(m.Sumber) !== 'manual') return mxGagal_('Angka metrik ini diambil otomatis dari hub');
+    var tb = mxTabel_(mxSheet_('RapatNilai', MX_RP_NILAI_HEAD)), r = null;
+    for (var i = 0; i < tb.rows.length; i++) if (String(tb.rows[i].Metrik_ID) === String(data.metrikId) && mxTglIso_(tb.rows[i].Minggu) === minggu) { r = tb.rows[i]; break; }
+    var isi = { Metrik_ID: String(data.metrikId), Minggu: minggu, Nilai: nilai, Otomatis: 'N', DiisiOleh: data.actor.nama, DiisiAt: nowStr() };
+    if (r) mxTulis_(tb, r, isi); else { isi.ID = mxRpId_('RNL'); mxTambah_(tb, isi); }
+    return response({ status: 'ok' });
+  });
+}
+function mxRpAmbil_(id) {
+  var tb = mxTabel_(mxSheet_('RapatManager', MX_RP_HEAD)), r = mxCari_(tb, id);
+  return { tb: tb, r: r };
+}
+function ubahRapat(data) {
+  return mxRpKunci_(function () {
+    var x = mxRpAmbil_(data.id); if (!x.r) return mxGagal_('Rapat tidak ditemukan');
+    if (String(x.r.Status) === 'Selesai') return mxGagal_('Rapat sudah selesai');
+    var isi = { Diubah: nowStr() };
+    if (data.tanggal !== undefined) {
+      var t = mxIsoDate_(data.tanggal); if (!t) return mxGagal_('Tanggal tidak valid');
+      if (String(x.r.Status) !== 'Terjadwal') return mxGagal_('Tanggal hanya bisa diganti sebelum rapat dimulai');
+      isi.Tanggal = t; isi.MingguReview = mxRpMingguReview_(t);
+    }
+    if (data.jam !== undefined) { if (!/^\d{2}:\d{2}$/.test(String(data.jam))) return mxGagal_('Jam tidak valid'); isi.Jam = String(data.jam); }
+    if (data.notulisId !== undefined) isi.Notulis_ID = String(data.notulisId);
+    if (data.catatan !== undefined) isi.Catatan = String(data.catatan);
+    mxTulis_(x.tb, x.r, isi);
+    return response({ status: 'ok' });
+  });
+}
+function mulaiRapat(data) {
+  return mxRpKunci_(function () {
+    var x = mxRpAmbil_(data.id); if (!x.r) return mxGagal_('Rapat tidak ditemukan');
+    if (String(x.r.Status) === 'Selesai') return mxGagal_('Rapat sudah selesai');
+    if (String(x.r.Status) === 'Berjalan') return response({ status: 'ok', mulaiAt: String(x.r.MulaiAt) });
+    var t = String(Date.now());
+    mxTulis_(x.tb, x.r, { Status: 'Berjalan', MulaiAt: t, SegmenAktif: '1', WaktuSegmen: JSON.stringify([[1, Number(t)]]), Diubah: nowStr() });
+    return response({ status: 'ok', mulaiAt: t });
+  });
+}
+function pindahSegmen(data) {
+  var no = Number(data.segmen);
+  if (!(no >= 1 && no <= 7)) return mxGagal_('Segmen tidak valid');
+  return mxRpKunci_(function () {
+    var x = mxRpAmbil_(data.id); if (!x.r) return mxGagal_('Rapat tidak ditemukan');
+    if (String(x.r.Status) !== 'Berjalan') return mxGagal_('Rapat belum dimulai');
+    if (Number(x.r.SegmenAktif) === no) return response({ status: 'ok' });
+    var log = mxRpJson_(x.r.WaktuSegmen, []); log.push([no, Date.now()]);
+    mxTulis_(x.tb, x.r, { SegmenAktif: String(no), WaktuSegmen: JSON.stringify(log), Diubah: nowStr() });
+    return response({ status: 'ok' });
+  });
+}
+// Kabar baik & nilai rapat per orang digabung (bukan ditimpa), jadi peserta bisa mengisi bersamaan
+function simpanRapatTeks(data) {
+  return mxRpKunci_(function () {
+    var x = mxRpAmbil_(data.id); if (!x.r) return mxGagal_('Rapat tidak ditemukan');
+    var isi = { Diubah: nowStr() };
+    if (data.kabarBaik && typeof data.kabarBaik === 'object') {
+      var kb = mxRpJson_(x.r.KabarBaik, {});
+      Object.keys(data.kabarBaik).forEach(function (k) { kb[String(k)] = String(data.kabarBaik[k] || '').slice(0, 2000); });
+      isi.KabarBaik = JSON.stringify(kb);
+    }
+    if (data.nilaiRapat && typeof data.nilaiRapat === 'object') {
+      var nr = mxRpJson_(x.r.NilaiRapat, {});
+      Object.keys(data.nilaiRapat).forEach(function (k) {
+        var v = Math.round(mxNum_(data.nilaiRapat[k]));
+        if (v >= 1 && v <= 10) nr[String(k)] = v; else delete nr[String(k)];
+      });
+      isi.NilaiRapat = JSON.stringify(nr);
+    }
+    if (data.pesanTim !== undefined) isi.PesanTim = String(data.pesanTim).slice(0, 5000);
+    if (data.catatan !== undefined) isi.Catatan = String(data.catatan).slice(0, 5000);
+    mxTulis_(x.tb, x.r, isi);
+    return response({ status: 'ok' });
+  });
+}
+function tutupRapat(data) {
+  return mxRpKunci_(function () {
+    var x = mxRpAmbil_(data.id); if (!x.r) return mxGagal_('Rapat tidak ditemukan');
+    if (String(x.r.Status) === 'Selesai') return response({ status: 'ok' });
+    var rapat = mxRpRapatTeks_(x.r), review = rapat.MingguReview, set = mxRpSetelan_();
+    // 1) Bekukan angka otomatis minggu yang dibahas
+    var metrik = mxRpUrutMetrik_(mxRpTabel_('RapatMetrik', MX_RP_METRIK_HEAD).rows), perlu = {};
+    metrik.forEach(function (m) { if (MX_RP_SUMBER[String(m.Sumber)]) perlu[String(m.Sumber)] = 1; });
+    var hitung = mxRpHitung_([review], review, mxToday_(), perlu);
+    var tbN = mxTabel_(mxSheet_('RapatNilai', MX_RP_NILAI_HEAD)), baru = [];
+    metrik.forEach(function (m) {
+      var h = hitung[String(m.Sumber)]; if (!h || h[review] === undefined || h[review] === null) return;
+      var isi = { Metrik_ID: String(m.ID), Minggu: review, Nilai: String(h[review]), Otomatis: 'Y', DiisiOleh: 'Otomatis', DiisiAt: nowStr() }, r = null;
+      for (var i = 0; i < tbN.rows.length; i++) if (String(tbN.rows[i].Metrik_ID) === String(m.ID) && mxTglIso_(tbN.rows[i].Minggu) === review) { r = tbN.rows[i]; break; }
+      if (r) mxTulis_(tbN, r, isi); else { isi.ID = mxRpId_('RNL'); baru.push(isi); }
+    });
+    mxRpTambahBanyak_(tbN, baru);
+    // 2) Isu prioritas yang belum selesai kembali ke antrean untuk rapat berikutnya
+    var shI = sheet('RapatIsu');
+    if (shI) {
+      var tbI = mxTabel_(shI);
+      tbI.rows.forEach(function (i) { if (String(i.Status) === 'Terbuka' && String(i.Prioritas)) mxTulis_(tbI, i, { Prioritas: '' }); });
+    }
+    // 3) Tutup rapat & jadwalkan rapat berikutnya (hari default minggu depan, notulis giliran berikutnya)
+    mxTulis_(x.tb, x.r, { Status: 'Selesai', SelesaiAt: String(Date.now()), Diubah: nowStr() });
+    var berikut = x.tb.rows.filter(function (y) { return String(y.Status) !== 'Selesai'; })[0];
+    if (!berikut) berikut = mxRpBuat_(x.tb, mxRpHariKe_(mxRpTambahHari_(mxRpSenin_(rapat.Tanggal), 7), set.hari), set, rapat.Notulis_ID);
+    return response({ status: 'ok', berikut: String(berikut.ID) });
+  });
+}
+function simpanPrioritas(data) {
+  var judul = String(data.judul || '').trim();
+  if (data.id === undefined && !judul) return mxGagal_('Judul prioritas wajib diisi');
+  return mxRpKunci_(function () {
+    var tb = mxTabel_(mxSheet_('RapatPrioritas', MX_RP_PRIO_HEAD)), isi = { Diubah: nowStr() };
+    if (judul) isi.Judul = judul;
+    if (data.picId !== undefined) isi.PIC_ID = String(data.picId);
+    if (data.divisi !== undefined) isi.Divisi = String(data.divisi);
+    if (data.catatan !== undefined) isi.Catatan = String(data.catatan);
+    if (data.status !== undefined) {
+      if (['On track', 'Off track', 'Selesai', 'Tidak tercapai', 'Dihapus'].indexOf(String(data.status)) < 0) return mxGagal_('Status tidak valid');
+      isi.Status = String(data.status);
+    }
+    if (data.id) {
+      var r = mxCari_(tb, data.id); if (!r) return mxGagal_('Prioritas tidak ditemukan');
+      mxTulis_(tb, r, isi); return response({ status: 'ok', id: String(r.ID) });
+    }
+    if (!/^\d{4}-Q[1-4]$/.test(String(data.kuartal || ''))) return mxGagal_('Kuartal tidak valid');
+    isi.ID = mxRpId_('RPR'); isi.Kuartal = String(data.kuartal); isi.Status = isi.Status || 'On track'; isi.CreatedAt = nowStr();
+    mxTambah_(tb, isi);
+    return response({ status: 'ok', id: isi.ID });
+  });
+}
+function simpanHeadline(data) {
+  return mxRpKunci_(function () {
+    var tb = mxTabel_(mxSheet_('RapatHeadline', MX_RP_HL_HEAD));
+    if (data.id) {
+      var r = mxCari_(tb, data.id); if (!r) return mxGagal_('Headline tidak ditemukan');
+      var isi = {};
+      if (data.isi !== undefined) isi.Isi = String(data.isi).trim();
+      if (data.divisi !== undefined) isi.Divisi = String(data.divisi);
+      if (data.hapus) isi.Status = 'Dihapus';
+      mxTulis_(tb, r, isi); return response({ status: 'ok', id: String(r.ID) });
+    }
+    var teks = String(data.isi || '').trim();
+    if (!teks) return mxGagal_('Isi headline wajib diisi');
+    if (!data.rapatId) return mxGagal_('Rapat tidak ditemukan');
+    var baru = { ID: mxRpId_('RHL'), Rapat_ID: String(data.rapatId), Divisi: String(data.divisi || ''), Isi: teks, Oleh_ID: data.actor.id, Status: 'Aktif', CreatedAt: nowStr() };
+    mxTambah_(tb, baru);
+    return response({ status: 'ok', id: baru.ID });
+  });
+}
+function simpanIsu(data) {
+  return mxRpKunci_(function () {
+    var tb = mxTabel_(mxSheet_('RapatIsu', MX_RP_ISU_HEAD));
+    if (data.id) {
+      var r = mxCari_(tb, data.id); if (!r) return mxGagal_('Isu tidak ditemukan');
+      var isi = {};
+      ['judul', 'detail', 'divisi', 'keputusan'].forEach(function (k) {
+        if (data[k] !== undefined) isi[k.charAt(0).toUpperCase() + k.slice(1)] = String(data[k]);
+      });
+      if (isi.Judul !== undefined && !isi.Judul.trim()) return mxGagal_('Judul isu wajib diisi');
+      if (data.prioritas !== undefined) {
+        var pr = String(data.prioritas);
+        if (['', '1', '2', '3'].indexOf(pr) < 0) return mxGagal_('Prioritas 1–3');
+        if (pr) tb.rows.forEach(function (o) { if (o !== r && String(o.Status) === 'Terbuka' && String(o.Prioritas) === pr) mxTulis_(tb, o, { Prioritas: '' }); });
+        isi.Prioritas = pr;
+      }
+      if (data.status !== undefined) {
+        var st = String(data.status);
+        if (['Terbuka', 'Selesai', 'Dihapus'].indexOf(st) < 0) return mxGagal_('Status tidak valid');
+        isi.Status = st;
+        if (st === 'Selesai') { isi.SelesaiAt = String(Date.now()); isi.Rapat_ID = String(data.rapatId || ''); isi.Prioritas = ''; }
+        if (st === 'Terbuka') { isi.SelesaiAt = ''; isi.Rapat_ID = ''; }
+      }
+      mxTulis_(tb, r, isi); return response({ status: 'ok', id: String(r.ID) });
+    }
+    var judul = String(data.judul || '').trim();
+    if (!judul) return mxGagal_('Judul isu wajib diisi');
+    var sumber = String(data.sumber || 'manual');
+    if (sumber !== 'manual') {
+      for (var i = 0; i < tb.rows.length; i++) if (String(tb.rows[i].Sumber) === sumber && String(tb.rows[i].Status) === 'Terbuka') return response({ status: 'ok', id: String(tb.rows[i].ID), sudahAda: true });
+    }
+    var baru = { ID: mxRpId_('RIS'), Judul: judul, Detail: String(data.detail || ''), Divisi: String(data.divisi || ''), Dari_ID: data.actor.id, Sumber: sumber,
+      Status: 'Terbuka', Prioritas: '', Keputusan: '', Rapat_ID: '', CreatedAt: nowStr(), SelesaiAt: '' };
+    mxTambah_(tb, baru);
+    return response({ status: 'ok', id: baru.ID });
+  });
+}
+function simpanTodo(data) {
+  return mxRpKunci_(function () {
+    var tb = mxTabel_(mxSheet_('RapatTodo', MX_RP_TODO_HEAD));
+    if (data.id) {
+      var r = mxCari_(tb, data.id); if (!r) return mxGagal_('To-do tidak ditemukan');
+      var isi = {};
+      if (data.deskripsi !== undefined) { if (!String(data.deskripsi).trim()) return mxGagal_('Isi to-do wajib diisi'); isi.Deskripsi = String(data.deskripsi).trim(); }
+      if (data.picId !== undefined) isi.PIC_ID = String(data.picId);
+      if (data.tenggat !== undefined) { var tg = mxIsoDate_(data.tenggat); if (!tg) return mxGagal_('Tenggat tidak valid'); isi.Tenggat = tg; }
+      mxTulis_(tb, r, isi); return response({ status: 'ok', id: String(r.ID) });
+    }
+    var desk = String(data.deskripsi || '').trim();
+    if (!desk) return mxGagal_('Isi to-do wajib diisi');
+    if (!data.picId) return mxGagal_('Pilih PIC');
+    var x = mxCari_(mxRpTabel_('RapatManager', MX_RP_HEAD), data.rapatId);
+    if (!x) return mxGagal_('Rapat tidak ditemukan');
+    var tenggat = mxIsoDate_(data.tenggat) || mxRpTambahHari_(mxTglIso_(x.Tanggal), 7);
+    var baru = { ID: mxRpId_('RTD'), Rapat_ID: String(data.rapatId), Isu_ID: String(data.isuId || ''), Deskripsi: desk, PIC_ID: String(data.picId),
+      Tenggat: tenggat, Status: 'Terbuka', SelesaiAt: '', CreatedAt: nowStr(), CreatedBy: data.actor.id };
+    mxTambah_(tb, baru);
+    return response({ status: 'ok', id: baru.ID });
+  });
+}
+// Peserta rapat boleh mengubah to-do siapa pun; orang lain hanya to-do miliknya (dari Dashboard)
+function ubahStatusTodo(data) {
+  var st = String(data.status || '');
+  if (['Terbuka', 'Selesai', 'Batal'].indexOf(st) < 0) return mxGagal_('Status tidak valid');
+  return mxRpKunci_(function () {
+    var sh = sheet('RapatTodo'); if (!sh) return mxGagal_('To-do tidak ditemukan');
+    var tb = mxTabel_(sh), r = mxCari_(tb, data.id);
+    if (!r) return mxGagal_('To-do tidak ditemukan');
+    if (!mxRpBoleh_(data.actor) && String(r.PIC_ID) !== String(data.actor.id)) return mxDenied_('FORBIDDEN');
+    if (st === 'Batal' && !mxRpBoleh_(data.actor)) return mxDenied_('FORBIDDEN');
+    mxTulis_(tb, r, { Status: st, SelesaiAt: st === 'Selesai' ? String(Date.now()) : '' });
+    return response({ status: 'ok' });
+  });
 }
