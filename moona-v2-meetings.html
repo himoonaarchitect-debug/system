@@ -160,7 +160,7 @@ textarea.form-input{resize:vertical;min-height:60px;line-height:1.5}
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="moona-ui.css?v=10">
+<link rel="stylesheet" href="moona-ui.css?v=11">
 </head>
 <body>
 <div class="app">
@@ -308,7 +308,7 @@ textarea.form-input{resize:vertical;min-height:60px;line-height:1.5}
 </div>
 
 <div class="toast" id="toast"></div>
-<script src="moona-core.js?v=10"></script>
+<script src="moona-core.js?v=11"></script>
 <script>
 var API = MOONA_API;
 
@@ -467,6 +467,8 @@ function updateStats() {
   document.getElementById('s-late').textContent = lateCount;
 }
 
+// Meeting dibatalkan: kolom Status (baru) atau penanda lama "[CANCELLED]" di catatan
+function isBatal(m) { return p(m,'Status') === 'Batal' || /^\[CANCELLED\]/.test(p(m,'Catatan') || ''); }
 function renderList() {
   var el = document.getElementById('mtg-list');
   var f = [];
@@ -493,11 +495,12 @@ function renderList() {
     for (var a = 0; a < actions.length; a++) { if (p(actions[a],'Meeting_ID') === id) actionCount++; }
     var html = '<div class="mtg-row' + (selectedId === id ? ' selected' : '') + '" onclick="selectMtg(\'' + id + '\')">';
     html += '<div class="mtg-head">';
-    html += '<div style="flex:1"><div class="mtg-title">' + p(m,'Judul') + '</div>';
+    html += '<div style="flex:1"><div class="mtg-title"' + (isBatal(m) ? ' style="text-decoration:line-through;color:var(--text3)"' : '') + '>' + p(m,'Judul') + '</div>';
     html += '<div class="mtg-meta">' + fmtDate(tanggalMtg) + (p(m,'Lokasi') ? ' · ' + p(m,'Lokasi') : '') + (proj ? ' · ' + p(proj,'NamaProyek') : '') + '</div></div>';
     html += '<span class="mtg-tipe t-' + tipe.toLowerCase() + '">' + tipe + '</span>';
     html += '</div>';
     html += '<div style="display:flex;gap:8px;font-size:10px;color:var(--text3);margin-top:4px">';
+    if (isBatal(m)) html += '<span style="color:var(--red);font-weight:600">Dibatalkan</span>';
     if (actionCount > 0) html += '<span>' + actionCount + ' action item</span>';
     if (p(m,'VisibleToClient') === 'Yes') html += '<span class="client-visible">👥 Klien</span>';
     html += '</div>';
@@ -530,13 +533,18 @@ function selectMtg(id) {
   html += '<span class="mtg-tipe t-' + tipe.toLowerCase() + '">' + tipe + '</span>';
   html += '<span>' + fmtDate(tanggalMtg) + '</span>';
   if (p(m,'Lokasi')) html += '<span>· ' + p(m,'Lokasi') + '</span>';
+  if (isBatal(m)) html += '<span style="background:var(--red-bg);color:var(--red);padding:2px 8px;border-radius:6px;font-weight:600">Dibatalkan</span>';
   if (p(m,'VisibleToClient') === 'Yes') html += '<span class="client-visible">Tampil di Client Portal</span>';
   html += '</div>';
   html += '<div class="d-actions">';
   html += '<button class="btn btn-sm" onclick="openMeetingForm(\'' + id + '\')">Edit</button>';
   html += '<button class="btn btn-sm btn-primary" onclick="openActionForm()">+ Action Item</button>';
-  html += '<button class="btn btn-sm" style="background:var(--amber-bg);color:var(--amber);border-color:var(--amber)" onclick="rescheduleMeeting(\'' + id + '\')">Reschedule</button>';
-  html += '<button class="btn btn-sm" style="background:var(--red-bg);color:var(--red);border-color:var(--red)" onclick="cancelMeeting(\'' + id + '\')">Batalkan</button>';
+  if (isBatal(m)) {
+    html += '<button class="btn btn-sm" onclick="aktifkanMeeting(\'' + id + '\')">Aktifkan lagi</button>';
+  } else {
+    html += '<button class="btn btn-sm" style="background:var(--amber-bg);color:var(--amber);border-color:var(--amber)" onclick="rescheduleMeeting(\'' + id + '\')">Reschedule</button>';
+    html += '<button class="btn btn-sm" style="background:var(--red-bg);color:var(--red);border-color:var(--red)" onclick="cancelMeeting(\'' + id + '\')">Batalkan</button>';
+  }
   html += '<button class="btn btn-sm" style="color:var(--red)" onclick="deleteMeeting(\'' + id + '\')">Hapus</button>';
   html += '</div></div>';
 
@@ -749,17 +757,28 @@ async function saveReschedule() {
 }
 
 async function cancelMeeting(id) {
-  if (!confirm('Batalkan meeting ini? Status akan diubah menjadi Cancelled.')) return;
+  if (!confirm('Batalkan meeting ini? Isi meeting (peserta, keputusan, catatan) tetap tersimpan.')) return;
   try {
-    var r = await fetch(API, { method: 'POST', body: JSON.stringify({
-      action: 'updateMeeting', id: id,
-      catatan: '[CANCELLED] ' + new Date().toLocaleDateString('id-ID')
-    })});
+    // Hanya kolom Status yang diubah; isi meeting lain tidak disentuh
+    var r = await fetch(API, { method: 'POST', body: JSON.stringify({ action: 'updateMeeting', id: id, status: 'Batal' })});
     var d = await r.json();
     if (d.status === 'ok') {
       showToast('Meeting dibatalkan');
       loadMeetings().then(function(){ selectedId = null; document.getElementById('detail-wrap').innerHTML = '<div class="card"><div class="empty" style="padding:40px 20px">Pilih meeting untuk lihat detail</div></div>'; });
     } else showToast('Gagal: ' + d.message);
+  } catch(e) { showToast('Error'); }
+}
+
+async function aktifkanMeeting(id) {
+  try {
+    var m = null; for (var i = 0; i < meetings.length; i++) if (p(meetings[i],'ID') === id) m = meetings[i];
+    var body = { action: 'updateMeeting', id: id, status: '' };
+    // Meeting lama yang dibatalkan dengan penanda di catatan: hapus penandanya
+    if (m && /^\[CANCELLED\]/.test(p(m,'Catatan') || '')) body.catatan = (p(m,'Catatan') || '').replace(/^\[CANCELLED\][^\n]*\n?/, '');
+    var r = await fetch(API, { method: 'POST', body: JSON.stringify(body) });
+    var d = await r.json();
+    if (d.status === 'ok') { showToast('Meeting aktif lagi'); loadMeetings().then(function(){ selectMtg(id); }); }
+    else showToast('Gagal: ' + d.message);
   } catch(e) { showToast('Error'); }
 }
 

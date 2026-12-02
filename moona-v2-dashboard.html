@@ -79,6 +79,11 @@ body{background:var(--bg);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI
 .action-row{display:flex;align-items:flex-start;gap:8px;padding:8px 14px;border-bottom:0.5px solid var(--border);font-size:11px}
 .action-row:last-child{border-bottom:none}
 .chk{width:13px;height:13px;border-radius:3px;border:1.5px solid var(--border2);flex-shrink:0;margin-top:1px}
+.chk-btn{background:#fff;padding:0;cursor:pointer;width:18px;height:18px;border-radius:5px;margin-top:0}
+.chk-btn:hover{border-color:var(--green);background:var(--green-bg)}
+.chk-btn:disabled{opacity:.5;cursor:wait}
+.toast{position:fixed;bottom:20px;right:20px;z-index:200;opacity:0;pointer-events:none}
+.toast.show{opacity:1}
 .chk.done{background:var(--teal);border-color:var(--teal)}
 .empty{text-align:center;padding:20px;color:var(--text3);font-size:11px}
 .loading{text-align:center;padding:18px;color:var(--text3);font-size:11px}
@@ -87,7 +92,7 @@ body{background:var(--bg);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="moona-ui.css?v=10">
+<link rel="stylesheet" href="moona-ui.css?v=11">
 </head>
 <body>
 <div class="app">
@@ -221,7 +226,8 @@ body{background:var(--bg);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI
 </div>
 </div>
 
-<script src="moona-core.js?v=10"></script>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="moona-core.js?v=11"></script>
 <script>
 const API=MOONA_API;
 
@@ -267,13 +273,14 @@ async function muatDashboard(){
   const staffName=S?S.nama:'';
   // Data lead hanya untuk akun yang punya akses CRM (server juga menolaknya)
   const HAS_CRM=moonaHas('crm');
-  const [leadsRes,projRes,actRes,meetRes,taskRes,cntRes]=await Promise.allSettled([
+  const [leadsRes,projRes,actRes,meetRes,taskRes,cntRes,todoRes]=await Promise.allSettled([
     HAS_CRM?fetch(API+'?action=getLeads').then(r=>r.json()):Promise.resolve({status:'skip',data:[]}),
     fetch(API+'?action=getProjects').then(r=>r.json()),
     fetch(API+'?action=getActionItems').then(r=>r.json()),
     fetch(API+'?action=getMeetings').then(r=>r.json()),
     fetch(API+'?action=getTaskAssign&staffNama='+encodeURIComponent(staffName)).then(r=>r.json()),
     fetch(API+'?action=getContentPlan').then(r=>r.json()),
+    fetch(API+'?action=getTodoSaya').then(r=>r.json()),
   ]);
   const leads=leadsRes.status==='fulfilled'&&leadsRes.value.status==='ok'?leadsRes.value.data:[];
   const projects=projRes.status==='fulfilled'&&projRes.value.status==='ok'?projRes.value.data:[];
@@ -281,9 +288,10 @@ async function muatDashboard(){
   const meetings=meetRes.status==='fulfilled'&&meetRes.value.status==='ok'?meetRes.value.data:[];
   const tasks=taskRes&&taskRes.status==='fulfilled'&&taskRes.value.status==='ok'?taskRes.value.data:[];
   const contents=cntRes.status==='fulfilled'&&cntRes.value.status==='ok'?cntRes.value.data:[];
+  const rapatTodos=todoRes.status==='fulfilled'&&todoRes.value.status==='ok'?todoRes.value.data:[];
   window._dashProjects=projects;
   // Bangun "My action items" — gabungan semua tugas yang di-PIC ke user yang login (dari Meeting, Project, Content)
-  const myItems=buildMyActionItems(staffName,actions,tasks,contents,meetings,projects);
+  const myItems=buildMyActionItems(staffName,actions,tasks,contents,meetings,projects,rapatTodos);
   renderStats(leads,projects,myItems);
   renderActions(myItems);
   renderFU(leads);
@@ -303,7 +311,7 @@ window.onload=muatDashboard;
 moonaSaatDataBaru(muatDashboard);
 
 // Gabungan tugas dari 3 sumber, di-filter ke nama user yang login
-function buildMyActionItems(staffName, actions, tasks, contents, meetings, projects){
+function buildMyActionItems(staffName, actions, tasks, contents, meetings, projects, rapatTodos){
   const me=String(staffName||'').trim().toLowerCase();
   if(!me)return [];
   const eq=(v)=>String(v||'').trim().toLowerCase()===me;
@@ -356,6 +364,20 @@ function buildMyActionItems(staffName, actions, tasks, contents, meetings, proje
       link:'moona-v2-content.html'+(cId?'?content='+encodeURIComponent(cId):'')
     });
   });
+  // 4) To-do dari Rapat Manager (API sudah memfilter ke akun yang login). Bisa dicentang langsung di sini.
+  const bisaRapat=moonaHas('rapat');
+  (rapatTodos||[]).forEach(t=>{
+    out.push({
+      source:'Rapat',
+      sourceColor:'var(--blue)',
+      sourceBg:'var(--blue-bg)',
+      title:p(t,'Deskripsi')||'(to-do tanpa isi)',
+      sub:'Rapat manager '+fmtDate(p(t,'RapatTanggal')),
+      deadline:p(t,'Tenggat'),
+      link:bisaRapat?'moona-v2-rapat.html?id='+encodeURIComponent(p(t,'Rapat_ID')):'',
+      todoId:p(t,'ID')
+    });
+  });
   // Sort: terlambat dulu, lalu deadline terdekat, lalu yang tanpa deadline
   const today=new Date();today.setHours(0,0,0,0);
   out.sort((a,b)=>{
@@ -397,19 +419,31 @@ function renderActions(myItems){
     const isLate=it.deadline&&new Date(it.deadline)<today;
     const dlText=it.deadline?(isLate?'Terlambat':fmtDate(it.deadline)):'Tanpa deadline';
     const dlColor=isLate?'var(--red)':'var(--text3)';
-    return `<a href="${it.link}" style="text-decoration:none;color:inherit;display:block">
-      <div class="action-row" style="cursor:pointer">
-      <div class="chk"></div>
+    const chk=it.todoId?`<button type="button" class="chk chk-btn" data-todo="${moonaEsc(it.todoId)}" title="Tandai selesai" aria-label="Tandai selesai: ${moonaEsc(it.title)}"></button>`:'<div class="chk"></div>';
+    const isi=`<div class="action-row" style="cursor:${it.link?'pointer':'default'}">
+      ${chk}
       <div style="flex:1;min-width:0">
         <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
           <span style="font-size:11px;font-weight:600;background:${it.sourceBg};color:${it.sourceColor};padding:1px 8px;border-radius:999px">${it.source}</span>
-          <span style="font-size:13.5px;font-weight:600;color:var(--text);line-height:1.4">${it.title}</span>
+          <span style="font-size:13.5px;font-weight:600;color:var(--text);line-height:1.4">${moonaEsc(it.title)}</span>
         </div>
-        <div style="font-size:12px;color:var(--text3);margin-top:4px">${it.sub?it.sub+' · ':''}<span style="color:${dlColor};font-weight:600">${dlText}</span></div>
+        <div style="font-size:12px;color:var(--text3);margin-top:4px">${it.sub?moonaEsc(it.sub)+' · ':''}<span style="color:${dlColor};font-weight:600">${dlText}</span></div>
       </div>
-    </div></a>`;
+    </div>`;
+    return it.link?`<a href="${it.link}" style="text-decoration:none;color:inherit;display:block">${isi}</a>`:`<div>${isi}</div>`;
   }).join('');
 }
+function dashToast(m){const t=document.getElementById('toast');if(!t)return;t.textContent=m;t.classList.add('show');clearTimeout(dashToast.t);dashToast.t=setTimeout(()=>t.classList.remove('show'),3000);}
+// Centang to-do rapat langsung dari Dashboard (tidak membuka halaman rapat)
+document.addEventListener('click',async function(e){
+  const b=e.target.closest('.chk-btn[data-todo]'); if(!b)return;
+  e.preventDefault(); e.stopPropagation();
+  b.disabled=true;
+  const d=await fetch(API,{method:'POST',body:JSON.stringify({action:'ubahStatusTodo',id:b.getAttribute('data-todo'),status:'Selesai'})}).then(r=>r.json()).catch(()=>({status:'error'}));
+  if(d.status!=='ok'){b.disabled=false;dashToast(d.message||'Gagal menandai selesai');return;}
+  dashToast('To-do ditandai selesai');
+  muatDashboard();
+},true);
 
 function renderFU(leads){
   const today=new Date();today.setHours(0,0,0,0);

@@ -166,7 +166,7 @@ tbody tr:hover td{background:#fcfbf9}
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="moona-ui.css?v=10">
+<link rel="stylesheet" href="moona-ui.css?v=11">
 </head>
 <body>
 <div class="app">
@@ -333,7 +333,7 @@ tbody tr:hover td{background:#fcfbf9}
 </div>
 
 <div class="toast" id="toast"></div>
-<script src="moona-core.js?v=10"></script>
+<script src="moona-core.js?v=11"></script>
 <script>
 var API = MOONA_API;
 
@@ -511,7 +511,7 @@ function saveProfile(){
 function renderUserAkses(){
   var u=curUser, base=roleLevels(u.role), h='';
   GROUPS.forEach(function(g){
-    var mods=MOONA_MODULES.filter(function(m){return m.grup===g;}); if(!mods.length) return;
+    var mods=MOONA_MODULES.filter(function(m){return m.grup===g&&!m.perOrang;}); if(!mods.length) return;
     h+='<div class="grp-title">'+GROUP_LABEL[g]+'</div>';
     mods.forEach(function(m){
       var b=base[m.key]||'none', ov=curOver[m.key];
@@ -595,9 +595,9 @@ function renderRoleEditor(){
   var e=editRole, members=usersInRole(e.role);
   var h='<div class="ed-head"><div><div class="ed-title">Role: '+esc(e.role)+'</div><div class="ed-sub">'+(members.length?'Dipakai oleh: '+esc(members.map(function(u){return u.nama;}).join(', ')):'Belum ada orang di role ini')+'</div></div></div>';
   h+='<div class="ed-body">';
-  h+='<div class="note" style="margin-top:10px">Nyalakan modul yang boleh dibuka role ini. <strong>Kelola</strong> = bisa tambah/edit/hapus, <strong>Lihat saja</strong> = hanya membaca (tersedia di CRM &amp; Aset).</div>';
+  h+='<div class="note" style="margin-top:10px">Nyalakan modul yang boleh dibuka role ini. <strong>Kelola</strong> = bisa tambah/edit/hapus, <strong>Lihat saja</strong> = hanya membaca (tersedia di CRM &amp; Aset). Akses <strong>Rapat Manager</strong> diatur per orang oleh Owner di modul Rapat Manager.</div>';
   GROUPS.forEach(function(g){
-    var mods=MOONA_MODULES.filter(function(m){return m.grup===g;}); if(!mods.length) return;
+    var mods=MOONA_MODULES.filter(function(m){return m.grup===g&&!m.perOrang;}); if(!mods.length) return;
     h+='<div class="grp-title">'+GROUP_LABEL[g]+'</div>';
     mods.forEach(function(m){
       var lv=e.levels[m.key], on=!!lv;

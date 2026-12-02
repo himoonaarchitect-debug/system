@@ -18,6 +18,8 @@ var MOONA_MODULES = [
   { key: 'laporan-build',  nama: 'Laporan Build',      grup: 'Operasional', file: 'moona-v2-laporan-build-v4.html' },
   { key: 'aset',           nama: 'Aset',               grup: 'Operasional', file: 'moona-v2-assets.html', levels: true },
   { key: 'finance',        nama: 'Finance',            grup: 'Keuangan',    file: 'moona-v2-finance.html' },
+  // perOrang: dibuka per orang (Owner + peserta di pengaturan rapat), tidak lewat matriks role
+  { key: 'rapat',          nama: 'Rapat Manager',      grup: 'Tim',         file: 'moona-v2-rapat.html', perOrang: true },
   { key: 'meetings',       nama: 'Meeting Tracker',    grup: 'Tim',         file: 'moona-v2-meetings.html' },
   { key: 'playbook',       nama: 'Playbook',           grup: 'Tim',         file: 'moona-v2-playbook.html' },
   { key: 'sop',            nama: 'SOP & Dokumen',      grup: 'Tim',         file: 'moona-v2-sop.html' },
@@ -36,7 +38,7 @@ var MOONA_GROUPS = [
 
 // Cadangan HANYA kalau server belum pernah mengirim data akses (mis. sesi lama).
 var MOONA_FALLBACK_ACCESS = {
-  Owner:              ['dashboard','crm','client-portal','projects','laporan-design','laporan-build','aset','meetings','finance','content','playbook','sop','activity','usermgmt'],
+  Owner:              ['dashboard','crm','client-portal','projects','laporan-design','laporan-build','aset','rapat','meetings','finance','content','playbook','sop','activity','usermgmt'],
   OperasionalManager: ['dashboard','crm','client-portal','projects','laporan-design','laporan-build','aset','meetings','finance','playbook','sop','activity'],
   StudioHead:         ['dashboard','client-portal','projects','laporan-design','laporan-build','aset','meetings','playbook','sop'],
   Designer:           ['dashboard','laporan-design','laporan-build','meetings','playbook','sop'],
@@ -230,12 +232,13 @@ function mxTandaMemperbarui() {
   }
   el.classList.toggle('on', mxLatar > 0);
 }
-function mxAmbilData(url) {
+function mxAmbilData(url, segar) {
   var info = mxUraikan(url);
   if (!info || MX_LANGSUNG[info.action]) return mxF(url).then(function (r) { return r.text(); });
   var s = moonaSession(), uid = s && s.id;
   if (MX_TANPA_CACHE[info.action] || !uid || !mxCacheAda()) return mxDariServer(info, null);
   var kunci = mxKunciCache(uid, info.kunci);
+  if (segar) return mxDariServer(info, kunci);
   return mxCacheBaca(kunci).then(function (hit) {
     var now = Date.now(), tulis = mxWaktuTulis();
     if (hit && now - hit.waktu < MX_UMUR_MAKS_MS) {
@@ -314,7 +317,7 @@ function mxBarDataBaru(tampil) {
     }
     if (method === 'GET' && sid && !(opts && opts.body)) {
       if (!/[?&]sesi=/.test(url)) url += (url.indexOf('?') >= 0 ? '&' : '?') + 'sesi=' + encodeURIComponent(sid);
-      return mxAmbilData(url).then(function (teks) { mxCekAuth(teks); return mxJawaban(teks); });
+      return mxAmbilData(url, !!(opts && opts.cache === 'no-store')).then(function (teks) { mxCekAuth(teks); return mxJawaban(teks); });
     }
     return mxF(url, opts).then(function (res) {
       try { res.clone().text().then(mxCekAuth, function () {}); } catch (e) {}
@@ -338,12 +341,15 @@ function moonaHas(key) { return moonaAccess().modules.indexOf(key) >= 0; }
 function moonaLevel(key) { var a = moonaAccess(); if (a.modules.indexOf(key) < 0) return 'none'; return (a.levels && a.levels[key]) || 'manage'; }
 function moonaCanManage(key) { return moonaLevel(key) === 'manage'; }
 
+function mxModulPerOrang(key) { for (var i = 0; i < MOONA_MODULES.length; i++) if (MOONA_MODULES[i].key === key) return !!MOONA_MODULES[i].perOrang; return false; }
 function moonaDenied(s, defFile) {
   document.body.innerHTML = '<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;background:#F3F6FA;font-family:\'Plus Jakarta Sans\',Inter,system-ui,sans-serif;padding:20px">'
     + '<div style="max-width:440px;width:100%;background:#fff;border:1px solid #E2E8F1;border-radius:16px;padding:36px 32px;text-align:center;box-shadow:0 22px 56px -16px rgba(10,29,58,.18)">'
     + '<div style="width:52px;height:52px;border-radius:14px;background:#EEF3FB;color:#406EB6;display:flex;align-items:center;justify-content:center;margin:0 auto 16px"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="10.5" width="15" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></svg></div>'
     + '<div style="font-size:19px;font-weight:700;color:#13223A;margin-bottom:6px;letter-spacing:-.01em">Modul ini belum dibuka untukmu</div>'
-    + '<div style="font-size:14px;color:#4D5C74;line-height:1.55;margin-bottom:22px">Akun <strong>' + moonaEsc(s.jobTitle || s.role) + '</strong> belum punya akses ke halaman ini. Minta admin membukanya di User Management.</div>'
+    + '<div style="font-size:14px;color:#4D5C74;line-height:1.55;margin-bottom:22px">' + (mxModulPerOrang(window.__moonaModule)
+        ? 'Halaman ini khusus Owner dan peserta yang dipilih Owner di pengaturan modul ini.'
+        : 'Akun <strong>' + moonaEsc(s.jobTitle || s.role) + '</strong> belum punya akses ke halaman ini. Minta admin membukanya di User Management.') + '</div>'
     + '<div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap">'
     + '<a href="' + defFile + '" style="display:inline-flex;align-items:center;min-height:38px;padding:0 18px;background:#406EB6;color:#fff;text-decoration:none;border-radius:8px;font-size:13.5px;font-weight:600">Buka modul utama saya</a>'
     + '<button onclick="moonaLogout()" style="min-height:38px;padding:0 18px;background:#fff;color:#4D5C74;border:1px solid #CCD5E3;border-radius:8px;font-size:13.5px;font-weight:600;cursor:pointer;font-family:inherit">Keluar</button>'
@@ -362,6 +368,7 @@ var MOONA_ICONS = {
   'aset':'<path d="M20.5 7.8L12 3.5 3.5 7.8 12 12.1l8.5-4.3z"/><path d="M3.5 7.8v8.4L12 20.5l8.5-4.3V7.8"/><path d="M12 12.1v8.4"/>',
   'finance':'<path d="M4 7.5V6a2 2 0 0 1 2-2h11.5v3.5"/><rect x="3.5" y="7.5" width="17" height="12.5" rx="2"/><path d="M16 13.8h2"/>',
   'meetings':'<rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M16 3v4M8 3v4M3.5 10h17"/><path d="M9 15l2 2 4-4"/>',
+  'rapat':'<rect x="3.5" y="4" width="17" height="11.5" rx="1.8"/><path d="M12 15.5v4M8 20.5h8"/><path d="M7.5 12l3-3 2.5 2.5 3.5-4"/>',
   'playbook':'<path d="M9 4.5l-5.5 2v13l5.5-2 6 2 5.5-2v-13l-5.5 2-6-2z"/><path d="M9 4.5v13M15 6.5v13"/>',
   'sop':'<path d="M14 3.5H7a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-10l-5-5z"/><path d="M14 3.5v5h5M8.5 13h7M8.5 16.5h5"/>',
   'activity':'<path d="M3 12h4l2.7-7 4.6 14 2.7-7h4"/>',
