@@ -46,6 +46,18 @@ function dispatchPost(action, data) {
     if (action === 'addLead') return addLead(data);
     if (action === 'updateLead') return updateLead(data);
     if (action === 'addFollowUpLog') return addFollowUpLog(data);
+    if (action === 'crmLeadBaru') return crmLeadBaru(data);
+    if (action === 'crmSimpanKlien') return crmSimpanKlien(data);
+    if (action === 'crmTambahPeluang') return crmTambahPeluang(data);
+    if (action === 'crmPindahTahap') return crmPindahTahap(data);
+    if (action === 'crmTutupPeluang') return crmTutupPeluang(data);
+    if (action === 'crmBukaLagi') return crmBukaLagi(data);
+    if (action === 'crmUbahPeluang') return crmUbahPeluang(data);
+    if (action === 'crmCatatAktivitas') return crmCatatAktivitas(data);
+    if (action === 'crmHapusAktivitas') return crmHapusAktivitas(data);
+    if (action === 'crmHapusPeluang') return crmHapusPeluang(data);
+    if (action === 'crmHapusKlien') return crmHapusKlien(data);
+    if (action === 'crmSimpanSetelan') return crmSimpanSetelan(data);
     // PROJECTS
     if (action === 'addProject') return addProject(data);
     if (action === 'updateProject') return updateProject(data);
@@ -164,6 +176,8 @@ function routeGet_(e, u) {
   if (action === 'getUsers') return getUsers();
   if (action === 'getLeads') return getLeads();
   if (action === 'getFollowUpLogs') return getFollowUpLogs();
+  if (action === 'getCrm') return getCrm();
+  if (action === 'getCrmRingkas') return getCrmRingkas();
   if (action === 'getProjects') return getProjects();
   if (action === 'getRAB') return getRAB(e.parameter);
   if (action === 'getLaporanDesign') return getLaporanDesign(e.parameter);
@@ -213,7 +227,7 @@ var MX_CACHE_GET = {
   getMeetings: 1, getActionItems: 1, getInvoices: 1, getCashflows: 1, getKwitansi: 1, getPengaturanKeuangan: 1,
   getClientAccess: 1, getSosmedMetrics: 1, getSOP: 1, getClientFiles: 1, getTaskAssign: 1, getAssets: 1,
   getAssetAgenda: 1, getActivityRecap: 1, getAccessMap: 1, getAllUsers: 1, getPlaybooks: 1, getPlaybookDetail: 1,
-  getRapatDaftar: 1, getRapat: 1, getRapatAngka: 1,
+  getRapatDaftar: 1, getRapat: 1, getRapatAngka: 1, getCrm: 1, getCrmRingkas: 1,
   getContentPlan: 2, getMyAccess: 2, getTodoSaya: 2
 };
 var MX_CACHE_TTL = 1200;          // detik; batas atas untuk perubahan yang tidak lewat hub maupun edit manual
@@ -486,14 +500,14 @@ function response(data) {
 // Kunci rahasia dibuat otomatis sekali di Script Properties (MOONA_SESSION_SECRET).
 var MX_SESSION_DAYS = 30;
 // Penanda versi backend (tampil di <URL web app> tanpa parameter) — untuk cek deploy sudah masuk
-var MX_VERSI = '2026-12-04 cache-ikut-versi';
+var MX_VERSI = '2026-12-04 crm-per-layanan';
 
 // Aksi → modul yang boleh memakainya. Baca = punya akses modul (Lihat/Kelola).
 // Tulis = level Kelola. '*' = semua akun yang login. Owner selalu boleh.
 var MX_PERM = {
   // baca
   getUsers: '*', getMyAccess: '*',
-  getLeads: 'crm', getFollowUpLogs: 'crm',
+  getLeads: 'crm', getFollowUpLogs: 'crm', getCrm: 'crm', getCrmRingkas: 'crm',
   getProjects: 'projects,aset,client-portal,dashboard,finance,laporan-build,laporan-design,meetings',
   getRAB: 'projects,finance,laporan-build',
   getLaporanDesign: 'laporan-design,projects', getLaporanBuild: 'laporan-build,projects',
@@ -512,6 +526,8 @@ var MX_PERM = {
   addUser: 'usermgmt', updateUser: 'usermgmt', setUserActive: 'usermgmt', resetPassword: 'usermgmt',
   saveRoleAccess: 'usermgmt', deleteRole: 'usermgmt', saveUserAccess: 'usermgmt',
   addLead: 'crm', updateLead: 'crm', addFollowUpLog: 'crm',
+  crmLeadBaru: 'crm', crmSimpanKlien: 'crm', crmTambahPeluang: 'crm', crmPindahTahap: 'crm', crmTutupPeluang: 'crm', crmBukaLagi: 'crm',
+  crmUbahPeluang: 'crm', crmCatatAktivitas: 'crm', crmHapusAktivitas: 'crm', crmHapusPeluang: 'crm', crmHapusKlien: 'crm', crmSimpanSetelan: 'crm',
   addProject: 'projects', updateProject: 'projects', deleteProject: 'projects',
   addRABItem: 'projects', addRABItemsBatch: 'projects', updateRABRealisasi: 'projects,laporan-build',
   updateRABItem: 'projects', deleteRABItem: 'projects', renameRABKelompok: 'projects', deleteRABKelompok: 'projects',
@@ -549,7 +565,9 @@ var MX_ROLE_ONLY = {
   batalInvoice: ['Finance'],
   batalKwitansi: ['Finance'],
   // Peserta, jadwal & daftar metrik Rapat Manager: hanya Owner
-  simpanRapatPengaturan: [], simpanMetrik: [], hapusMetrik: []
+  simpanRapatPengaturan: [], simpanMetrik: [], hapusMetrik: [],
+  // Pemegang peluang default CRM: hanya Owner
+  crmSimpanSetelan: []
 };
 
 function mxDenied_(code) {
@@ -713,8 +731,14 @@ function addUser(data) {
   return response({ status: 'ok', id });
 }
 
-// ── CRM ──
+// ── CRM LAMA (arsip) ──
+// Sejak CRM per layanan aktif (sheet Peluang berisi data), Leads & FollowUpLog jadi arsip: masih bisa dibaca,
+// tapi tidak bisa ditulis lagi, supaya tidak ada lead yang tercecer di sheet lama (mis. dari halaman lama yang masih terbuka).
+function crmLamaTerkunci_() {
+  return crmBaru_() ? response({ status: 'error', code: 'CRM_PINDAH', message: 'CRM sudah pindah ke versi per layanan. Muat ulang halaman CRM.' }) : null;
+}
 function addLead(data) {
+  var kunci = crmLamaTerkunci_(); if (kunci) return kunci;
   const s = sheet('Leads');
   const id = 'LEAD-' + nowId();
   // Tanggal masuk: kalau user kirim manual (format YYYY-MM-DD dari input date), pakai itu.
@@ -733,6 +757,7 @@ function getLeads() {
 }
 
 function updateLead(data) {
+  var kunci = crmLamaTerkunci_(); if (kunci) return kunci;
   const updates = {};
   if (data.tahap !== undefined) {
     updates['TahapPipeline'] = data.tahap;
@@ -757,6 +782,7 @@ function updateLead(data) {
 }
 
 function addFollowUpLog(data) {
+  var kunci = crmLamaTerkunci_(); if (kunci) return kunci;
   const id = 'FU-' + nowId();
   sheet('FollowUpLog').appendRow([id, data.leadId, data.catatan, nowStr(), data.pic || '']);
   if (data.followupNext) updateCol('Leads', data.leadId, 'FollowUpBerikutnya', data.followupNext);
@@ -765,6 +791,708 @@ function addFollowUpLog(data) {
 
 function getFollowUpLogs() {
   return response({ status: 'ok', data: norm(sheet('FollowUpLog').getDataRange().getValues()) });
+}
+
+// ════════════════════════════════════════════════════
+// CRM PER LAYANAN (Tahap A, Des 2026)
+// ════════════════════════════════════════════════════
+// Model: Klien (satu orang, kunci = nomor WA) → Peluang per jalur layanan → riwayat tahap → aktivitas.
+// Satu klien bisa punya beberapa peluang (desain eksterior → build eksterior → interior), sumber lead ikut ke semuanya.
+// Tahap mengikuti Peta Sistem Interior v2.2 & Eksterior v0.2: Fase 1 Akuisisi + bagian jual di Fase 2.
+// Pengerjaan proyek (desain setelah kontrak, eksekusi, handover) bukan tahap CRM lagi — tempatnya di modul Proyek.
+var CRM_SH = { klien: 'Klien', peluang: 'Peluang', riwayat: 'PeluangRiwayat', aktivitas: 'Aktivitas', setelan: 'CrmPengaturan' };
+var CRM_HEAD = {
+  klien: ['ID', 'Nama', 'NoWA', 'Kota', 'Alamat', 'Sumber', 'KodeAtribusi', 'Kebutuhan', 'BudgetKoridor', 'Catatan',
+    'TanggalMasuk', 'Pemegang_ID', 'LeadLama', 'DibuatOleh', 'CreatedAt', 'Diubah'],
+  peluang: ['ID', 'Klien_ID', 'Jalur', 'Tahap', 'TahapSejak', 'Status', 'Nilai', 'Paket', 'LuasM2', 'DesainKe', 'DesainDari',
+    'CostCheck', 'Alasan', 'TanggalTutup', 'Induk_ID', 'Proyek_ID', 'FollowUp', 'AksiBerikutnya', 'Pemegang_ID', 'TanggalMasuk',
+    'ResponPertama', 'Catatan', 'LeadLama', 'DibuatOleh', 'CreatedAt', 'Diubah'],
+  riwayat: ['ID', 'Peluang_ID', 'Klien_ID', 'Dari', 'Ke', 'Status', 'Waktu', 'Oleh', 'Sumber', 'Catatan'],
+  aktivitas: ['ID', 'Klien_ID', 'Peluang_ID', 'Jenis', 'Catatan', 'Waktu', 'Oleh', 'Oleh_ID', 'Sumber', 'CreatedAt']
+};
+var CRM_JALUR = {
+  'Interior': ['Lead & konsultasi', 'Biaya survey dibayar', 'Survey & brief', 'Desain bertahap', 'Penawaran & nego'],
+  'Eksterior desain': ['Lead & konsultasi', 'Biaya survey dibayar', 'Survey, brief & budget', 'Penawaran desain'],
+  'Eksterior build': ['Menunggu desain', 'Penawaran build'],
+  'Belum dipilah': ['Lead & konsultasi']
+};
+var CRM_STATUS_TUTUP = ['Menang', 'Kalah', 'Design-only', 'Ditunda'];
+var CRM_JENIS_AKT = ['Follow-up', 'Telepon', 'Konsultasi', 'Meeting', 'Survey', 'Catatan'];
+// Alasan kalah menurut tahap tempat klien berhenti ("Lainnya" selalu bisa dipilih di halaman)
+var CRM_ALASAN = {
+  'Lead & konsultasi': ['Tidak ada respons', 'Hanya tanya harga', 'Budget belum cocok', 'Belum siap / masih lama', 'Di luar area layanan', 'Pilih jasa lain'],
+  'Biaya survey dibayar': ['Batal survey', 'Budget belum cocok', 'Pilih jasa lain', 'Tidak ada respons'],
+  'Survey & brief': ['Budget tidak sesuai hasil survey', 'Brief tidak disepakati', 'Pilih jasa lain', 'Tidak ada respons'],
+  'Survey, brief & budget': ['Budget tidak sesuai hasil survey', 'Brief tidak disepakati', 'Pilih jasa lain', 'Tidak ada respons'],
+  'Desain bertahap': ['Mundur setelah desain final', 'RAB di atas budget', 'Pilih kontraktor lain', 'Tidak ada respons'],
+  'Penawaran & nego': ['Harga tidak sepakat', 'Pilih kontraktor lain', 'Proyek ditunda klien', 'Tidak ada respons'],
+  'Penawaran desain': ['Harga desain', 'Pilih jasa lain', 'Belum siap bangun', 'Tidak ada respons'],
+  'Menunggu desain': ['Desain berhenti di tengah', 'Tidak ada respons'],
+  'Penawaran build': ['Harga build tidak sepakat', 'Tidak ada respons']
+};
+// Design-only = klien berhenti di DED + 3D (exit sukses, bukan kalah)
+var CRM_ALASAN_DESIGN_ONLY = ['Bangun dengan kontraktor sendiri', 'Dana belum siap', 'Bangun bertahap nanti', 'Memang hanya butuh desain'];
+
+// ── Utilitas ──
+var CRM_UBAH = null;          // baris yang berubah dalam satu aksi → dikirim balik, halaman tidak perlu memuat ulang semua data
+function crmMulai_() { CRM_UBAH = { klien: [], peluang: [], riwayat: [], aktivitas: [], hapus: { klien: [], peluang: [], riwayat: [], aktivitas: [] } }; }
+function crmCatatUbah_(jenis, row) {
+  if (!CRM_UBAH) return;
+  var o = mxObjTeks_(row), arr = CRM_UBAH[jenis];
+  for (var i = 0; i < arr.length; i++) if (arr[i].ID === o.ID) { arr[i] = o; return; }
+  arr.push(o);
+}
+function crmSelesai_(extra) {
+  var o = { status: 'ok', ubah: CRM_UBAH || {} };
+  for (var k in (extra || {})) o[k] = extra[k];
+  CRM_UBAH = null;
+  return response(o);
+}
+function crmGagal_(m, extra) { CRM_UBAH = null; var o = { status: 'error', message: m }; for (var k in (extra || {})) o[k] = extra[k]; return response(o); }
+function crmTb_(kunci) { return mxTabel_(mxSheet_(CRM_SH[kunci], CRM_HEAD[kunci])); }
+function crmTbBaca_(kunci) { var sh = sheet(CRM_SH[kunci]); return sh ? mxTabel_(sh).rows : []; }   // tidak membuat sheet
+function crmBaru_() { var sh = sheet(CRM_SH.peluang); return !!sh && sh.getLastRow() > 1; }
+function crmTambah_(jenis, tb, obj) { mxTambah_(tb, obj); crmCatatUbah_(jenis, obj); return obj; }
+function crmTulis_(jenis, tb, row, obj) { mxTulis_(tb, row, obj); crmCatatUbah_(jenis, row); return row; }
+function crmSekarang_() { return Utilities.formatDate(new Date(), 'Asia/Jakarta', 'yyyy-MM-dd HH:mm'); }
+function crmPad_(n) { return ('000' + n).slice(-Math.max(4, String(n).length)); }
+function crmIdBaru_(tb, awalan) {
+  var maks = 0, re = new RegExp('^' + awalan + '-(\\d+)$');
+  tb.rows.forEach(function (r) { var m = re.exec(String(r.ID)); if (m && +m[1] > maks) maks = +m[1]; });
+  return awalan + '-' + crmPad_(maks + 1);
+}
+// Nomor WA → 08xxxxxxxx (kunci unik klien); '' kalau bukan nomor HP Indonesia yang masuk akal.
+// Sheets sering membuang angka 0 di depan (812… → 0812…).
+function crmWa_(v) {
+  var d = String(v == null ? '' : v).replace(/\D/g, '');
+  if (d.indexOf('62') === 0) d = '0' + d.slice(2);
+  else if (d.indexOf('8') === 0) d = '0' + d;
+  return /^08\d{7,11}$/.test(d) ? d : '';
+}
+// Waktu dari sel mana pun (Date, "2026-03-12", "12/3/2026, 10.15.00", "Thu Mar 12 2026 …") → "yyyy-MM-dd HH:mm" WIB,
+// atau "yyyy-MM-dd" kalau jamnya tidak diketahui (00:00).
+function crmWaktuDari_(v) {
+  if (v === null || v === undefined || v === '') return '';
+  var d = null;
+  if (Object.prototype.toString.call(v) === '[object Date]') d = v;
+  else {
+    var s = String(v).trim(), m;
+    if (!s) return '';
+    m = s.match(/^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2}))?/);
+    if (m && !/[zZ]|[+-]\d{2}:?\d{2}$/.test(s)) return m[1] + '-' + m[2] + '-' + m[3] + (m[4] && (m[4] + m[5]) !== '0000' ? ' ' + m[4] + ':' + m[5] : '');
+    m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:[,\s]+(\d{1,2})[\.:](\d{2}))?/);
+    if (m) {
+      var jam = m[4] ? ('0' + m[4]).slice(-2) + ':' + m[5] : '';
+      return m[3] + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[1]).slice(-2) + (jam && jam !== '00:00' ? ' ' + jam : '');
+    }
+    d = new Date(s);
+  }
+  if (!d || isNaN(d.getTime())) return '';
+  var w = new Date(d.getTime() + 7 * 3600000);
+  var tgl = w.getUTCFullYear() + '-' + ('0' + (w.getUTCMonth() + 1)).slice(-2) + '-' + ('0' + w.getUTCDate()).slice(-2);
+  var hm = ('0' + w.getUTCHours()).slice(-2) + ':' + ('0' + w.getUTCMinutes()).slice(-2);
+  return hm === '00:00' ? tgl : tgl + ' ' + hm;
+}
+// Isian datetime-local / date dari halaman → "yyyy-MM-dd HH:mm" / "yyyy-MM-dd"
+function crmWaktuInput_(v, dflt) {
+  var m = /^(\d{4}-\d{2}-\d{2})(?:[T ](\d{2}):(\d{2}))?/.exec(String(v == null ? '' : v).trim());
+  return m ? m[1] + (m[2] ? ' ' + m[2] + ':' + m[3] : '') : dflt;
+}
+function crmTgl_(v) { var t = crmWaktuInput_(v, ''); return t ? t.slice(0, 10) : ''; }
+function crmAngka_(v) { var s = String(v == null ? '' : v).trim(); if (s === '') return ''; var n = mxNum_(s); return isFinite(n) ? n : ''; }
+function crmTeks_(v, maks) { return String(v == null ? '' : v).replace(/\s+$/g, '').replace(/^\s+/g, '').slice(0, maks || 500); }
+function crmMenit_(s) {
+  var m = /^(\d{4})-(\d{2})-(\d{2})(?: (\d{2}):(\d{2}))?/.exec(String(s || ''));
+  return m ? Date.UTC(+m[1], +m[2] - 1, +m[3], +(m[4] || 0), +(m[5] || 0)) / 60000 : null;
+}
+function crmPunyaJam_(s) { return /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/.test(String(s || '')); }
+// Nama untuk mencocokkan klien ↔ proyek: buang keterangan sesudah "/" atau "(" dan sapaan (Pak, Bu, Mr., Mrs., …)
+function crmNamaKunci_(s) {
+  return String(s || '').split(/[\/(]/)[0].toLowerCase()
+    .replace(/\b(bapak|bpk|pak|ibu|bu|bunda|mbak|mba|mas|kak|mr|mrs|ms|miss|mister|tuan|nyonya|ny|dr|drg|ir|h|hj|sdr|sdri)\b\.?/g, ' ')
+    .replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
+}
+function crmBolehHapus_(actor, row) { return !!actor && (actor.role === 'Owner' || String(row.DibuatOleh) === String(actor.id)); }
+
+// Pengaturan CRM. Pemegang peluang default = manager Growth di Rapat Manager (Account Manager), bisa diganti Owner.
+function crmSetelan_() {
+  var sh = sheet(CRM_SH.setelan), o = {};
+  if (sh) mxTabel_(sh).rows.forEach(function (r) { var k = String(r.Kunci || '').trim(); if (k) o[k] = String(r.Nilai == null ? '' : r.Nilai); });
+  if (!o.pemegang) {
+    try {
+      var g = mxRpSetelan_().peserta.filter(function (p) { return p.divisi === 'Growth'; })[0];
+      if (g && g.id) o.pemegang = String(g.id);
+    } catch (e) {}
+    if (!o.pemegang) {
+      var rows = sheet('Users').getDataRange().getValues();
+      for (var i = 1; i < rows.length; i++) if (String(rows[i][5]).trim().toUpperCase() === 'TRUE' && /\bdarma\b/i.test(String(rows[i][1]))) { o.pemegang = String(rows[i][0]); break; }
+    }
+    o.pemegangOtomatis = '1';
+  }
+  return o;
+}
+
+function crmRiwayat_(tbR, p, dari, ke, status, actor, sumber, catatan, waktu) {
+  return crmTambah_('riwayat', tbR, { ID: mxRpId_('RWY'), Peluang_ID: p.ID, Klien_ID: p.Klien_ID, Dari: dari || '', Ke: ke || '', Status: status || '',
+    Waktu: waktu || crmSekarang_(), Oleh: actor ? actor.nama : 'Sistem', Sumber: sumber || 'manual', Catatan: crmTeks_(catatan, 300) });
+}
+function crmPeluangBaru_(tbP, tbR, isi, actor, sumber, catatan) {
+  var now = crmSekarang_(), jalur = isi.Jalur, tahap = isi.Tahap || CRM_JALUR[jalur][0], masuk = isi.TanggalMasuk || now;
+  var p = crmTambah_('peluang', tbP, {
+    ID: crmIdBaru_(tbP, 'PLG'), Klien_ID: isi.Klien_ID, Jalur: jalur, Tahap: tahap, TahapSejak: masuk, Status: 'Terbuka',
+    Nilai: isi.Nilai === undefined ? '' : isi.Nilai, Paket: isi.Paket || '', LuasM2: isi.LuasM2 === undefined ? '' : isi.LuasM2,
+    DesainKe: '', DesainDari: '', CostCheck: '', Alasan: '', TanggalTutup: '', Induk_ID: isi.Induk_ID || '', Proyek_ID: '',
+    FollowUp: isi.FollowUp || '', AksiBerikutnya: isi.AksiBerikutnya || '', Pemegang_ID: isi.Pemegang_ID || '',
+    TanggalMasuk: masuk, ResponPertama: isi.ResponPertama || '', Catatan: isi.Catatan || '', LeadLama: '',
+    DibuatOleh: actor ? actor.id : 'sistem', CreatedAt: now, Diubah: now
+  });
+  crmRiwayat_(tbR, p, '', tahap, 'Terbuka', actor, sumber || 'manual', catatan || '', masuk);
+  return p;
+}
+
+// ── Baca ──
+function getCrm() {
+  var teks = function (rows) { return rows.map(mxObjTeks_); }, proyek = [];
+  var pr = sheet('Projects');
+  if (pr) mxTabel_(pr).rows.forEach(function (p) {
+    if (!String(p.ID || '').trim()) return;
+    proyek.push({ ID: String(p.ID), NamaProyek: String(p.NamaProyek || ''), NamaKlien: String(p.NamaKlien || ''), TipeProyek: String(p.TipeProyek || ''),
+      TipeLayanan: String(p.TipeLayanan || ''), StatusProyek: String(p.StatusProyek || ''), TanggalMulai: mxTglIso_(p.TanggalMulai) });
+  });
+  return response({ status: 'ok', data: {
+    baru: crmBaru_(), hariIni: mxToday_(),
+    klien: teks(crmTbBaca_('klien')), peluang: teks(crmTbBaca_('peluang')), riwayat: teks(crmTbBaca_('riwayat')), aktivitas: teks(crmTbBaca_('aktivitas')),
+    orang: mxRpOrang_().map(function (o) { return { id: o.id, nama: o.nama, role: o.role, aktif: o.aktif }; }),
+    proyek: proyek, setelan: crmSetelan_(),
+    jalur: CRM_JALUR, alasan: CRM_ALASAN, alasanDesignOnly: CRM_ALASAN_DESIGN_ONLY, jenisAktivitas: CRM_JENIS_AKT
+  } });
+}
+// Ringkas untuk Dashboard: peluang terbuka + follow-up jatuh tempo (hari ini & terlambat)
+function getCrmRingkas() {
+  var hariIni = mxToday_(), out = { baru: crmBaru_(), aktif: 0, fuJumlah: 0, fuTelat: 0, fu: [] };
+  if (out.baru) {
+    var nama = {}, orang = {};
+    crmTbBaca_('klien').forEach(function (k) { nama[String(k.ID)] = String(k.Nama || ''); });
+    mxRpOrang_().forEach(function (o) { orang[o.id] = o.nama; });
+    crmTbBaca_('peluang').forEach(function (p) {
+      var st = String(p.Status || 'Terbuka');
+      if (st === 'Terbuka') out.aktif++;
+      if (st !== 'Terbuka' && st !== 'Ditunda') return;
+      var t = mxTglIso_(p.FollowUp);
+      if (!t || t > hariIni) return;
+      out.fuJumlah++; if (t < hariIni) out.fuTelat++;
+      out.fu.push({ Klien_ID: String(p.Klien_ID), Peluang_ID: String(p.ID), Nama: nama[String(p.Klien_ID)] || '', Jalur: String(p.Jalur), Tahap: String(p.Tahap),
+        Status: st, FollowUp: t, Pemegang: orang[String(p.Pemegang_ID)] || '' });
+    });
+  } else {
+    var sh = sheet('Leads');
+    (sh ? mxTabel_(sh).rows : []).forEach(function (l) {
+      if (String(l.StatusAkhir || '').trim()) return;
+      out.aktif++;
+      var t = mxTglIso_(l.FollowUpBerikutnya);
+      if (!t || t > hariIni) return;
+      out.fuJumlah++; if (t < hariIni) out.fuTelat++;
+      out.fu.push({ Klien_ID: '', Peluang_ID: '', Nama: String(l.Nama || ''), Jalur: String(l.TipeLayanan || ''), Tahap: String(l.TahapPipeline || ''), Status: 'Terbuka', FollowUp: t, Pemegang: '' });
+    });
+  }
+  out.fu.sort(function (a, b) { return a.FollowUp < b.FollowUp ? -1 : a.FollowUp > b.FollowUp ? 1 : 0; });
+  out.fu = out.fu.slice(0, 8);
+  return response({ status: 'ok', data: out });
+}
+
+// ── Tulis ──
+var CRM_KLIEN_KOLOM = { nama: 'Nama', kota: 'Kota', alamat: 'Alamat', sumber: 'Sumber', kodeAtribusi: 'KodeAtribusi', kebutuhan: 'Kebutuhan',
+  budget: 'BudgetKoridor', catatan: 'Catatan', pemegang: 'Pemegang_ID' };
+function crmCekWa_(tbK, wa, kecualiId) {
+  return tbK.rows.filter(function (r) { return String(r.ID) !== String(kecualiId || '') && crmWa_(r.NoWA) === wa; })[0] || null;
+}
+// Lead baru: klien baru (atau klien lama dengan peluang baru) + peluang di tahap pertama jalurnya
+function crmLeadBaru(data) {
+  var nama = crmTeks_(data.nama, 120), jalur = String(data.jalur || 'Belum dipilah');
+  if (!nama && !data.klienId) return mxGagal_('Nama klien wajib diisi');
+  if (!CRM_JALUR[jalur] || jalur === 'Eksterior build') return mxGagal_('Pilih layanan: Interior, Eksterior desain, atau belum tahu');
+  var wa = crmWa_(data.wa);
+  if (String(data.wa || '').trim() && !wa) return mxGagal_('Nomor WhatsApp tidak valid (contoh 0812 3456 7890)');
+  return mxRpKunci_(function () {
+    crmMulai_();
+    var tbK = crmTb_('klien'), tbP = crmTb_('peluang'), tbR = crmTb_('riwayat'), tbA = crmTb_('aktivitas');
+    var actor = data.actor, now = crmSekarang_(), set = crmSetelan_(), k = null;
+    var masuk = crmWaktuInput_(data.tanggalMasuk, now);
+    if (data.klienId) {
+      k = mxCari_(tbK, data.klienId);
+      if (!k) return crmGagal_('Klien tidak ditemukan');
+    } else if (wa && !data.tetapBaru) {
+      var sama = crmCekWa_(tbK, wa);
+      if (sama) return crmGagal_('Nomor ini sudah terdaftar atas nama ' + sama.Nama, { code: 'DUPLIKAT', klien: { ID: String(sama.ID), Nama: String(sama.Nama) } });
+    }
+    var pemegang = String(data.pemegang || (k && k.Pemegang_ID) || set.pemegang || '');
+    if (!k) {
+      k = crmTambah_('klien', tbK, { ID: crmIdBaru_(tbK, 'KLN'), Nama: nama, NoWA: wa, Kota: crmTeks_(data.kota, 60), Alamat: crmTeks_(data.alamat, 200),
+        Sumber: crmTeks_(data.sumber, 40), KodeAtribusi: crmTeks_(data.kodeAtribusi, 40), Kebutuhan: crmTeks_(data.kebutuhan, 160),
+        BudgetKoridor: crmTeks_(data.budget, 60), Catatan: '', TanggalMasuk: masuk, Pemegang_ID: pemegang, LeadLama: '',
+        DibuatOleh: actor.id, CreatedAt: now, Diubah: now });
+    }
+    var respon = data.sudahRespon ? crmWaktuInput_(data.responPertama, now) : '';
+    var p = crmPeluangBaru_(tbP, tbR, { Klien_ID: k.ID, Jalur: jalur, Nilai: crmAngka_(data.nilai), Paket: crmTeks_(data.paket, 30),
+      LuasM2: crmAngka_(data.luas), FollowUp: crmTgl_(data.followUp), AksiBerikutnya: crmTeks_(data.aksiBerikutnya, 200), Pemegang_ID: pemegang,
+      TanggalMasuk: masuk, ResponPertama: respon }, actor, 'manual', 'Lead masuk' + (k.Sumber ? ' · ' + k.Sumber : ''));
+    var cat = crmTeks_(data.catatan, 2000);
+    if (cat) crmTambah_('aktivitas', tbA, { ID: mxRpId_('AKT'), Klien_ID: k.ID, Peluang_ID: p.ID, Jenis: 'Konsultasi', Catatan: cat,
+      Waktu: respon || masuk, Oleh: actor.nama, Oleh_ID: actor.id, Sumber: 'manual', CreatedAt: now });
+    return crmSelesai_({ klienId: String(k.ID), peluangId: String(p.ID) });
+  });
+}
+function crmSimpanKlien(data) {
+  return mxRpKunci_(function () {
+    crmMulai_();
+    var tbK = crmTb_('klien'), k = mxCari_(tbK, data.id);
+    if (!k) return crmGagal_('Klien tidak ditemukan');
+    var ubah = {};
+    Object.keys(CRM_KLIEN_KOLOM).forEach(function (key) { if (data[key] !== undefined && data[key] !== null) ubah[CRM_KLIEN_KOLOM[key]] = crmTeks_(data[key], key === 'catatan' ? 2000 : 200); });
+    if (ubah.Nama !== undefined && !ubah.Nama) return crmGagal_('Nama klien wajib diisi');
+    if (data.wa !== undefined) {
+      var wa = crmWa_(data.wa);
+      if (String(data.wa || '').trim() && !wa) return crmGagal_('Nomor WhatsApp tidak valid (contoh 0812 3456 7890)');
+      var sama = wa && !data.tetapBaru ? crmCekWa_(tbK, wa, k.ID) : null;
+      if (sama) return crmGagal_('Nomor ini sudah dipakai klien ' + sama.Nama, { code: 'DUPLIKAT', klien: { ID: String(sama.ID), Nama: String(sama.Nama) } });
+      ubah.NoWA = wa;
+    }
+    if (!Object.keys(ubah).length) return crmGagal_('Tidak ada yang diubah');
+    var pemegangLama = String(k.Pemegang_ID || '');
+    ubah.Diubah = crmSekarang_();
+    crmTulis_('klien', tbK, k, ubah);
+    // pemegang klien berganti → peluang yang masih berjalan ikut pindah
+    if (ubah.Pemegang_ID !== undefined && ubah.Pemegang_ID !== pemegangLama) {
+      var tbP = crmTb_('peluang');
+      tbP.rows.forEach(function (p) {
+        var st = String(p.Status || 'Terbuka');
+        if (String(p.Klien_ID) === String(k.ID) && (st === 'Terbuka' || st === 'Ditunda')) crmTulis_('peluang', tbP, p, { Pemegang_ID: ubah.Pemegang_ID, Diubah: ubah.Diubah });
+      });
+    }
+    return crmSelesai_();
+  });
+}
+function crmTambahPeluang(data) {
+  var jalur = String(data.jalur || '');
+  if (!CRM_JALUR[jalur]) return mxGagal_('Pilih jalur layanan');
+  return mxRpKunci_(function () {
+    crmMulai_();
+    var tbK = crmTb_('klien'), k = mxCari_(tbK, data.klienId);
+    if (!k) return crmGagal_('Klien tidak ditemukan');
+    var tahap = String(data.tahap || CRM_JALUR[jalur][0]);
+    if (CRM_JALUR[jalur].indexOf(tahap) < 0) return crmGagal_('Tahap tidak dikenal untuk jalur ' + jalur);
+    var tbP = crmTb_('peluang'), tbR = crmTb_('riwayat'), now = crmSekarang_();
+    var induk = data.indukId ? mxCari_(tbP, data.indukId) : null;
+    var p = crmPeluangBaru_(tbP, tbR, { Klien_ID: k.ID, Jalur: jalur, Tahap: tahap, Nilai: crmAngka_(data.nilai), Paket: crmTeks_(data.paket, 30),
+      LuasM2: crmAngka_(data.luas), FollowUp: crmTgl_(data.followUp), AksiBerikutnya: crmTeks_(data.aksiBerikutnya, 200),
+      Pemegang_ID: String(data.pemegang || k.Pemegang_ID || crmSetelan_().pemegang || ''), TanggalMasuk: crmWaktuInput_(data.tanggalMasuk, now),
+      Induk_ID: induk ? induk.ID : '', Catatan: crmTeks_(data.catatan, 2000) }, data.actor, 'manual', 'Peluang baru untuk klien lama');
+    return crmSelesai_({ peluangId: String(p.ID) });
+  });
+}
+// Pindah tahap (atau catat kemajuan di tahap yang sama: tahap desain n dari N, cost-check)
+function crmPindahTahap(data) {
+  return mxRpKunci_(function () {
+    crmMulai_();
+    var tbP = crmTb_('peluang'), tbR = crmTb_('riwayat'), p = mxCari_(tbP, data.id);
+    if (!p) return crmGagal_('Peluang tidak ditemukan');
+    var st = String(p.Status || 'Terbuka'), daftar = CRM_JALUR[String(p.Jalur)] || [], dari = String(p.Tahap), tahap = String(data.tahap || dari);
+    if (st !== 'Terbuka' && st !== 'Ditunda') return crmGagal_('Peluang ini sudah ditutup (' + st + '). Buka lagi dulu.');
+    if (daftar.indexOf(tahap) < 0) return crmGagal_('Tahap "' + tahap + '" tidak ada di jalur ' + p.Jalur);
+    var now = crmSekarang_(), ubah = {}, cat = [];
+    if (tahap !== dari) { ubah.Tahap = tahap; ubah.TahapSejak = now; }
+    if (st === 'Ditunda') { ubah.Status = 'Terbuka'; ubah.Alasan = ''; ubah.TanggalTutup = ''; cat.push('Dilanjutkan dari ditunda'); }
+    var n = function (k) { return data[k] === undefined || data[k] === null ? undefined : crmAngka_(data[k]); };
+    var dKe = n('desainKe'), dDari = n('desainDari'), cc = n('costCheck'), nilai = n('nilai'), luas = n('luas');
+    if (dKe !== undefined && String(dKe) !== String(p.DesainKe)) ubah.DesainKe = dKe;
+    if (dDari !== undefined && String(dDari) !== String(p.DesainDari)) ubah.DesainDari = dDari;
+    if (cc !== undefined && String(cc) !== String(p.CostCheck)) ubah.CostCheck = cc;
+    if (nilai !== undefined && String(nilai) !== String(p.Nilai)) ubah.Nilai = nilai;
+    if (luas !== undefined && String(luas) !== String(p.LuasM2)) ubah.LuasM2 = luas;
+    if (data.paket !== undefined && crmTeks_(data.paket, 30) !== String(p.Paket || '')) ubah.Paket = crmTeks_(data.paket, 30);
+    if (data.followUp !== undefined) ubah.FollowUp = crmTgl_(data.followUp);
+    if (data.aksiBerikutnya !== undefined) ubah.AksiBerikutnya = crmTeks_(data.aksiBerikutnya, 200);
+    var ke = ubah.DesainKe !== undefined ? ubah.DesainKe : p.DesainKe, dr = ubah.DesainDari !== undefined ? ubah.DesainDari : p.DesainDari;
+    if (ubah.DesainKe !== undefined || ubah.DesainDari !== undefined) if (ke !== '') cat.push('Tahap desain ' + ke + (dr !== '' && dr !== undefined ? ' dari ' + dr : '') + ' disetujui');
+    if (ubah.CostCheck !== undefined && ubah.CostCheck !== '') cat.push('cost-check ' + (ubah.CostCheck > 0 ? '+' : '') + ubah.CostCheck + '%');
+    if (ubah.Nilai !== undefined && ubah.Nilai !== '') cat.push('nilai ' + mxRpTeks_(ubah.Nilai));
+    var catatan = crmTeks_(data.catatan, 300); if (catatan) cat.push(catatan);
+    if (!Object.keys(ubah).length && !catatan) return crmGagal_('Tidak ada yang diubah');
+    ubah.Diubah = now;
+    crmTulis_('peluang', tbP, p, ubah);
+    if (tahap !== dari || cat.length) crmRiwayat_(tbR, p, dari, tahap, 'Terbuka', data.actor, 'manual', cat.join(' · '));
+    return crmSelesai_();
+  });
+}
+// Tutup peluang: Menang / Kalah / Design-only (build eksterior) / Ditunda (wajib tanggal follow-up)
+function crmTutupPeluang(data) {
+  var status = String(data.status || '');
+  if (CRM_STATUS_TUTUP.indexOf(status) < 0) return mxGagal_('Status tidak valid');
+  return mxRpKunci_(function () {
+    crmMulai_();
+    var tbP = crmTb_('peluang'), tbR = crmTb_('riwayat'), p = mxCari_(tbP, data.id);
+    if (!p) return crmGagal_('Peluang tidak ditemukan');
+    var jalur = String(p.Jalur), st = String(p.Status || 'Terbuka');
+    if (st !== 'Terbuka' && st !== 'Ditunda') return crmGagal_('Peluang ini sudah ditutup (' + st + ')');
+    if (status === 'Design-only' && jalur !== 'Eksterior build') return crmGagal_('Design-only hanya untuk peluang build eksterior');
+    var alasan = crmTeks_(data.alasan, 200), fu = crmTgl_(data.followUp), now = crmSekarang_(), waktu = crmWaktuInput_(data.tanggal, now);
+    if ((status === 'Kalah' || status === 'Design-only') && !alasan) return crmGagal_('Pilih alasannya');
+    if (status === 'Ditunda' && !fu) return crmGagal_('Isi tanggal untuk menghubungi lagi');
+    var ubah = { Status: status, Alasan: alasan, TanggalTutup: waktu, FollowUp: status === 'Ditunda' ? fu : '', Diubah: now };
+    if (status !== 'Ditunda') ubah.AksiBerikutnya = '';
+    if (data.nilai !== undefined && String(data.nilai).trim() !== '') ubah.Nilai = crmAngka_(data.nilai);
+    if (data.proyekId !== undefined) ubah.Proyek_ID = String(data.proyekId || '');
+    crmTulis_('peluang', tbP, p, ubah);
+    crmRiwayat_(tbR, p, String(p.Tahap), String(p.Tahap), status, data.actor, 'manual', [alasan, crmTeks_(data.catatan, 200)].filter(function (x) { return x; }).join(' · '), waktu);
+    var build = null;
+    // Desain eksterior menang (DP desain cair) → peluang build dibuat otomatis untuk AM
+    if (status === 'Menang' && jalur === 'Eksterior desain') {
+      var ada = tbP.rows.filter(function (r) { return String(r.Induk_ID) === String(p.ID); })[0];
+      if (!ada) build = crmPeluangBaru_(tbP, tbR, { Klien_ID: p.Klien_ID, Jalur: 'Eksterior build', Induk_ID: p.ID, Pemegang_ID: String(p.Pemegang_ID || ''),
+        Paket: String(p.Paket || ''), LuasM2: p.LuasM2, TanggalMasuk: waktu }, data.actor, 'sistem', 'Dibuat otomatis: desain eksterior menang');
+    }
+    return crmSelesai_({ buildId: build ? String(build.ID) : '' });
+  });
+}
+function crmBukaLagi(data) {
+  return mxRpKunci_(function () {
+    crmMulai_();
+    var tbP = crmTb_('peluang'), tbR = crmTb_('riwayat'), p = mxCari_(tbP, data.id);
+    if (!p) return crmGagal_('Peluang tidak ditemukan');
+    var st = String(p.Status || 'Terbuka');
+    if (st === 'Terbuka') return crmGagal_('Peluang ini masih terbuka');
+    var daftar = CRM_JALUR[String(p.Jalur)] || [], dari = String(p.Tahap), tahap = String(data.tahap || dari);
+    if (daftar.indexOf(tahap) < 0) tahap = daftar.indexOf(dari) >= 0 ? dari : daftar[0];
+    var now = crmSekarang_();
+    crmTulis_('peluang', tbP, p, { Status: 'Terbuka', Alasan: '', TanggalTutup: '', Tahap: tahap, TahapSejak: tahap !== dari ? now : p.TahapSejak,
+      FollowUp: crmTgl_(data.followUp), Diubah: now });
+    crmRiwayat_(tbR, p, dari, tahap, 'Terbuka', data.actor, 'manual', 'Dibuka lagi (sebelumnya ' + st + ')' + (data.catatan ? ' · ' + crmTeks_(data.catatan, 200) : ''));
+    return crmSelesai_();
+  });
+}
+var CRM_PELUANG_KOLOM = { nilai: 'Nilai', paket: 'Paket', luas: 'LuasM2', desainKe: 'DesainKe', desainDari: 'DesainDari', costCheck: 'CostCheck',
+  followUp: 'FollowUp', aksiBerikutnya: 'AksiBerikutnya', pemegang: 'Pemegang_ID', proyekId: 'Proyek_ID', catatan: 'Catatan',
+  responPertama: 'ResponPertama', tanggalMasuk: 'TanggalMasuk', alasan: 'Alasan' };
+function crmUbahPeluang(data) {
+  return mxRpKunci_(function () {
+    crmMulai_();
+    var tbP = crmTb_('peluang'), tbR = crmTb_('riwayat'), p = mxCari_(tbP, data.id);
+    if (!p) return crmGagal_('Peluang tidak ditemukan');
+    var ubah = {}, cat = [], dari = String(p.Tahap);
+    Object.keys(CRM_PELUANG_KOLOM).forEach(function (k) {
+      if (data[k] === undefined || data[k] === null) return;
+      var v = data[k];
+      if (/^(nilai|luas|desainKe|desainDari|costCheck)$/.test(k)) v = crmAngka_(v);
+      else if (k === 'followUp') v = crmTgl_(v);
+      else if (k === 'responPertama' || k === 'tanggalMasuk') v = crmWaktuInput_(v, '');
+      else v = crmTeks_(v, k === 'catatan' ? 2000 : 200);
+      if (String(v) !== String(p[CRM_PELUANG_KOLOM[k]] == null ? '' : p[CRM_PELUANG_KOLOM[k]])) ubah[CRM_PELUANG_KOLOM[k]] = v;
+    });
+    if (ubah.TanggalMasuk === '') return crmGagal_('Tanggal masuk tidak valid');
+    if (data.jalur !== undefined && String(data.jalur) !== String(p.Jalur)) {
+      var jl = String(data.jalur);
+      if (!CRM_JALUR[jl] || jl === 'Eksterior build' || String(p.Jalur) === 'Eksterior build') return crmGagal_('Jalur build eksterior tidak bisa ditukar');
+      ubah.Jalur = jl;
+      if (CRM_JALUR[jl].indexOf(dari) < 0) { ubah.Tahap = CRM_JALUR[jl][0]; ubah.TahapSejak = crmSekarang_(); }
+      cat.push('Jalur: ' + p.Jalur + ' → ' + jl);
+    }
+    if (!Object.keys(ubah).length) return crmGagal_('Tidak ada yang diubah');
+    ubah.Diubah = crmSekarang_();
+    crmTulis_('peluang', tbP, p, ubah);
+    if (cat.length) crmRiwayat_(tbR, p, dari, String(p.Tahap), String(p.Status || 'Terbuka'), data.actor, 'manual', cat.join(' · '));
+    return crmSelesai_();
+  });
+}
+function crmCatatAktivitas(data) {
+  var jenis = String(data.jenis || 'Follow-up'), catatan = crmTeks_(data.catatan, 2000);
+  if (CRM_JENIS_AKT.indexOf(jenis) < 0) return mxGagal_('Jenis aktivitas tidak dikenal');
+  if (!catatan) return mxGagal_('Isi catatannya dulu');
+  return mxRpKunci_(function () {
+    crmMulai_();
+    var tbK = crmTb_('klien'), k = mxCari_(tbK, data.klienId);
+    if (!k) return crmGagal_('Klien tidak ditemukan');
+    var tbP = null, p = null, now = crmSekarang_(), waktu = crmWaktuInput_(data.waktu, now);
+    if (data.peluangId) {
+      tbP = crmTb_('peluang'); p = mxCari_(tbP, data.peluangId);
+      if (!p || String(p.Klien_ID) !== String(k.ID)) return crmGagal_('Peluang tidak ditemukan');
+    }
+    crmTambah_('aktivitas', crmTb_('aktivitas'), { ID: mxRpId_('AKT'), Klien_ID: k.ID, Peluang_ID: p ? p.ID : '', Jenis: jenis, Catatan: catatan,
+      Waktu: waktu, Oleh: data.actor.nama, Oleh_ID: data.actor.id, Sumber: 'manual', CreatedAt: now });
+    if (p) {
+      var ubah = {};
+      if (data.followUp !== undefined) ubah.FollowUp = crmTgl_(data.followUp);
+      if (data.aksiBerikutnya !== undefined) ubah.AksiBerikutnya = crmTeks_(data.aksiBerikutnya, 200);
+      // lead baru (dicatat dengan jam): kontak pertama sesudah lead masuk = respons pertama
+      if (!String(p.ResponPertama || '').trim() && !String(p.LeadLama || '').trim() && crmPunyaJam_(p.TanggalMasuk) && jenis !== 'Catatan') ubah.ResponPertama = waktu;
+      if (Object.keys(ubah).length) { ubah.Diubah = now; crmTulis_('peluang', tbP, p, ubah); }
+    }
+    return crmSelesai_();
+  });
+}
+function crmHapusAktivitas(data) {
+  return mxRpKunci_(function () {
+    crmMulai_();
+    var tbA = crmTb_('aktivitas'), a = mxCari_(tbA, data.id);
+    if (!a) return crmGagal_('Catatan tidak ditemukan');
+    if (data.actor.role !== 'Owner' && String(a.Oleh_ID) !== String(data.actor.id)) return crmGagal_('Hanya pembuat catatan atau Owner yang bisa menghapus');
+    tbA.sh.deleteRow(a._row);
+    CRM_UBAH.hapus.aktivitas.push(String(a.ID));
+    return crmSelesai_();
+  });
+}
+function crmHapusBaris_(jenis, tb, cocok) {
+  var kena = tb.rows.filter(cocok);
+  kena.map(function (r) { return r._row; }).sort(function (a, b) { return b - a; }).forEach(function (n) { tb.sh.deleteRow(n); });
+  kena.forEach(function (r) { CRM_UBAH.hapus[jenis].push(String(r.ID)); });
+  return kena.length;
+}
+// Hapus peluang yang salah input. Riwayatnya ikut terhapus; catatan aktivitas tetap di klien.
+function crmHapusPeluang(data) {
+  return mxRpKunci_(function () {
+    crmMulai_();
+    var tbP = crmTb_('peluang'), p = mxCari_(tbP, data.id);
+    if (!p) return crmGagal_('Peluang tidak ditemukan');
+    if (!crmBolehHapus_(data.actor, p)) return crmGagal_('Hanya Owner atau yang membuat peluang ini yang bisa menghapus');
+    if (tbP.rows.some(function (r) { return String(r.Induk_ID) === String(p.ID); })) return crmGagal_('Hapus dulu peluang build yang dibuat dari peluang ini');
+    var tbA = crmTb_('aktivitas');
+    tbA.rows.forEach(function (a) { if (String(a.Peluang_ID) === String(p.ID)) crmTulis_('aktivitas', tbA, a, { Peluang_ID: '' }); });
+    crmHapusBaris_('riwayat', crmTb_('riwayat'), function (r) { return String(r.Peluang_ID) === String(p.ID); });
+    tbP.sh.deleteRow(p._row);
+    CRM_UBAH.hapus.peluang.push(String(p.ID));
+    return crmSelesai_();
+  });
+}
+// Hapus klien yang salah input (duplikat / tes) beserta peluang, riwayat, dan catatannya
+function crmHapusKlien(data) {
+  return mxRpKunci_(function () {
+    crmMulai_();
+    var tbK = crmTb_('klien'), k = mxCari_(tbK, data.id);
+    if (!k) return crmGagal_('Klien tidak ditemukan');
+    if (!crmBolehHapus_(data.actor, k)) return crmGagal_('Hanya Owner atau yang membuat klien ini yang bisa menghapus');
+    var tbP = crmTb_('peluang'), punya = tbP.rows.filter(function (r) { return String(r.Klien_ID) === String(k.ID); });
+    if (data.actor.role !== 'Owner' && punya.some(function (r) { return String(r.Status) === 'Menang'; })) return crmGagal_('Klien dengan peluang menang hanya bisa dihapus Owner');
+    var milik = function (r) { return String(r.Klien_ID) === String(k.ID); };
+    crmHapusBaris_('riwayat', crmTb_('riwayat'), milik);
+    crmHapusBaris_('aktivitas', crmTb_('aktivitas'), milik);
+    crmHapusBaris_('peluang', tbP, milik);
+    tbK.sh.deleteRow(k._row);
+    CRM_UBAH.hapus.klien.push(String(k.ID));
+    return crmSelesai_();
+  });
+}
+// Pengaturan CRM (Owner): pemegang peluang default
+function crmSimpanSetelan(data) {
+  var id = String(data.pemegang || '');
+  var ok = mxRpOrang_().filter(function (o) { return o.id === id && o.aktif; })[0];
+  if (!ok) return mxGagal_('Pilih akun yang aktif');
+  var tb = mxTabel_(mxSheet_(CRM_SH.setelan, MX_SETEL_HEAD)), row = null;
+  for (var i = 0; i < tb.rows.length; i++) if (String(tb.rows[i].Kunci).trim() === 'pemegang') { row = tb.rows[i]; break; }
+  var isi = { Kunci: 'pemegang', Nilai: id, Diubah: nowStr(), Oleh: data.actor ? data.actor.nama : '' };
+  if (row) mxTulis_(tb, row, isi); else mxTambah_(tb, isi);
+  return response({ status: 'ok', setelan: crmSetelan_() });
+}
+
+// ── Migrasi dari CRM lama (Leads + FollowUpLog) ──
+// Jalankan dari editor Apps Script (akun hi.moonaarchitect): crmMigrasiCoba() dulu (tidak menulis apa pun, hanya ringkasan
+// di log), lalu crmMigrasiJalankan() sekali. Sheet Leads & FollowUpLog tidak diubah; sesudah migrasi jadi arsip baca saja.
+var CRM_MIG_INTERIOR = { 'Consultation': 0, 'Proposal Sent': 0, 'Site visit': 2, 'Design': 3, 'Kontrak build': 4 };
+var CRM_MIG_EKSEKUSI = { 'Eksekusi': 1, 'Eksekusi build': 1, 'Handover': 1, 'After sales': 1 };
+// Eksterior lama → ['d', indeks tahap peluang desain] atau ['b', indeks tahap build | 'm' = build sudah jalan] (desain sudah menang)
+var CRM_MIG_EKSTERIOR = { 'Consultation': ['d', 0], 'Proposal Sent': ['d', 0], 'Site visit': ['d', 2], 'Design moodboard': ['d', 3],
+  'Kontrak design': ['d', 3], 'Design': ['b', 0], 'Design handover': ['b', 0], 'Build costing': ['b', 1], 'Kontrak build': ['b', 1],
+  'Eksekusi build': ['b', 'm'], 'Eksekusi': ['b', 'm'], 'Handover': ['b', 'm'], 'After sales': ['b', 'm'] };
+var CRM_TAK_DIKETAHUI = /^(-+|\?+|belum diketahui|tidak diketahui|tidak tahu|tdk diketahui|n\/?a)$/i;
+function crmKotaDari_(alamat) {
+  var a = String(alamat == null ? '' : alamat).trim();
+  if (!a || CRM_TAK_DIKETAHUI.test(a)) return { kota: '', alamat: '' };
+  if (a.length <= 25 && !/\d/.test(a) && a.split(/\s+/).length <= 3) return { kota: a, alamat: '' };
+  return { kota: '', alamat: a };
+}
+function crmProyekCocok_(jalur, pr) {
+  var tp = String(pr.TipeProyek || '').toLowerCase(), tl = String(pr.TipeLayanan || '').toLowerCase();
+  if (jalur === 'Interior') return tl.indexOf('interior') >= 0;
+  if (jalur === 'Eksterior desain') return tl.indexOf('eksterior') >= 0 && /design|desain/.test(tp);
+  if (jalur === 'Eksterior build') return tl.indexOf('eksterior') >= 0 && tp.indexOf('build') >= 0;
+  return true;
+}
+// Fungsi murni (tanpa layanan Google): baris Leads + FollowUpLog + Projects → baris model baru + ringkasan
+function crmPetakanLeads_(leads, logs, projects, opsi) {
+  opsi = opsi || {};
+  var pemegang = String(opsi.pemegang || ''), waktuMig = String(opsi.waktu || ''), hariIni = waktuMig.slice(0, 10);
+  var klien = [], peluang = [], riwayat = [], aktivitas = [], perWa = {}, perLead = {}, nK = 0, nP = 0, nR = 0, nA = 0;
+  var R = { lead: 0, klien: 0, klienGabung: 0, leadDigabung: 0, tanpaWa: 0, peluang: {}, buildDibuat: 0, riwayat: 0, aktivitas: 0,
+    logTanpaLead: 0, proyekTertaut: 0, menang: 0, terbuka: 0, terbukaFuLewat: 0, terbukaTanpaFu: 0, ditunda: 0, tahapTakDikenal: {} };
+  function rw(p, dari, ke, status, waktu, catatan) {
+    riwayat.push({ ID: 'RWY-M' + crmPad_(++nR), Peluang_ID: p.ID, Klien_ID: p.Klien_ID, Dari: dari, Ke: ke, Status: status, Waktu: waktu,
+      Oleh: 'CRM lama', Sumber: 'migrasi', Catatan: catatan || '' });
+  }
+  function buatP(k, l, jalur, tahap, status, o) {
+    var buka = status === 'Terbuka' || status === 'Ditunda', fu = crmWaktuDari_(l.FollowUpBerikutnya).slice(0, 10);
+    var desainJalan = jalur === 'Eksterior build' && tahap === CRM_JALUR['Eksterior build'][0] && status === 'Terbuka';
+    if (desainJalan) fu = '';                  // build menunggu desain: yang dipantau tahap desain, bukan follow-up lead lama
+    var p = { ID: 'PLG-' + crmPad_(++nP), Klien_ID: k.ID, Jalur: jalur, Tahap: tahap, TahapSejak: o.sejak, Status: status,
+      Nilai: o.nilai === undefined ? '' : o.nilai, Paket: '', LuasM2: '', DesainKe: '', DesainDari: '', CostCheck: '',
+      Alasan: o.alasan || '', TanggalTutup: status === 'Terbuka' ? '' : (o.tutup || o.sejak), Induk_ID: o.induk || '', Proyek_ID: '',
+      FollowUp: buka ? fu : '', AksiBerikutnya: '', Pemegang_ID: buka ? pemegang : '', TanggalMasuk: o.masuk, ResponPertama: '',
+      Catatan: o.catatan || '', LeadLama: String(l.ID), DibuatOleh: 'migrasi', CreatedAt: waktuMig, Diubah: waktuMig };
+    peluang.push(p);
+    var awal = CRM_JALUR[jalur][0];
+    rw(p, '', awal, 'Terbuka', o.masuk, o.induk ? 'Dibuat dari desain eksterior yang menang' : 'Lead masuk (CRM lama)');
+    if (tahap !== awal) rw(p, awal, tahap, 'Terbuka', o.sejak, o.catatanTahap || '');
+    if (status !== 'Terbuka') rw(p, tahap, tahap, status, p.TanggalTutup, o.alasan || '');
+    var kunci = jalur + ' · ' + status;
+    R.peluang[kunci] = (R.peluang[kunci] || 0) + 1;
+    if (status === 'Menang') R.menang++;
+    if (status === 'Ditunda') R.ditunda++;
+    if (status === 'Terbuka') { R.terbuka++; if (!p.FollowUp) { if (!desainJalan) R.terbukaTanpaFu++; } else if (hariIni && p.FollowUp < hariIni) R.terbukaFuLewat++; }
+    return p;
+  }
+  function takDikenal(lama) { if (lama) R.tahapTakDikenal[lama] = (R.tahapTakDikenal[lama] || 0) + 1; }
+  var urut = (leads || []).map(function (l, i) { return { l: l, i: i, t: crmWaktuDari_(l.TanggalMasuk) }; })
+    .filter(function (x) { return String(x.l.ID || '').trim(); })
+    .sort(function (a, b) { var ta = a.t || '9999', tb = b.t || '9999'; return ta < tb ? -1 : ta > tb ? 1 : a.i - b.i; });
+  urut.forEach(function (x) {
+    var l = x.l, masuk = x.t || hariIni, wa = crmWa_(l.NoWA), nama = String(l.Nama || '').trim() || '(tanpa nama)';
+    var lok = crmKotaDari_(l.Alamat), tp = String(l.TipeProyek || '').trim();
+    if (CRM_TAK_DIKETAHUI.test(tp)) tp = '';
+    R.lead++;
+    var k = wa ? perWa[wa] : null;
+    if (!k) {
+      k = { ID: 'KLN-' + crmPad_(++nK), Nama: nama, NoWA: wa, Kota: lok.kota, Alamat: lok.alamat, Sumber: String(l.Sumber || '').trim(),
+        KodeAtribusi: '', Kebutuhan: tp, BudgetKoridor: '', Catatan: '', TanggalMasuk: masuk, Pemegang_ID: pemegang,
+        LeadLama: String(l.ID), DibuatOleh: 'migrasi', CreatedAt: waktuMig, Diubah: waktuMig };
+      klien.push(k);
+      if (wa) perWa[wa] = k; else R.tanpaWa++;
+    } else {
+      if (k.LeadLama.indexOf(',') < 0) R.klienGabung++;
+      R.leadDigabung++;
+      k.LeadLama += ',' + l.ID;
+      if (nama !== '(tanpa nama)') k.Nama = nama;                    // nama terbaru dipakai
+      if (!k.Kota && lok.kota) k.Kota = lok.kota;
+      if (!k.Alamat && lok.alamat) k.Alamat = lok.alamat;
+      if (!k.Kebutuhan && tp) k.Kebutuhan = tp;
+    }
+    var lay = String(l.TipeLayanan || '').trim().toLowerCase(), lama = String(l.TahapPipeline || '').trim(), st = String(l.StatusAkhir || '').trim();
+    var status = st === 'Deal' ? 'Menang' : st === 'Lost' ? 'Kalah' : st === 'On Hold' ? 'Ditunda' : 'Terbuka';
+    var sejak = crmWaktuDari_(l.TanggalMasukTahap) || masuk; if (sejak < masuk) sejak = masuk;
+    var tutupDeal = crmWaktuDari_(l.TanggalClosing) || sejak;
+    var alasanLama = String(l.AlasanLost || '').trim() || 'Lainnya';
+    var nilai = crmAngka_(l.NilaiKontrak), catTahap = lama ? 'Tahap di CRM lama: ' + lama : '', utama;
+    if (lay === 'eksterior') {
+      var e = CRM_MIG_EKSTERIOR[lama], dJ = CRM_JALUR['Eksterior desain'], bJ = CRM_JALUR['Eksterior build'];
+      if (!e) { takDikenal(lama); e = ['d', 0]; }
+      if (e[0] === 'd') {
+        utama = buatP(k, l, 'Eksterior desain', dJ[e[1]], status, { masuk: masuk, sejak: sejak, tutup: status === 'Menang' ? tutupDeal : sejak,
+          alasan: status === 'Kalah' ? alasanLama : '', nilai: nilai, catatanTahap: catTahap });
+        if (status === 'Menang') {
+          buatP(k, l, 'Eksterior build', bJ[0], 'Terbuka', { masuk: tutupDeal, sejak: tutupDeal, induk: utama.ID, nilai: '' });
+          R.buildDibuat++;
+        }
+      } else {
+        // desain sudah berjalan → peluang desain menang; status lama menentukan nasib peluang build
+        var dealDesain = st === 'Deal' && e[1] !== 'm' && lama !== 'Kontrak build';
+        var tDesain = dealDesain ? tutupDeal : sejak;
+        utama = buatP(k, l, 'Eksterior desain', dJ[dJ.length - 1], 'Menang', { masuk: masuk, sejak: tDesain, tutup: tDesain,
+          nilai: dealDesain ? nilai : '', catatanTahap: 'Desain sudah berjalan di CRM lama (' + lama + ')' });
+        var bTahap = e[1] === 'm' ? bJ[1] : bJ[e[1]], bStatus = 'Terbuka', bAlasan = '';
+        if (e[1] === 'm') { bStatus = st === 'Lost' ? 'Kalah' : 'Menang'; if (st === 'Lost') bAlasan = alasanLama; }
+        else if (st === 'Deal') bStatus = lama === 'Kontrak build' ? 'Menang' : 'Terbuka';
+        else if (st === 'Lost') { bStatus = lama === 'Design' ? 'Kalah' : 'Design-only'; bAlasan = alasanLama; }
+        else if (st === 'On Hold') bStatus = 'Ditunda';
+        buatP(k, l, 'Eksterior build', bTahap, bStatus, { masuk: tDesain, sejak: sejak < tDesain ? tDesain : sejak,
+          tutup: bStatus === 'Menang' && st === 'Deal' ? tutupDeal : sejak, induk: utama.ID, alasan: bAlasan,
+          nilai: dealDesain ? '' : nilai, catatanTahap: catTahap });
+        R.buildDibuat++;
+      }
+    } else {
+      var jalur = lay === 'interior' ? 'Interior' : 'Belum dipilah', daftar = CRM_JALUR[jalur], idx = CRM_MIG_INTERIOR[lama];
+      if (CRM_MIG_EKSEKUSI[lama]) { idx = daftar.length - 1; if (status === 'Terbuka') status = 'Menang'; }
+      if (idx === undefined) { takDikenal(lama); idx = 0; }
+      if (idx >= daftar.length) idx = daftar.length - 1;
+      utama = buatP(k, l, jalur, daftar[idx], status, { masuk: masuk, sejak: sejak, tutup: status === 'Menang' ? tutupDeal : sejak,
+        alasan: status === 'Kalah' ? alasanLama : '', nilai: nilai, catatanTahap: catTahap });
+    }
+    perLead[String(l.ID).trim()] = { k: k, p: utama };
+  });
+  // Proyek yang sudah ada: tautkan ke peluang menang bila nama klien sama persis (tanpa sapaan) & jenisnya cocok
+  var klienPorId = {}, prjPorNama = {};
+  klien.forEach(function (k) { klienPorId[k.ID] = k; });
+  (projects || []).forEach(function (pr) {
+    var key = crmNamaKunci_(pr.NamaKlien);
+    if (key && String(pr.ID || '').trim()) (prjPorNama[key] = prjPorNama[key] || []).push(pr);
+  });
+  var namaProyek = Object.keys(prjPorNama);
+  function proyekUntuk(kk) {
+    if (!kk) return [];
+    if (prjPorNama[kk]) return prjPorNama[kk];
+    // nama sebagian ("imam" ↔ "imam hidayat"): dipakai hanya kalau calonnya satu nama klien proyek
+    var calon = namaProyek.filter(function (key) { return key.indexOf(kk + ' ') === 0 || kk.indexOf(key + ' ') === 0; });
+    return calon.length === 1 ? prjPorNama[calon[0]] : [];
+  }
+  peluang.forEach(function (p) {
+    if (p.Status !== 'Menang') return;
+    var cocok = proyekUntuk(crmNamaKunci_(klienPorId[p.Klien_ID].Nama)).filter(function (pr) { return crmProyekCocok_(p.Jalur, pr); });
+    if (!cocok.length) return;
+    cocok.sort(function (a, b) { var ta = crmWaktuDari_(a.TanggalMulai), tb = crmWaktuDari_(b.TanggalMulai); return ta > tb ? -1 : ta < tb ? 1 : 0; });
+    p.Proyek_ID = String(cocok[0].ID).trim();
+    R.proyekTertaut++;
+  });
+  (logs || []).forEach(function (g) {
+    var info = perLead[String(g.Lead_ID || '').trim()], cat = String(g.Catatan || '').trim();
+    if (!info) { R.logTanpaLead++; return; }
+    if (!cat) return;
+    aktivitas.push({ ID: 'AKT-M' + crmPad_(++nA), Klien_ID: info.k.ID, Peluang_ID: info.p.ID, Jenis: 'Follow-up', Catatan: cat,
+      Waktu: crmWaktuDari_(g.Tanggal), Oleh: String(g.PIC || '').trim(), Oleh_ID: '', Sumber: 'migrasi', CreatedAt: waktuMig });
+  });
+  R.klien = klien.length; R.peluangTotal = peluang.length; R.riwayat = riwayat.length; R.aktivitas = aktivitas.length;
+  return { klien: klien, peluang: peluang, riwayat: riwayat, aktivitas: aktivitas, ringkas: R };
+}
+function crmRingkasTeks_(R) {
+  var baris = ['Lead lama: ' + R.lead + ' → klien ' + R.klien + ' (' + R.leadDigabung + ' lead digabung ke ' + R.klienGabung + ' klien yang nomor WA-nya sama; ' + R.tanpaWa + ' tanpa WA valid)',
+    'Peluang: ' + R.peluangTotal + ' (build eksterior dibuat dari desain: ' + R.buildDibuat + '; menang ' + R.menang + '; terbuka ' + R.terbuka + ', follow-up lewat ' + R.terbukaFuLewat + ', tanpa follow-up ' + R.terbukaTanpaFu + '; ditunda ' + R.ditunda + ')'];
+  Object.keys(R.peluang).sort().forEach(function (k) { baris.push('  ' + k + ': ' + R.peluang[k]); });
+  baris.push('Riwayat tahap: ' + R.riwayat + ' · Aktivitas dari FollowUpLog: ' + R.aktivitas + (R.logTanpaLead ? ' (' + R.logTanpaLead + ' log tanpa lead)' : ''));
+  baris.push('Proyek tertaut ke peluang menang: ' + R.proyekTertaut);
+  var td = Object.keys(R.tahapTakDikenal);
+  if (td.length) baris.push('Tahap lama tak dikenal (dipetakan ke tahap pertama): ' + td.map(function (k) { return k + ' ' + R.tahapTakDikenal[k]; }).join(', '));
+  return baris.join('\n');
+}
+function crmMigrasiHitung_() {
+  var baca = function (n) { var sh = sheet(n); return sh ? mxTabel_(sh).rows : []; };
+  return crmPetakanLeads_(baca('Leads'), baca('FollowUpLog'), baca('Projects'), { pemegang: crmSetelan_().pemegang || '', waktu: crmSekarang_() });
+}
+// Jalankan dari editor: hanya menghitung & menulis ringkasan ke log (tidak mengubah sheet apa pun)
+function crmMigrasiCoba() {
+  var pesan = 'COBA (tidak menulis apa pun)\n' + crmRingkasTeks_(crmMigrasiHitung_().ringkas);
+  Logger.log(pesan);
+  return pesan;
+}
+// Jalankan dari editor, sekali. Menolak kalau sheet Peluang sudah berisi data.
+function crmMigrasiJalankan() {
+  return mxRpKunci_(function () {
+    if (crmBaru_()) throw new Error('Migrasi sudah pernah dijalankan: sheet Peluang sudah berisi data.');
+    var h = crmMigrasiHitung_();
+    ['klien', 'peluang', 'riwayat', 'aktivitas'].forEach(function (kunci) { mxRpTambahBanyak_(crmTb_(kunci), h[kunci]); });
+    SpreadsheetApp.flush();
+    mxNaikkanVersi_();
+    var pesan = 'MIGRASI SELESAI\n' + crmRingkasTeks_(h.ringkas);
+    logActivity('', 'Sistem', 'crmMigrasi', '', 'ok', pesan.slice(0, 450));
+    Logger.log(pesan);
+    return pesan;
+  });
+}
+// Batalkan migrasi (hapus 4 sheet CRM baru) — hanya kalau belum ada data yang diinput tim sesudah migrasi.
+function crmMigrasiBatalkan() {
+  return mxRpKunci_(function () {
+    var baru = 0;
+    ['klien', 'peluang'].forEach(function (k) { baru += crmTbBaca_(k).filter(function (r) { return String(r.DibuatOleh) !== 'migrasi'; }).length; });
+    ['riwayat', 'aktivitas'].forEach(function (k) { baru += crmTbBaca_(k).filter(function (r) { return String(r.Sumber) !== 'migrasi'; }).length; });
+    if (baru) throw new Error('Sudah ada ' + baru + ' baris yang diinput sesudah migrasi; migrasi tidak dibatalkan.');
+    ['riwayat', 'aktivitas', 'peluang', 'klien'].forEach(function (k) { var sh = sheet(CRM_SH[k]); if (sh) ss().deleteSheet(sh); });
+    mxNaikkanVersi_();
+    Logger.log('Migrasi dibatalkan: sheet Klien, Peluang, PeluangRiwayat, Aktivitas dihapus. Leads & FollowUpLog tidak tersentuh.');
+    return 'ok';
+  });
 }
 
 // ── PROJECTS ──
@@ -1300,6 +2028,17 @@ function addMeeting(data) {
     data.tanggalMeeting || '', data.lokasi || '',
     data.pesertaHadir || '', data.visibleToClient || 'No'
   ]);
+  // Meeting dari CRM: tautkan ke klien & catat di aktivitas klien (dulu nama klien hilang karena kolomnya tidak ada)
+  if (data.klienId) {
+    try {
+      mxEnsureCols_(sheet('Meetings'), ['Klien_ID']);
+      updateCols('Meetings', id, { Klien_ID: String(data.klienId) });
+      var k = mxCari_(crmTb_('klien'), data.klienId);
+      if (k) mxTambah_(crmTb_('aktivitas'), { ID: mxRpId_('AKT'), Klien_ID: k.ID, Peluang_ID: String(data.peluangId || ''), Jenis: 'Meeting',
+        Catatan: 'Meeting dijadwalkan: ' + crmTeks_(data.judul, 120) + (data.tanggalMeeting ? ' · ' + String(data.tanggalMeeting).replace('T', ' ').slice(0, 16) : '') + (data.lokasi ? ' · ' + crmTeks_(data.lokasi, 80) : ''),
+        Waktu: crmSekarang_(), Oleh: data.actor ? data.actor.nama : '', Oleh_ID: data.actor ? data.actor.id : '', Sumber: 'meeting', CreatedAt: crmSekarang_() });
+    } catch (e) { /* tautan tambahan; meeting tetap tersimpan */ }
+  }
   return response({ status: 'ok', id });
 }
 
@@ -2575,7 +3314,7 @@ function moduleOf(action) {
   var a = String(action || '');
   if (a === 'login') return 'Auth';
   if (a === 'backupHarian') return 'Sistem';
-  if (a.indexOf('Lead') >= 0 || a.indexOf('FollowUp') >= 0) return 'CRM';
+  if (a.indexOf('Lead') >= 0 || a.indexOf('FollowUp') >= 0 || /^crm/.test(a)) return 'CRM';
   if (a.indexOf('Project') >= 0 || a.indexOf('RAB') >= 0) return 'Projects';
   if (a.indexOf('LaporanDesign') >= 0) return 'Laporan Design';
   if (a.indexOf('LaporanBuild') >= 0 || a === 'uploadFoto') return 'Laporan Build';
@@ -3555,6 +4294,8 @@ var MX_RP_SUMBER = {
   meeting_klien: { nama: 'Meeting dengan klien (Meeting Tracker)', jenis: 'alir' },
   deal_baru: { nama: 'Deal baru (CRM)', jenis: 'alir' },
   followup_telat: { nama: 'Follow-up lead lewat jadwal (CRM)', jenis: 'potret' },
+  survey_dibayar: { nama: 'Biaya survey dibayar (CRM)', jenis: 'alir' },
+  respon_2jam: { nama: 'Lead direspons < 2 jam (%) (CRM)', jenis: 'alir' },
   konten_tayang: { nama: 'Konten tayang (Content Planner)', jenis: 'alir' },
   tugas_desain_telat: { nama: 'Tugas proyek lewat target', jenis: 'potret' },
   laporan_design_pending: { nama: 'Laporan design menunggu approve', jenis: 'potret' },
@@ -3678,10 +4419,38 @@ function mxRpHitung_(minggu, review, hariIni, perlu) {
   function hitungAlir(kunci, fn) { if (!perlu[kunci]) return; var o = kosong(); fn(o); hasil[kunci] = o; }
   function potret(kunci, fn) { if (!perlu[kunci]) return; var o = {}; o[review] = fn(); hasil[kunci] = o; }
 
-  hitungAlir('lead_masuk', function (o) { tb('Leads').forEach(function (l) { tambah(o, mxTglIso_(l.TanggalMasuk)); }); });
-  hitungAlir('deal_baru', function (o) {
-    tb('Leads').forEach(function (l) { if (String(l.StatusAkhir).trim() === 'Deal') tambah(o, mxTglIso_(l.TanggalClosing || l.TanggalMasukTahap)); });
+  // CRM: sesudah migrasi ke CRM per layanan, angka dibaca dari Peluang (Leads tinggal arsip)
+  var crmB = !!(perlu.lead_masuk || perlu.deal_baru || perlu.followup_telat) && crmBaru_();
+  hitungAlir('lead_masuk', function (o) {
+    if (crmB) tb('Peluang').forEach(function (p) { if (String(p.Jalur) !== 'Eksterior build') tambah(o, mxTglIso_(p.TanggalMasuk)); });
+    else tb('Leads').forEach(function (l) { tambah(o, mxTglIso_(l.TanggalMasuk)); });
   });
+  hitungAlir('deal_baru', function (o) {
+    if (crmB) tb('Peluang').forEach(function (p) { if (String(p.Status) === 'Menang') tambah(o, mxTglIso_(p.TanggalTutup)); });
+    else tb('Leads').forEach(function (l) { if (String(l.StatusAkhir).trim() === 'Deal') tambah(o, mxTglIso_(l.TanggalClosing || l.TanggalMasukTahap)); });
+  });
+  hitungAlir('survey_dibayar', function (o) {
+    var sudah = {};
+    tb('PeluangRiwayat').forEach(function (r) {
+      if (String(r.Ke) !== 'Biaya survey dibayar' || String(r.Dari) === 'Biaya survey dibayar' || sudah[String(r.Peluang_ID)]) return;
+      sudah[String(r.Peluang_ID)] = 1; tambah(o, mxTglIso_(r.Waktu));
+    });
+  });
+  if (perlu.respon_2jam) {
+    // % lead baru (dicatat dengan jam, bukan hasil migrasi) yang direspons ≤ 2 jam; minggu tanpa lead = kosong
+    var nLead = {}, nCepat = {}, oR = {};
+    minggu.forEach(function (m) { nLead[m] = 0; nCepat[m] = 0; });
+    tb('Peluang').forEach(function (p) {
+      var masuk = String(p.TanggalMasuk || '');
+      if (String(p.Jalur) === 'Eksterior build' || String(p.LeadLama || '').trim() || !crmPunyaJam_(masuk)) return;
+      var s = mxRpSenin_(masuk.slice(0, 10)); if (!ada[s]) return;
+      nLead[s]++;
+      var a = crmMenit_(masuk), b = crmMenit_(String(p.ResponPertama || ''));
+      if (a !== null && b !== null && b - a <= 120) nCepat[s]++;
+    });
+    minggu.forEach(function (m) { oR[m] = nLead[m] ? Math.round(nCepat[m] / nLead[m] * 100) : null; });
+    hasil.respon_2jam = oR;
+  }
   hitungAlir('meeting_klien', function (o) {
     tb('Meetings').forEach(function (m) {
       if (String(m.Tipe).trim() !== 'Klien' || String(m.Status || '') === 'Batal' || /^\[CANCELLED\]/.test(String(m.Catatan || ''))) return;
@@ -3764,6 +4533,10 @@ function mxRpHitung_(minggu, review, hariIni, perlu) {
   }
 
   potret('followup_telat', function () {
+    if (crmB) return tb('Peluang').filter(function (p) {
+      var st = String(p.Status || 'Terbuka'), t = mxTglIso_(p.FollowUp);
+      return (st === 'Terbuka' || st === 'Ditunda') && t && t < hariIni;
+    }).length;
     return tb('Leads').filter(function (l) {
       var t = mxTglIso_(l.FollowUpBerikutnya);
       return !String(l.StatusAkhir || '').trim() && t && t < hariIni;
