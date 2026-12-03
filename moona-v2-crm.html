@@ -307,7 +307,7 @@ function selisihHari(a, b) { var x = keDate(String(a).slice(0, 10)), y = keDate(
 function tglPendek(s) { var d = keDate(s); if (!d) return ''; return d.getDate() + ' ' + BULAN[d.getMonth()] + (d.getFullYear() !== new Date().getFullYear() ? ' ' + d.getFullYear() : ''); }
 function tglJam(s) { var t = tglPendek(s); return punyaJam(s) ? t + ', ' + String(s).slice(11).replace(':', '.') : t; }
 function durasiTeks(m) { m = Math.max(0, Math.round(m)); if (m < 60) return m + ' menit'; if (m < 1440) return Math.floor(m / 60) + ' j' + (m % 60 ? ' ' + (m % 60) + ' m' : ''); return Math.floor(m / 1440) + ' hari'; }
-function rp(n) { var v = Number(n); if (!isFinite(v) || String(n).trim() === '') return ''; return 'Rp ' + Math.round(v).toLocaleString('id-ID'); }
+function rp(n) { var v = Number(n); if (!isFinite(v) || String(n).trim() === '' || !v) return ''; return 'Rp ' + Math.round(v).toLocaleString('id-ID'); }
 function angka(s) { var v = Number(s); return String(s).trim() !== '' && isFinite(v) ? v : null; }
 function normWa(v) { var d = String(v == null ? '' : v).replace(/\D/g, ''); if (d.indexOf('62') === 0) d = '0' + d.slice(2); else if (d.indexOf('8') === 0) d = '0' + d; return /^08\d{7,11}$/.test(d) ? d : ''; }
 function tampilWa(w) { return String(w || '').replace(/^(\d{4})(\d{4})(\d+)$/, '$1 $2 $3'); }
@@ -547,7 +547,7 @@ function daftarKartu(kunci, arr, opsi) {
   } else if (UI.buka[kunci] && arr.length > KOLOM_MAKS) h += '<button type="button" class="cr-lagi" data-aksi="kolom-lagi" data-k="' + attr(kunci) + '">Ringkas</button>';
   return h;
 }
-function totalNilai(arr) { var t = 0, n = 0; arr.forEach(function (p) { var v = angka(p.Nilai); if (v !== null) { t += v; n++; } }); return n ? rp(t) : ''; }
+function totalNilai(arr) { var t = 0; arr.forEach(function (p) { var v = angka(p.Nilai); if (v) t += v; }); return rp(t); }
 function renderPipeline() {
   var semua = D.peluang.filter(lolosFilter), hari = hariIni();
   var kota = {}; D.klien.forEach(function (k) { if (k.Kota) kota[k.Kota] = (kota[k.Kota] || 0) + 1; });
