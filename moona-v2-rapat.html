@@ -232,7 +232,7 @@ textarea.form-input{resize:vertical;min-height:44px;line-height:1.5}
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
-<link rel="stylesheet" href="moona-ui.css?v=11">
+<link rel="stylesheet" href="moona-ui.css?v=12">
 </head>
 <body>
 <div class="app">
@@ -346,11 +346,12 @@ textarea.form-input{resize:vertical;min-height:44px;line-height:1.5}
 
 <div id="cetak"></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-<script src="moona-core.js?v=11"></script>
+<script src="moona-core.js?v=12"></script>
 <script>
 if (!moonaRequireAccess('rapat')) throw new Error('Akses ditolak');
 var API = MOONA_API, S = moonaSession() || {};
 var IS_OWNER = S.role === 'Owner';
+var HANYA_LIHAT = moonaLevel('rapat') === 'view';                     // dibuka Owner per orang dengan "Lihat saja"
 var SEG = [
   { no: 1, nama: 'Kabar baik', menit: 5 }, { no: 2, nama: 'Scorecard', menit: 5 }, { no: 3, nama: 'Prioritas kuartal', menit: 5 },
   { no: 4, nama: 'Headlines', menit: 5 }, { no: 5, nama: 'Review to-do', menit: 5 }, { no: 6, nama: 'Selesaikan isu', menit: 60 },
@@ -405,8 +406,9 @@ function peranDi(id) {
   if (String(id) === D.rapat.Notulis_ID) r.push('notulis');
   return r.join(' · ');
 }
-function bisaKendali() { return IS_OWNER || S.id === D.rapat.Fasilitator_ID || S.id === D.rapat.Notulis_ID; }
+function bisaKendali() { return !HANYA_LIHAT && (IS_OWNER || S.id === D.rapat.Fasilitator_ID || S.id === D.rapat.Notulis_ID); }
 function selesai() { return D.rapat.Status === 'Selesai'; }
+function bisaUbah() { return !selesai() && !HANYA_LIHAT; }           // rapat masih terbuka & akses bukan "lihat saja"
 function opsiOrang(sel, kosong, hanyaHadirin) {
   var daftar = hanyaHadirin ? hadirin().map(orang) : D.orang.slice().sort(function (a, b) {
     var pa = hadirin().indexOf(a.id) >= 0 ? 0 : 1, pb = hadirin().indexOf(b.id) >= 0 ? 0 : 1;
@@ -448,6 +450,7 @@ async function muat(segar, diam) {
   var d = await getJson('getRapat' + (id ? '&id=' + encodeURIComponent(id) : ''), segar);
   if (d.status !== 'ok') { if (!diam) gagalMuat(d.message); return; }
   if (!d.data) {
+    if (HANYA_LIHAT) { gagalMuat('belum ada rapat terjadwal'); return; }
     var r = await post({ action: 'siapkanRapat' });
     if (r.status !== 'ok') { gagalMuat(r.message); return; }
     history.replaceState(null, '', '?id=' + encodeURIComponent(r.id));
@@ -489,7 +492,7 @@ function renderKepala() {
     + ' · Notulis ' + esc(namaDepan(r.Notulis_ID)) + ' (giliran) · <span class="rp-st ' + esc(r.Status) + '">' + esc(st) + '</span>';
   var h = '<button class="btn" type="button" data-aksi="ke-daftar">Daftar rapat</button>'
     + '<button class="btn" type="button" data-aksi="cetak">Cetak notulen</button>';
-  if (r.Status === 'Terjadwal') h += '<button class="btn" type="button" data-aksi="jadwal">Ubah jadwal</button>';
+  if (r.Status === 'Terjadwal' && !HANYA_LIHAT) h += '<button class="btn" type="button" data-aksi="jadwal">Ubah jadwal</button>';
   if (r.Status === 'Terjadwal' && bisaKendali()) h += '<button class="btn btn-primary" type="button" data-aksi="mulai">Mulai rapat</button>';
   if (r.Status === 'Berjalan' && bisaKendali()) h += '<button class="btn btn-primary" type="button" data-aksi="tutup">Tutup rapat</button>';
   if (IS_OWNER) h += '<button class="btn" type="button" data-aksi="setel" aria-label="Pengaturan rapat" title="Pengaturan rapat">⚙</button>';
@@ -503,6 +506,7 @@ function renderKepala() {
     b = '<div class="rp-banner" style="background:var(--amber-bg);color:var(--amber);border-color:rgba(147,96,14,.2)">Peserta rapat belum lengkap (' + D.setelan.peserta.length + ' dari 3 manager).'
       + (IS_OWNER ? ' <a href="#" data-aksi="setel">Atur peserta</a>' : ' Minta Owner mengatur peserta.') + '</div>';
   }
+  if (!b && HANYA_LIHAT) b = '<div class="rp-banner" style="background:var(--mx-paper,#F3F6FA);color:var(--mx-ink-2,#4D5C74);border-color:var(--mx-line,#E2E8F1)">Akses kamu di Rapat Manager: lihat saja.</div>';
   $('rp-banner').innerHTML = b;
 }
 function waktuSegmen() {
@@ -550,7 +554,7 @@ function renderKiri() {
 function renderKabar() {
   var kb = D.rapat.KabarBaik || {}, h = '';
   hadirin().forEach(function (id) {
-    var bisa = !selesai() && (id === String(S.id) || bisaKendali());
+    var bisa = bisaUbah() && (id === String(S.id) || bisaKendali());
     h += '<div class="rp-kb"><div class="rp-kb-o">' + chip(id) + '<div><div class="nm">' + esc(namaOrang(id)) + '</div><div class="sb">' + esc(peranDi(id)) + '</div></div></div>'
       + (bisa ? '<textarea class="form-input" rows="2" data-simpan="kabar" data-id="' + esc(id) + '" placeholder="Satu kabar baik, soal kerja atau pribadi." aria-label="Kabar baik ' + esc(namaOrang(id)) + '">' + esc(kb[id] || '') + '</textarea>'
         : '<div class="rp-kb-t">' + (kb[id] ? esc(kb[id]) : '<span class="muted">–</span>') + '</div>') + '</div>';
@@ -559,7 +563,7 @@ function renderKabar() {
 }
 function renderScorecard() {
   if (!D) return;
-  var bisaIsi = !selesai(), review = D.review;
+  var bisaIsi = bisaUbah(), review = D.review;
   $('sc-ket').textContent = 'Minggu dibahas: ' + fmtMinggu(review) + ' · merah = meleset dari target';
   var h = '<div class="rp-sc-wrap" id="sc-wrap"><table class="rp-sc"><thead><tr><th class="c1">Metrik</th><th class="c2">PIC</th><th class="c3">Target</th>';
   D.minggu.forEach(function (w) { h += '<th' + (w === review ? ' class="rv"' : '') + '>' + esc(fmtMinggu(w)) + '</th>'; });
@@ -578,7 +582,7 @@ function renderScorecard() {
       D.minggu.forEach(function (w) {
         var x = nilaiMetrik(m, w), rv = w === review, merah = meleset(m, x.v);
         var cls = (rv ? 'rv' : '') + (merah ? ' merah' : '');
-        var btnIsu = rv && merahRv && !selesai() ? '<button type="button" class="sc-isu-btn" data-aksi="sc-isu" data-id="' + esc(m.ID) + '" title="Jadikan isu untuk dibahas" aria-label="Jadikan isu: ' + esc(m.Nama) + '">+ isu</button>' : '';
+        var btnIsu = rv && merahRv && bisaUbah() ? '<button type="button" class="sc-isu-btn" data-aksi="sc-isu" data-id="' + esc(m.ID) + '" title="Jadikan isu untuk dibahas" aria-label="Jadikan isu: ' + esc(m.Nama) + '">+ isu</button>' : '';
         if (x.manual && bisaIsi) {
           var raw = x.v === '' ? '' : (m.Satuan === 'rupiah' ? Number(x.v).toLocaleString('id-ID') : String(x.v).replace('.', ','));
           h += '<td class="' + cls + '">' + btnIsu + '<input type="text" inputmode="decimal" data-simpan="nilai" data-m="' + esc(m.ID) + '" data-w="' + esc(w) + '" value="' + esc(raw) + '"'
@@ -593,12 +597,18 @@ function renderScorecard() {
   h += '</tbody></table></div>';
   if (!D.metrik.length) h = '<div class="empty">Belum ada metrik.' + (IS_OWNER ? ' Tambahkan lewat "Atur metrik".' : '') + '</div>';
   var wrapLama = $('sc-wrap'), kiri = wrapLama ? wrapLama.scrollLeft : null;
+  var diKanan = !wrapLama || wrapLama.scrollLeft + wrapLama.clientWidth >= wrapLama.scrollWidth - 4;   // sedang melihat minggu terbaru
   $('seg-2-isi').innerHTML = h;
   var wrap = $('sc-wrap');
-  if (wrap) wrap.scrollLeft = kiri !== null && kiri > 0 ? kiri : wrap.scrollWidth;
+  if (wrap) {
+    var keKanan = diKanan || !(kiri > 0);
+    wrap.scrollLeft = keKanan ? wrap.scrollWidth : kiri;
+    // tata letak kadang belum selesai saat render pertama → ulangi sesudah frame berikutnya (minggu terbaru di kanan)
+    if (keKanan) requestAnimationFrame(function () { var w = $('sc-wrap'); if (w && w.scrollLeft < 5) w.scrollLeft = w.scrollWidth; });
+  }
 }
 function renderPrioritas() {
-  var bisa = !selesai(), list = D.prioritas.slice().sort(function (a, b) {
+  var bisa = bisaUbah(), list = D.prioritas.slice().sort(function (a, b) {
     return DIVISI.indexOf(a.Divisi) - DIVISI.indexOf(b.Divisi) || waktuDibuat(a) - waktuDibuat(b);
   });
   $('prio-ket').textContent = labelKuartal(D.kuartal) + ' · 3–5 prioritas 90 hari per manager';
@@ -621,7 +631,7 @@ function renderPrioritas() {
   $('seg-3-isi').innerHTML = h;
 }
 function renderHeadline() {
-  var bisa = !selesai(), h = '';
+  var bisa = bisaUbah(), h = '';
   if (!D.headline.length) h += '<div class="empty" style="text-align:left;padding:6px 0 4px">Belum ada headline. Contoh: klien baru tanda tangan, karyawan resign, supplier naik harga.</div>';
   D.headline.forEach(function (x) {
     var tmp = !!x._tmp, ubah = bisa && !tmp;
@@ -639,13 +649,13 @@ function renderHeadline() {
   $('seg-4-isi').innerHTML = h;
 }
 function todoBaris(t, opsi) {
-  var telat = t.Status === 'Terbuka' && t.Tenggat && t.Tenggat < hariIni(), tmp = !!t._tmp, bisa = (!selesai() || opsi.selalu) && !tmp;
+  var telat = t.Status === 'Terbuka' && t.Tenggat && t.Tenggat < hariIni(), tmp = !!t._tmp, bisa = (bisaUbah() || (opsi.selalu && !HANYA_LIHAT)) && !tmp;
   return '<div class="rp-row' + (t.Status === 'Selesai' ? ' coret' : '') + (tmp ? ' rp-tmp' : '') + '">'
     + '<button type="button" class="rp-cek' + (t.Status === 'Selesai' ? ' on' : '') + '"' + (bisa ? '' : ' disabled') + ' data-aksi="todo-cek" data-id="' + esc(t.ID) + '" aria-label="Tandai selesai" aria-pressed="' + (t.Status === 'Selesai') + '">' + (t.Status === 'Selesai' ? '✓' : '') + '</button>'
     + chip(t.PIC_ID, true) + '<div class="isi">' + esc(t.Deskripsi) + '<small>' + esc(namaOrang(t.PIC_ID)) + ' · tenggat <span class="' + (telat ? 'rp-telat' : '') + '">' + esc(fmtTglPendek(t.Tenggat)) + (telat ? ' (lewat)' : '') + '</span>'
     + (opsi.asal && t.Rapat_ID !== D.rapat.ID ? ' · dari rapat sebelumnya' : '') + '</small></div>'
     + (tmp ? '<span class="rp-simpan">menyimpan…</span>' : '')
-    + (telat && !selesai() && opsi.isu ? '<button type="button" class="rp-mini merah" data-aksi="todo-isu" data-id="' + esc(t.ID) + '">+ isu</button>' : '') + '</div>';
+    + (telat && bisaUbah() && opsi.isu ? '<button type="button" class="rp-mini merah" data-aksi="todo-isu" data-id="' + esc(t.ID) + '">+ isu</button>' : '') + '</div>';
 }
 function renderReview() {
   var list = D.todo.filter(function (t) { return t.Rapat_ID !== D.rapat.ID; }), h = '';
@@ -673,7 +683,7 @@ function saranIsu() {
 }
 function renderIsu() {
   if (!D) return;
-  var bisa = !selesai(), h = '';
+  var bisa = bisaUbah(), h = '';
   if (bisa) {
     var saran = saranIsu();
     if (saran.length) {
@@ -719,14 +729,14 @@ function renderIsu() {
       var todos = D.todo.filter(function (t) { return t.Isu_ID === i.ID; });
       h += '<div class="rp-row"><span class="rp-cek on">✓</span><div class="isi"><strong>' + esc(i.Judul) + '</strong>' + (i.Keputusan ? '<small>Keputusan: ' + esc(i.Keputusan) + '</small>' : '')
         + (todos.length ? '<small>To-do: ' + todos.map(function (t) { return esc(t.Deskripsi) + ' (' + esc(namaDepan(t.PIC_ID)) + ')'; }).join('; ') + '</small>' : '') + '</div>'
-        + (selesai() ? '' : '<button type="button" class="rp-mini" data-aksi="isu-buka-lagi" data-id="' + esc(i.ID) + '">Buka lagi</button>') + '</div>';
+        + (!bisaUbah() ? '' : '<button type="button" class="rp-mini" data-aksi="isu-buka-lagi" data-id="' + esc(i.ID) + '">Buka lagi</button>') + '</div>';
     });
     h += '</div>';
   }
   $('seg-6-isi').innerHTML = h;
 }
 function renderPenutup() {
-  var bisa = !selesai(), r = D.rapat, h = '';
+  var bisa = bisaUbah(), r = D.rapat, h = '';
   var baru = D.todo.filter(function (t) { return t.Rapat_ID === r.ID; });
   h += '<div class="rp-box-t" style="margin-left:0">To-do baru dari rapat ini (' + baru.length + ')</div>';
   if (!baru.length) h += '<div class="empty" style="text-align:left;padding:4px 0 10px">Belum ada to-do baru.</div>';

@@ -166,7 +166,7 @@ tbody tr:hover td{background:#fcfbf9}
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="moona-ui.css?v=11">
+<link rel="stylesheet" href="moona-ui.css?v=12">
 </head>
 <body>
 <div class="app">
@@ -333,7 +333,7 @@ tbody tr:hover td{background:#fcfbf9}
 </div>
 
 <div class="toast" id="toast"></div>
-<script src="moona-core.js?v=11"></script>
+<script src="moona-core.js?v=12"></script>
 <script>
 var API = MOONA_API;
 
@@ -413,8 +413,16 @@ function parseTok(str){ var o={}; String(str||'').split(',').forEach(function(t)
 function effective(u){
   var lv=roleLevels(u.role), ov=parseTok(u.aksesKhusus);
   Object.keys(ov).forEach(function(k){ if(ov[k]==='none') delete lv[k]; else lv[k]=ov[k]; });
+  // Modul per orang (Rapat Manager) tidak pernah ikut role: Owner & peserta rapat selalu terbuka, lainnya lewat akses khusus
+  MOONA_MODULES.forEach(function(m){ if(!m.perOrang) return;
+    if(u.role==='Owner'||u.rapatPeran) lv[m.key]='manage';
+    else if(ov[m.key]==='manage'||ov[m.key]==='view') lv[m.key]=ov[m.key];
+    else delete lv[m.key];
+  });
   return lv;
 }
+function isPerOrang(key){ return MOONA_MODULES.some(function(m){ return m.key===key && m.perOrang; }); }
+function peranRapat(u){ return u.role==='Owner' ? 'Owner' : (u.rapatPeran==='Fasilitator' ? 'fasilitator rapat' : (u.rapatPeran ? 'peserta rapat · '+u.rapatPeran : '')); }
 function usersInRole(name){ return users.filter(function(u){ return u.role===name; }); }
 function roleOptions(sel){ return roles.map(function(r){ return '<option value="'+esc(r.role)+'"'+(r.role===sel?' selected':'')+'>'+esc(r.role)+'</option>'; }).join(''); }
 function previewRole(selId,hintId){
@@ -511,9 +519,10 @@ function saveProfile(){
 function renderUserAkses(){
   var u=curUser, base=roleLevels(u.role), h='';
   GROUPS.forEach(function(g){
-    var mods=MOONA_MODULES.filter(function(m){return m.grup===g&&!m.perOrang;}); if(!mods.length) return;
+    var mods=MOONA_MODULES.filter(function(m){return m.grup===g;}); if(!mods.length) return;
     h+='<div class="grp-title">'+GROUP_LABEL[g]+'</div>';
     mods.forEach(function(m){
+      if(m.perOrang){ h+=barisPerOrang(u,m); return; }
       var b=base[m.key]||'none', ov=curOver[m.key];
       var sel = ov ? ov : '';
       var opts='<option value="">Ikut role ('+LEVEL_TXT[b]+')</option>'
@@ -527,8 +536,21 @@ function renderUserAkses(){
   });
   document.getElementById('mu-akses-list').innerHTML=h;
 }
+// Rapat Manager: dibuka per orang (bukan dari role). Peserta rapat diatur di Rapat Manager → Pengaturan.
+function barisPerOrang(u,m){
+  var peran=peranRapat(u), ov=curOver[m.key], sel=(ov==='manage'||ov==='view')?ov:'';
+  var eff=peran?'manage':(sel||'none'), bisa=CAN_EDIT && S && S.role==='Owner' && !peran;
+  var opts=peran ? '<option>Selalu terbuka</option>'
+    : '<option value="">Tertutup (tidak ikut role)</option>'
+      +'<option value="manage"'+(sel==='manage'?' selected':'')+'>Buka — Kelola</option>'
+      +'<option value="view"'+(sel==='view'?' selected':'')+'>Buka — Lihat saja</option>';
+  var ket=peran ? 'Hasil: Kelola · '+peran+(u.role==='Owner'?'':' (ganti peserta di Rapat Manager → Pengaturan)')
+    : 'Hasil: '+LEVEL_TXT[eff]+(sel?' · khusus orang ini':' · per orang, tidak ikut role')+(bisa?'':' · hanya Owner yang bisa membuka');
+  return '<div class="mod-row"><div class="mod-name'+(eff==='none'?' off':'')+'">'+esc(m.nama)+'<small>'+esc(ket)+'</small></div>'
+    +'<select class="sel'+(sel&&!peran?' changed':'')+'" '+(bisa?'':'disabled ')+'aria-label="Akses '+esc(m.nama)+'" onchange="setOver(\''+m.key+'\',this.value)">'+opts+'</select></div>';
+}
 function setOver(key,val){
-  var base=roleLevels(curUser.role)[key]||'none';
+  var base=isPerOrang(key)?'none':(roleLevels(curUser.role)[key]||'none');
   if(!val || val===base) delete curOver[key]; else curOver[key]=val;
   renderUserAkses();
 }
@@ -595,7 +617,7 @@ function renderRoleEditor(){
   var e=editRole, members=usersInRole(e.role);
   var h='<div class="ed-head"><div><div class="ed-title">Role: '+esc(e.role)+'</div><div class="ed-sub">'+(members.length?'Dipakai oleh: '+esc(members.map(function(u){return u.nama;}).join(', ')):'Belum ada orang di role ini')+'</div></div></div>';
   h+='<div class="ed-body">';
-  h+='<div class="note" style="margin-top:10px">Nyalakan modul yang boleh dibuka role ini. <strong>Kelola</strong> = bisa tambah/edit/hapus, <strong>Lihat saja</strong> = hanya membaca (tersedia di CRM &amp; Aset). Akses <strong>Rapat Manager</strong> diatur per orang oleh Owner di modul Rapat Manager.</div>';
+  h+='<div class="note" style="margin-top:10px">Nyalakan modul yang boleh dibuka role ini. <strong>Kelola</strong> = bisa tambah/edit/hapus, <strong>Lihat saja</strong> = hanya membaca (tersedia di CRM &amp; Aset). Akses <strong>Rapat Manager</strong> tidak ikut role: Owner &amp; peserta rapat otomatis terbuka, orang lain dibuka per orang oleh Owner di tab <strong>Akses</strong> masing-masing.</div>';
   GROUPS.forEach(function(g){
     var mods=MOONA_MODULES.filter(function(m){return m.grup===g&&!m.perOrang;}); if(!mods.length) return;
     h+='<div class="grp-title">'+GROUP_LABEL[g]+'</div>';

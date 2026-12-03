@@ -348,7 +348,7 @@ function moonaDenied(s, defFile) {
     + '<div style="width:52px;height:52px;border-radius:14px;background:#EEF3FB;color:#406EB6;display:flex;align-items:center;justify-content:center;margin:0 auto 16px"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="10.5" width="15" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></svg></div>'
     + '<div style="font-size:19px;font-weight:700;color:#13223A;margin-bottom:6px;letter-spacing:-.01em">Modul ini belum dibuka untukmu</div>'
     + '<div style="font-size:14px;color:#4D5C74;line-height:1.55;margin-bottom:22px">' + (mxModulPerOrang(window.__moonaModule)
-        ? 'Halaman ini khusus Owner dan peserta yang dipilih Owner di pengaturan modul ini.'
+        ? 'Halaman ini khusus Owner dan peserta yang dipilih Owner. Owner bisa membukanya untukmu di User Management → Akses.'
         : 'Akun <strong>' + moonaEsc(s.jobTitle || s.role) + '</strong> belum punya akses ke halaman ini. Minta admin membukanya di User Management.') + '</div>'
     + '<div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap">'
     + '<a href="' + defFile + '" style="display:inline-flex;align-items:center;min-height:38px;padding:0 18px;background:#406EB6;color:#fff;text-decoration:none;border-radius:8px;font-size:13.5px;font-weight:600">Buka modul utama saya</a>'
