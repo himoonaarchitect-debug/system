@@ -363,7 +363,7 @@ async function muat(segar) {
   var ke = TULIS_KE;
   var d = await getJson('getCrm', segar);
   if (D && (TULIS || ke !== TULIS_KE)) { segarkanNanti(); return; }
-  if (d.status !== 'ok') { if (!D) $('cr-isi').innerHTML = '<div class="card"><div class="empty">' + esc(d.message || 'Gagal memuat CRM') + '<br><br><button class="btn" type="button" data-aksi="muat-ulang">Coba lagi</button></div></div>'; return; }
+  if (d.status !== 'ok' || !d.data || !d.data.peluang) { if (!D) $('cr-isi').innerHTML = '<div class="card"><div class="empty">' + esc(d.status === 'ok' ? 'Server CRM belum versi terbaru. Hubungi admin sistem.' : (d.message || 'Gagal memuat CRM')) + '<br><br><button class="btn" type="button" data-aksi="muat-ulang">Coba lagi</button></div></div>'; return; }
   D = d.data; indeks();
   if (UI.klien && !IX.klien[UI.klien]) { UI.klien = ''; UI.peluang = ''; }
   render();
