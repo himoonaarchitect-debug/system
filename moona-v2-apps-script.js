@@ -485,7 +485,7 @@ function response(data) {
 // Kunci rahasia dibuat otomatis sekali di Script Properties (MOONA_SESSION_SECRET).
 var MX_SESSION_DAYS = 30;
 // Penanda versi backend (tampil di <URL web app> tanpa parameter) — untuk cek deploy sudah masuk
-var MX_VERSI = '2026-12-02 rapat-manager';
+var MX_VERSI = '2026-12-04 akses-rapat-per-orang';
 
 // Aksi → modul yang boleh memakainya. Baca = punya akses modul (Lihat/Kelola).
 // Tulis = level Kelola. '*' = semua akun yang login. Owner selalu boleh.
@@ -2782,14 +2782,21 @@ function resetPassword(data) {
 function getAllUsers() {
   var rows = sheet('Users').getDataRange().getValues();
   var col = aksesKhususCol_(rows[0]);
-  var out = [];
+  var out = [], rp = {};
+  // Peran di Rapat Manager (Growth/Delivery/Engine/Fasilitator) — ditampilkan di tab Akses User Management
+  try {
+    var st = mxRpSetelan_();
+    (st.peserta || []).forEach(function (p) { if (p && p.id) rp[String(p.id)] = p.divisi || 'Peserta'; });
+    if (st.fasilitator) rp[String(st.fasilitator)] = rp[String(st.fasilitator)] || 'Fasilitator';
+  } catch (eRp) {}
   for (var i = 1; i < rows.length; i++) {
     if (!rows[i][0]) continue;
     out.push({
       id: String(rows[i][0]), nama: String(rows[i][1]), username: String(rows[i][2]),
       role: String(rows[i][4]), aktif: String(rows[i][5]).trim().toUpperCase() === 'TRUE',
       jobTitle: String(rows[i][6] || ''),
-      aksesKhusus: col >= 0 ? String(rows[i][col] || '') : ''
+      aksesKhusus: col >= 0 ? String(rows[i][col] || '') : '',
+      rapatPeran: rp[String(rows[i][0])] || ''
     });
   }
   return response({ status: 'ok', data: out });
@@ -2825,10 +2832,13 @@ function getAccessForUser(userRow, headers) {
   Object.keys(over).forEach(function (k) {
     if (over[k] === 'none') delete levels[k]; else levels[k] = over[k];
   });
-  // Rapat Manager dibuka per ORANG (Owner + peserta), bukan per role / akses khusus
+  // Rapat Manager dibuka per ORANG, tidak pernah ikut role (supaya satu role tidak otomatis membuka rapat):
+  // Owner, peserta & fasilitator rapat selalu Kelola; orang lain hanya lewat akses khusus di User Management.
   try {
-    if (role === 'Owner' || mxRpPesertaIds_()[String(userRow[0])]) levels['rapat'] = 'manage'; else delete levels['rapat'];
-  } catch (eRp) { delete levels['rapat']; }
+    if (role === 'Owner' || mxRpPesertaIds_()[String(userRow[0])]) levels['rapat'] = 'manage';
+    else if (over['rapat'] === 'manage' || over['rapat'] === 'view') levels['rapat'] = over['rapat'];
+    else delete levels['rapat'];
+  } catch (eRp) { if (role === 'Owner') levels['rapat'] = 'manage'; else delete levels['rapat']; }
   var mods = Object.keys(levels);
   var def = base.default;
   var defKey = moduleKeyFromFile_(def);
@@ -2878,6 +2888,13 @@ function saveUserAccess(data) {
   var r = findUserRow_(data.id);
   if (!r) return response({ status: 'error', message: 'User tidak ditemukan' });
   var val = Array.isArray(data.akses) ? data.akses.join(',') : String(data.akses || '');
+  // Akses Rapat Manager hanya boleh diubah Owner: selain Owner, nilai rapat yang lama dipertahankan.
+  if (!data.actor || data.actor.role !== 'Owner') {
+    var lama = parseAksesTokens_(sh.getRange(r.row, col + 1).getValues()[0][0]);
+    var tok = val.split(',').map(function (t) { return t.trim(); }).filter(function (t) { return t && t.split(':')[0].trim() !== 'rapat'; });
+    if (lama['rapat']) tok.push('rapat:' + lama['rapat']);
+    val = tok.join(',');
+  }
   sh.getRange(r.row, col + 1).setValue(val);
   return response({ status: 'ok' });
 }
@@ -3633,7 +3650,9 @@ function mxRpPesertaIds_() {
   c.put('mx_rapat_peserta', JSON.stringify(m), set.tersimpan ? 21600 : 600);
   return m;
 }
-function mxRpBoleh_(u) { return !!u && (u.role === 'Owner' || !!mxRpPesertaIds_()[String(u.id)]); }
+function mxRpBoleh_(u) {
+  return !!u && (u.role === 'Owner' || !!mxRpPesertaIds_()[String(u.id)] || !!(u.access && u.access.levels && u.access.levels.rapat === 'manage'));
+}
 function mxRpOrang_() {
   var rows = sheet('Users').getDataRange().getValues(), out = [];
   for (var i = 1; i < rows.length; i++) if (rows[i][0]) out.push({ id: String(rows[i][0]), nama: String(rows[i][1]), role: String(rows[i][4]), aktif: String(rows[i][5]).trim().toUpperCase() === 'TRUE' });
