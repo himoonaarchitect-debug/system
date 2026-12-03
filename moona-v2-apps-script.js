@@ -500,7 +500,7 @@ function response(data) {
 // Kunci rahasia dibuat otomatis sekali di Script Properties (MOONA_SESSION_SECRET).
 var MX_SESSION_DAYS = 30;
 // Penanda versi backend (tampil di <URL web app> tanpa parameter) — untuk cek deploy sudah masuk
-var MX_VERSI = '2026-12-04 crm-per-layanan';
+var MX_VERSI = '2026-12-04 crm-deal-baru';
 
 // Aksi → modul yang boleh memakainya. Baca = punya akses modul (Lihat/Kelola).
 // Tulis = level Kelola. '*' = semua akun yang login. Owner selalu boleh.
@@ -4426,7 +4426,18 @@ function mxRpHitung_(minggu, review, hariIni, perlu) {
     else tb('Leads').forEach(function (l) { tambah(o, mxTglIso_(l.TanggalMasuk)); });
   });
   hitungAlir('deal_baru', function (o) {
-    if (crmB) tb('Peluang').forEach(function (p) { if (String(p.Status) === 'Menang') tambah(o, mxTglIso_(p.TanggalTutup)); });
+    if (crmB) {
+      // Menang hasil migrasi yang tanggalnya hanya disimpulkan dari tahap CRM lama (tanpa TanggalClosing) tidak dihitung,
+      // supaya riwayat scorecard tidak melonjak di minggu data lama dirapikan. Menang baru (dicatat di CRM baru) selalu dihitung.
+      var tutupLama = {}, sumberMenang = {};
+      tb('Leads').forEach(function (l) { var t = crmWaktuDari_(l.TanggalClosing); if (t && String(l.StatusAkhir).trim() === 'Deal') tutupLama[String(l.ID).trim()] = t; });
+      tb('PeluangRiwayat').forEach(function (r) { if (String(r.Status) === 'Menang') sumberMenang[String(r.Peluang_ID)] = String(r.Sumber); });
+      tb('Peluang').forEach(function (p) {
+        if (String(p.Status) !== 'Menang') return;
+        if (sumberMenang[String(p.ID)] === 'migrasi' && tutupLama[String(p.LeadLama || '').trim()] !== String(p.TanggalTutup)) return;
+        tambah(o, mxTglIso_(p.TanggalTutup));
+      });
+    }
     else tb('Leads').forEach(function (l) { if (String(l.StatusAkhir).trim() === 'Deal') tambah(o, mxTglIso_(l.TanggalClosing || l.TanggalMasukTahap)); });
   });
   hitungAlir('survey_dibayar', function (o) {
