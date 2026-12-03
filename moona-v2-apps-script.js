@@ -300,7 +300,8 @@ function mxGetCepat_(e, u, versi) {
     Object.keys(e.parameter).sort().forEach(function (k) {
       if (['sesi', 'sid', '_', 'action'].indexOf(k) < 0) p.push(k + '=' + e.parameter[k]);
     });
-    var mentah = action + '|' + p.join('&') + (jenis === 2 ? '|u=' + u.id : '');
+    // MX_VERSI ikut kunci: setiap deploy backend baru otomatis memakai cache baru (jawaban versi lama tidak terpakai)
+    var mentah = MX_VERSI + '|' + action + '|' + p.join('&') + (jenis === 2 ? '|u=' + u.id : '');
     key = 'mxr_' + (versi || mxVersiData_()) + '_' + Utilities.base64EncodeWebSafe(
       Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, mentah, Utilities.Charset.UTF_8)).replace(/=+$/, '');
     var dep = c.get(key + '_d'), hit = dep ? mxCacheBaca_(key) : null;
@@ -485,7 +486,7 @@ function response(data) {
 // Kunci rahasia dibuat otomatis sekali di Script Properties (MOONA_SESSION_SECRET).
 var MX_SESSION_DAYS = 30;
 // Penanda versi backend (tampil di <URL web app> tanpa parameter) — untuk cek deploy sudah masuk
-var MX_VERSI = '2026-12-04 akses-rapat-per-orang';
+var MX_VERSI = '2026-12-04 cache-ikut-versi';
 
 // Aksi → modul yang boleh memakainya. Baca = punya akses modul (Lihat/Kelola).
 // Tulis = level Kelola. '*' = semua akun yang login. Owner selalu boleh.
