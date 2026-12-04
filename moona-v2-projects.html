@@ -113,7 +113,6 @@ body{background:var(--bg);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI
 @media(max-width:768px){.wl-row{grid-template-columns:110px 1fr 70px}.mchart{gap:3px}.mlabels{gap:3px}}
 
 /* PROJECT GRID */
-.proj-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
 .proj-card{background:var(--card);border:0.5px solid var(--border);border-radius:var(--radius);overflow:hidden;cursor:pointer;transition:border-color .15s}
 .proj-card:hover{border-color:var(--border2)}
 .proj-card.selected{border-color:var(--teal);border-width:1.5px}
@@ -143,16 +142,12 @@ body{background:var(--bg);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI
 .p-cancel{background:var(--red-bg);color:var(--red)}
 
 /* DETAIL */
-.detail-panel{background:var(--card);border:0.5px solid var(--border);border-radius:var(--radius);overflow:hidden;margin-bottom:14px}
 .dp-head{padding:13px 16px;border-bottom:0.5px solid var(--border);display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
 .dp-name{font-size:15px;font-weight:600;color:var(--text)}
 .dp-body{padding:0}
 
 /* TABS DALAM DETAIL */
-.dtabs{display:flex;border-bottom:0.5px solid var(--border);padding:0 16px}
-.dtab{padding:8px 12px;font-size:11px;color:var(--text2);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-0.5px}
-.dtab.active{color:var(--teal);border-bottom-color:var(--teal);font-weight:500}
-.dpanel{padding:14px 16px}
+.dpanel{padding:0}
 
 /* INFO GRID */
 .info-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:14px}
@@ -225,9 +220,146 @@ textarea.form-input{resize:vertical;min-height:60px;line-height:1.5}
 .toast{position:fixed;bottom:20px;right:20px;background:var(--text);color:#fff;padding:9px 14px;border-radius:var(--radius-sm);font-size:12px;z-index:200;opacity:0;transition:opacity .2s;pointer-events:none}
 .toast.show{opacity:1}
 
+/* ═══ PROJECT MANAGEMENT — tampilan baru (Des 2026): daftar "Semua proyek" + detail per proyek ═══ */
+.pm-muted{color:var(--text3);font-size:12.5px}
+.pm-kpi{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:22px}
+.pm-kpi.k3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.pm-kpi-item{background:#fff;border:1px solid var(--border);border-radius:12px;padding:16px 18px;min-width:0}
+.pm-kpi-label{font-size:12.5px;color:var(--text2);font-weight:500}
+.pm-kpi-val{font-size:24px;font-weight:700;letter-spacing:-.02em;margin-top:6px;line-height:1.15;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pm-kpi-sub{font-size:12px;color:var(--text3);margin-top:6px;line-height:1.4}
+.pm-kpi-sub.warn{color:var(--amber)}.pm-kpi-sub.bad{color:var(--red)}
+.pm-filter{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
+.pm-cari{max-width:300px;flex:1 1 220px}
+.pm-sel{width:auto;flex:0 0 auto;min-width:150px}
+.pm-seg{display:inline-flex;background:#fff;border:1px solid var(--border2);border-radius:10px;padding:3px;gap:2px;max-width:100%;overflow-x:auto;scrollbar-width:none}
+.pm-seg::-webkit-scrollbar{display:none}
+.pm-seg button{border:0;background:transparent;padding:6px 11px;border-radius:7px;font-size:12.5px;font-weight:600;color:var(--text2);cursor:pointer;white-space:nowrap}
+.pm-seg button:hover{color:var(--text)}
+.pm-seg button.on{background:var(--mx-blue-50,#EEF3FB);color:var(--mx-blue,#406EB6)}
+.pm-seg button small{font-size:11.5px;font-weight:600;color:var(--text3);margin-left:5px}
+.pm-seg button.on small{color:var(--mx-blue-400,#7096CF)}
+.pm-tabel{width:100%;border-collapse:collapse}
+.pm-tabel th{text-align:left}
+.pm-tabel td{vertical-align:middle}
+.pm-tabel tr.klik{cursor:pointer}
+.pm-tabel tr.klik:hover td{background:var(--mx-head,#F7F9FC)}
+.pm-tabel tr:last-child td{border-bottom:0}
+.pm-nama{font-weight:650;color:var(--text);line-height:1.35}
+.pm-sub{font-size:12px;color:var(--text3);margin-top:2px;line-height:1.4}
+.pm-bar{height:8px;border-radius:99px;background:var(--mx-blue-50,#EEF3FB);overflow:hidden;min-width:80px}
+.pm-bar i{display:block;height:100%;border-radius:99px;background:var(--mx-blue,#406EB6)}
+.pm-progres{display:flex;align-items:center;gap:10px}
+.pm-progres b{font-size:13px;font-weight:700;min-width:38px;text-align:right;font-variant-numeric:tabular-nums}
+.pm-num{text-align:right!important;font-weight:600;font-variant-numeric:tabular-nums}
+.pm-num.lemah{color:var(--text3);font-weight:500}
+.pm-badge{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:650;white-space:nowrap;line-height:1.5}
+.pm-b-sehat{background:var(--green-bg);color:var(--green)}
+.pm-b-waspada{background:var(--amber-bg);color:var(--amber)}
+.pm-b-boncos{background:var(--red-bg);color:var(--red)}
+.pm-b-netral{background:var(--gray-bg);color:var(--gray)}
+.pm-b-info{background:var(--blue-bg);color:var(--blue)}
+.pm-badges{display:flex;gap:5px;flex-wrap:wrap}
+.pm-buka{color:var(--mx-blue,#406EB6);font-weight:650;font-size:13px;white-space:nowrap;text-decoration:none}
+.pm-kartu-list{display:none}
+.pm-kartu{padding:14px 16px;border-bottom:1px solid var(--border);cursor:pointer}
+.pm-kartu:last-child{border-bottom:0}
+.pm-kartu-top{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.pm-kartu .pm-progres{margin-top:10px}
+.pm-kartu-meta{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--text2);margin-top:8px}
+.pm-catatan{font-size:12px;color:var(--text3);margin-top:10px;line-height:1.5}
+/* detail */
+.pm-crumb{font-size:13px;color:var(--text3);display:flex;gap:6px;align-items:center;margin-bottom:8px;flex-wrap:wrap}
+.pm-crumb a{color:var(--mx-blue,#406EB6);text-decoration:none;font-weight:600}
+.pm-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:18px;flex-wrap:wrap}
+.pm-judul{font-size:27px;font-weight:750;letter-spacing:-.022em;line-height:1.2;color:var(--text)}
+.pm-chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.pm-chip{display:inline-flex;align-items:center;padding:4px 10px;border-radius:8px;background:var(--gray-bg);color:var(--text2);font-size:12.5px;font-weight:600}
+.pm-chip.biru{background:var(--blue-bg);color:var(--blue)}
+.pm-chip.merah{background:var(--red-bg);color:var(--red)}
+.pm-aksi{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.pm-btn-hapus{color:var(--red)!important;border-color:#F0C4C6!important}
+.pm-btn-hapus:hover{background:var(--red-bg)!important}
+#dp-tabs{margin-bottom:18px}
+.pm-grid{display:grid;grid-template-columns:minmax(0,1.85fr) minmax(300px,1fr);gap:18px;align-items:start}
+.pm-col-utama,.pm-col-samping{display:flex;flex-direction:column;gap:18px;min-width:0}
+.pm-box{background:#fff;border:1px solid var(--border);border-radius:12px;padding:18px 20px;min-width:0}
+.pm-box-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px;flex-wrap:wrap}
+.pm-box-title{font-size:16px;font-weight:700;color:var(--text);display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.pm-box-sub{font-size:12px;color:var(--text3);font-weight:500}
+.pm-link{font-size:12.5px;font-weight:650;color:var(--mx-blue,#406EB6);cursor:pointer;text-decoration:none;background:none;border:0;padding:0;font-family:inherit}
+.pm-sehat .pm-tiles{margin-top:16px}
+.pm-bar-row{display:grid;grid-template-columns:200px minmax(0,1fr) 56px;gap:12px;align-items:center;padding:7px 0;font-size:13px;color:var(--text2)}
+.pm-bar-row .pm-bar{height:10px}
+.pm-bar-row b{text-align:right;font-size:14px;color:var(--text);font-variant-numeric:tabular-nums}
+.pm-alert{margin-top:12px;padding:11px 13px;border-radius:10px;font-size:12.5px;line-height:1.55}
+.pm-alert.bad{background:var(--red-bg);color:var(--red)}
+.pm-alert.warn{background:var(--amber-bg);color:var(--amber)}
+.pm-alert.ok{background:var(--green-bg);color:var(--green)}
+.pm-alert.info{background:var(--blue-bg);color:var(--blue)}
+.pm-tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.pm-tile{border:1px solid var(--border);border-radius:10px;padding:12px 14px;background:var(--mx-head,#F7F9FC);min-width:0}
+.pm-tile-l{font-size:12px;color:var(--text2)}
+.pm-tile-v{font-size:16px;font-weight:750;margin-top:4px;letter-spacing:-.01em;font-variant-numeric:tabular-nums;white-space:nowrap;line-height:1.25}
+.pm-tile-s{font-size:11.5px;color:var(--text3);margin-top:3px;line-height:1.35}
+.pm-mini-wrap{overflow-x:auto}
+.pm-mini{width:100%;border-collapse:collapse;font-size:13px}
+.pm-mini th{font-size:12px;text-align:left;padding:8px 10px}
+.pm-mini td{padding:10px;border-bottom:1px solid var(--border)}
+.pm-mini tr.total td{font-weight:700;border-bottom:0;border-top:1.5px solid var(--border2);background:#fff}
+.pm-mini .pm-progres{min-width:140px}
+.pm-lap{display:grid;grid-template-columns:92px minmax(0,1fr) auto;gap:12px;padding:14px 0;border-bottom:1px solid var(--border)}
+.pm-lap:last-child{border-bottom:0;padding-bottom:0}
+.pm-lap:first-child{padding-top:0}
+.pm-lap-tgl{font-size:12.5px;color:var(--text3);font-weight:600;line-height:1.4}
+.pm-lap-judul{font-size:13.5px;font-weight:650;color:var(--text);line-height:1.4}
+.pm-lap-judul em{font-style:normal;color:var(--green);font-weight:700;margin-left:6px;font-size:12.5px;white-space:nowrap}
+.pm-lap-meta{font-size:12px;color:var(--text3);margin-top:3px}
+.pm-lap-kendala{font-size:12px;color:var(--coral);margin-top:3px}
+.pm-lap-item{font-size:12px;color:var(--text2);margin-top:3px}
+.pm-lap .mx-thumbs{margin-top:8px}
+.pm-info dl{display:grid;grid-template-columns:108px minmax(0,1fr);gap:9px 12px;font-size:13px;margin:0}
+.pm-info dt{color:var(--text3)}
+.pm-info dd{color:var(--text);font-weight:600;min-width:0;overflow-wrap:anywhere;margin:0}
+.pm-ed{border:0;background:none;color:var(--mx-blue,#406EB6);cursor:pointer;font-size:12px;font-weight:650;padding:0 0 0 6px;font-family:inherit}
+.pm-ed-row{display:flex;gap:12px;flex-wrap:wrap;margin-top:14px;padding-top:12px;border-top:1px solid var(--border)}
+.pm-tugas{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid var(--border);font-size:13px}
+.pm-tugas:last-child{border-bottom:0;padding-bottom:0}
+.pm-tugas:first-child{padding-top:0}
+.pm-fase{display:grid;grid-template-columns:130px minmax(0,1fr) 46px;gap:12px;align-items:center;padding:6px 0;font-size:13px;color:var(--text2)}
+.pm-fase b{text-align:right;color:var(--text);font-variant-numeric:tabular-nums}
+.pm-fase small{display:block;font-size:11px;color:var(--text3)}
+.pm-jenis{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--border);font-size:13px}
+.pm-jenis:last-child{border-bottom:0;padding-bottom:0}
+.pm-jenis span:last-child{font-weight:650;font-variant-numeric:tabular-nums}
+.pm-jenis.total{font-weight:700;border-top:1.5px solid var(--border2);border-bottom:0;margin-top:2px}
+.pm-panel{padding:16px 18px}
+#dp-laporan .card{margin-bottom:18px}
+.pm-kosong{font-size:13px;color:var(--text3);padding:6px 0;line-height:1.5}
+.pm-hp-saja{display:none}
+@media (max-width:1240px){.pm-grid{grid-template-columns:1fr}}
+@media (max-width:1100px){.pm-tiles{grid-template-columns:1fr 1fr}}
+@media (max-width:960px){.pm-kpi,.pm-kpi.k3{grid-template-columns:1fr 1fr}}
+@media (max-width:700px){
+  .pm-tabel-wrap{display:none}.pm-kartu-list{display:block}
+  .pm-kpi,.pm-kpi.k3{gap:10px;margin-bottom:16px}.pm-kpi-item{padding:12px 14px}.pm-kpi-val{font-size:16px;white-space:normal;overflow-wrap:anywhere}
+  .pm-seg button{padding:6px 9px}.pm-tile-v{font-size:15px;white-space:normal;overflow-wrap:anywhere}.pm-hp-saja{display:block}
+  .pm-cari{max-width:none;flex-basis:100%}.pm-seg{width:100%}.pm-sel{flex:1 1 40%;min-width:0}
+  .pm-judul{font-size:22px}.pm-aksi{width:100%}.pm-aksi .btn{flex:1;text-align:center;justify-content:center}
+  .pm-box{padding:14px}.pm-bar-row{grid-template-columns:118px minmax(0,1fr) 46px;gap:8px;font-size:12.5px}
+  .pm-lap{grid-template-columns:minmax(0,1fr) auto;gap:6px 10px}.pm-lap-tgl{grid-column:1 / -1}
+  .pm-fase{grid-template-columns:100px minmax(0,1fr) 40px}
+  .pm-mini .pm-sembunyi-hp{display:none}
+  .pm-mini{table-layout:fixed}
+  .pm-mini th:first-child,.pm-mini td:first-child{width:56%}
+  .pm-mini th,.pm-mini td{padding:9px 8px}
+  .pm-mini .pm-progres{min-width:0;gap:6px}
+  .pm-mini .pm-progres b{min-width:30px;font-size:12px}
+}
+
 @media(max-width:768px){
   .sidebar{display:none}.main{margin-left:0;padding:12px}
-  .stats{grid-template-columns:1fr 1fr}.proj-grid{grid-template-columns:1fr}
+  .stats{grid-template-columns:1fr 1fr}
   .info-grid{grid-template-columns:1fr 1fr}.form-row{grid-template-columns:1fr}
   .form-row3{grid-template-columns:1fr 1fr}.rab-form-row{grid-template-columns:1fr 1fr}
 }
@@ -270,53 +402,40 @@ textarea.form-input{resize:vertical;min-height:60px;line-height:1.5}
 </div>
 
 <div class="main" id="main-content">
+
+<!-- ═══ DAFTAR PROYEK ═══ -->
+<div id="v-daftar">
   <div class="topbar">
-    <div><div class="page-title">Project Management</div><div class="page-sub">Semua proyek · RAB · Progress lapangan</div></div>
-    <button class="btn btn-primary" onclick="openProjForm()">+ Proyek Baru</button>
+    <div><div class="page-title">Project Management</div><div class="page-sub">Semua proyek desain &amp; build: progres, biaya, dan termin</div></div>
+    <button class="btn btn-primary kelola" onclick="openProjForm()">+ Proyek baru</button>
   </div>
 
-  <div class="stats">
-    <div class="stat"><div class="stat-label">Proyek aktif</div><div class="stat-val" id="s-aktif">–</div></div>
-    <div class="stat"><div class="stat-label">Design</div><div class="stat-val" id="s-design">–</div></div>
-    <div class="stat"><div class="stat-label">Build</div><div class="stat-val" id="s-build">–</div></div>
-    <div class="stat"><div class="stat-label">On Hold</div><div class="stat-val" id="s-hold" style="color:var(--amber)">–</div></div>
-    <div class="stat"><div class="stat-label">Selesai</div><div class="stat-val" id="s-finish" style="color:var(--green)">–</div></div>
-  </div>
+  <div class="pm-kpi" id="pm-kpi"></div>
 
-  <!-- FILTER -->
-  <div class="filter-bar">
-    <div class="fpill active" onclick="setF('status','',this)">Semua</div>
-    <div class="fpill" onclick="setF('status','Aktif',this)">Aktif</div>
-    <div class="fpill" onclick="setF('status','Hold',this)">Hold</div>
-    <div class="fpill" onclick="setF('status','Finish',this)">Finish</div>
-    <div class="fpill" onclick="setF('status','Cancel',this)">Cancel</div>
-    <div class="fsep"></div>
-    <div class="fpill active" onclick="setF('tipe','',this)">Semua tipe</div>
-    <div class="fpill" onclick="setF('tipe','Design',this)">Design</div>
-    <div class="fpill" onclick="setF('tipe','Build',this)">Build</div>
-    <div class="fpill" onclick="setF('tipe','Design+Build',this)">Design+Build</div>
-    <div class="fsep"></div>
-    <div class="fpill active" onclick="setF('layanan','',this)">Semua layanan</div>
-    <div class="fpill" onclick="setF('layanan','Interior',this)">Interior</div>
-    <div class="fpill" onclick="setF('layanan','Eksterior',this)">Eksterior</div>
-  </div>
-
-  <!-- TABS -->
-  <div class="tabs">
-    <div class="tab active" onclick="switchTab('board',this)">Board Proyek</div>
-    <div class="tab" onclick="switchTab('list',this)">Daftar</div>
+  <div class="tabs" id="pm-tabs">
+    <div class="tab active" onclick="switchTab('semua',this)">Semua proyek</div>
     <div class="tab" onclick="switchTab('stats',this)">Statistik</div>
     <div class="tab" id="tab-btn-arsip" style="display:none" onclick="switchTab('arsip',this)">Arsip</div>
   </div>
 
-  <div id="tab-board">
-    <div class="proj-grid" id="proj-grid"><div class="loading" style="grid-column:1/-1">Memuat proyek...</div></div>
+  <div id="tab-semua">
+    <div class="pm-filter">
+      <input class="form-input pm-cari" id="pm-cari" type="search" placeholder="Cari proyek, klien, atau PIC" oninput="renderDaftar()" aria-label="Cari proyek">
+      <div class="pm-seg" id="pm-seg-status" role="group" aria-label="Status proyek"></div>
+      <select class="form-input pm-sel" id="pm-f-tipe" onchange="renderDaftar()" aria-label="Tipe proyek"><option value="">Semua tipe</option><option value="Build">Build</option><option value="Design">Desain</option><option value="Design+Build">Desain + build</option></select>
+      <select class="form-input pm-sel" id="pm-f-layanan" onchange="renderDaftar()" aria-label="Layanan"><option value="">Semua layanan</option><option>Interior</option><option>Eksterior</option></select>
+    </div>
+    <div class="card">
+      <div class="card-header"><span class="card-title">Proyek</span><span class="pm-muted" id="pm-jumlah"></span></div>
+      <div id="pm-tabel"><div class="loading">Memuat proyek...</div></div>
+    </div>
+    <div class="pm-catatan" id="pm-catatan"></div>
   </div>
   <div id="tab-stats" style="display:none">
     <div class="st-grid">
       <div class="st-card">
         <div class="st-head">
-          <div><div class="st-title">Proyek masuk per bulan</div><div class="st-sub">12 bulan terakhir · berdasarkan tanggal mulai proyek · mengikuti filter tipe &amp; layanan di atas</div></div>
+          <div><div class="st-title">Proyek masuk per bulan</div><div class="st-sub">12 bulan terakhir · berdasarkan tanggal mulai proyek</div></div>
           <div class="st-kpis" id="st-kpis"></div>
         </div>
         <div class="st-legend" id="st-legend"></div>
@@ -330,7 +449,7 @@ textarea.form-input{resize:vertical;min-height:60px;line-height:1.5}
       </div>
       <div class="st-card">
         <div class="st-head">
-          <div><div class="st-title">Workload tim — proyek aktif per PIC</div><div class="st-sub">Dihitung dari PIC proyek berstatus Aktif · mengikuti filter tipe &amp; layanan di atas</div></div>
+          <div><div class="st-title">Workload tim — proyek aktif per PIC</div><div class="st-sub">Dihitung dari PIC proyek berstatus Aktif</div></div>
         </div>
         <div class="st-legend" id="wl-legend"></div>
         <div id="st-workload"></div>
@@ -343,62 +462,44 @@ textarea.form-input{resize:vertical;min-height:60px;line-height:1.5}
       <div id="arsip-rows"><div class="loading">Memuat...</div></div>
     </div>
   </div>
-  <div id="tab-list" style="display:none">
-    <div class="card">
-      <div class="card-header"><span class="card-title">Semua proyek</span></div>
-      <div id="proj-list-table"></div>
+</div>
+
+<!-- ═══ DETAIL PROYEK ═══ -->
+<div id="v-detail" style="display:none">
+  <div class="pm-crumb"><a href="moona-v2-projects.html" onclick="return kembaliKeDaftar(event)">Project Management</a><span aria-hidden="true">/</span><span id="dp-crumb">–</span></div>
+  <div class="pm-head">
+    <div style="min-width:0">
+      <h1 class="pm-judul" id="dp-name">–</h1>
+      <div class="pm-chips" id="dp-badges"></div>
+    </div>
+    <div class="pm-aksi">
+      <a class="btn" id="btn-portal" href="moona-v2-client-portal.html" style="display:none">Portal klien</a>
+      <button class="btn btn-primary kelola" onclick="openStatusForm()">Update status</button>
+      <button class="btn pm-btn-hapus" id="btn-hapus-proyek" style="display:none" onclick="confirmDeleteProject()" title="Hapus proyek (pindah ke Arsip)">Hapus</button>
+    </div>
+  </div>
+  <div class="tabs" id="dp-tabs">
+    <div class="tab dtab active" data-t="ringkasan" onclick="switchDTab('ringkasan',this)">Ringkasan</div>
+    <div class="tab dtab" data-t="rab" id="dtab-rab" onclick="switchDTab('rab',this)">RAB</div>
+    <div class="tab dtab" data-t="laporan" id="dtab-laporan" onclick="switchDTab('laporan',this)">Laporan</div>
+    <div class="tab dtab" data-t="gantt" id="dtab-gantt" onclick="switchDTab('gantt',this)">Jadwal &amp; tugas</div>
+  </div>
+
+  <div class="dpanel" id="dp-ringkasan">
+    <div class="pm-grid">
+      <div class="pm-col-utama" id="rk-utama"></div>
+      <div class="pm-col-samping" id="rk-samping"></div>
     </div>
   </div>
 
-  <!-- DETAIL PANEL -->
-  <div class="detail-panel" id="detail-panel" style="display:none">
-    <div class="dp-head">
-      <div style="flex:1">
-        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
-          <div class="dp-name" id="dp-name">–</div>
-          <button class="btn btn-sm" style="padding:2px 7px;font-size:11px" onclick="openEditNama()" title="Edit nama proyek & klien">✏️</button>
-        </div>
-        <div style="display:flex;gap:5px;margin-top:5px;flex-wrap:wrap;align-items:center" id="dp-badges-wrap">
-          <div style="display:flex;gap:5px;flex-wrap:wrap" id="dp-badges"></div>
-          <button class="btn btn-sm" style="padding:2px 7px;font-size:10px" onclick="openEditLayanan()" title="Edit jenis layanan">✏️</button>
-        </div>
-      </div>
-      <div style="display:flex;gap:5px;flex-wrap:wrap">
-        <button class="btn btn-sm btn-amber" onclick="openRABForm()">+ RAB Item</button>
-        <button class="btn btn-sm btn-primary" onclick="openStatusForm()">Update status</button>
-        <button class="btn btn-sm" id="btn-hapus-proyek" style="color:var(--red);border-color:var(--red);display:none" onclick="confirmDeleteProject()" title="Hapus proyek (pindah ke Arsip)">🗑</button>
-        <button class="btn btn-sm" onclick="closeDetail()">✕</button>
-      </div>
-    </div>
-    <div class="dtabs" id="dp-tabs">
-      <div class="dtab active" onclick="switchDTab('info',this)">Info Proyek</div>
-      <div class="dtab" id="dtab-rab" onclick="switchDTab('rab',this)">RAB</div>
-      <div class="dtab" id="dtab-lapdesign" onclick="switchDTab('lapdesign',this)">Laporan Design</div>
-      <div class="dtab" id="dtab-lapbuild" onclick="switchDTab('lapbuild',this)">Laporan Build</div>
-      <div class="dtab" id="dtab-gantt" onclick="switchDTab('gantt',this)">Timeline</div>
-    </div>
-
-    <!-- INFO TAB -->
-    <div class="dpanel" id="dp-info">
-      <div class="info-grid">
-        <div><div class="d-label">Klien</div><div class="d-val" id="dp-klien">–</div></div>
-        <div><div class="d-label">PIC</div><div class="d-val" id="dp-pic">–</div></div>
-        <div><div class="d-label">Nilai kontrak <button class="btn btn-sm" style="padding:1px 6px;font-size:10px;margin-left:4px" onclick="openEditNilai()">✏️</button></div><div class="d-val" id="dp-nilai">–</div></div>
-        <div><div class="d-label">Tanggal mulai <button class="btn btn-sm" style="padding:1px 6px;font-size:10px;margin-left:4px" onclick="openEditTanggal()">✏️</button></div><div class="d-val" id="dp-mulai">–</div></div>
-        <div><div class="d-label">Target selesai</div><div class="d-val" id="dp-target">–</div></div>
-        <div><div class="d-label">Status</div><div class="d-val" id="dp-status">–</div></div>
-      </div>
-      <div><div class="d-label">Catatan</div><div class="d-val" id="dp-catatan" style="line-height:1.6">–</div></div>
-    </div>
-
     <!-- RAB TAB -->
-    <div class="dpanel" id="dp-rab" style="display:none">
+    <div class="dpanel card pm-panel" id="dp-rab" style="display:none">
       <div class="rab-header">
         <div>
           <div style="font-size:13px;font-weight:500">Rencana Anggaran Biaya</div>
           <div style="font-size:11px;color:var(--text3);margin-top:2px">Total: <strong id="rab-total-val">–</strong> · Realisasi: <strong id="rab-realisasi-pct">–</strong></div>
         </div>
-        <button class="btn btn-sm btn-amber" onclick="openRABForm()">+ Item RAB</button>
+        <button class="btn btn-sm btn-primary kelola" onclick="openRABForm()">+ Item RAB</button>
       </div>
       <div style="overflow-x:auto">
         <table class="rab-table" id="rab-table-body">
@@ -412,29 +513,21 @@ textarea.form-input{resize:vertical;min-height:60px;line-height:1.5}
       </div>
     </div>
 
-    <!-- LAP DESIGN TAB -->
-    <div class="dpanel" id="dp-lapdesign" style="display:none">
-      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
-        <div style="font-size:12px;font-weight:500">Laporan harian tim design</div>
-        <a class="btn btn-sm btn-primary" id="lnk-lapdesign" href="moona-v2-laporan-design-v4.html">Buka laporan proyek ini →</a>
-      </div>
-      <div id="lapdesign-rows"><div class="loading">Memuat...</div></div>
+  <div class="dpanel" id="dp-laporan" style="display:none">
+    <div class="card" id="lap-build-card">
+      <div class="card-header"><span class="card-title">Laporan harian lapangan</span><a class="pm-link" id="lnk-lapbuild" href="moona-v2-laporan-build-v4.html">Buka di Laporan Build →</a></div>
+      <div class="pm-panel" id="lapbuild-rows"><div class="loading">Memuat...</div></div>
     </div>
-
-    <!-- LAP BUILD TAB -->
-    <div class="dpanel" id="dp-lapbuild" style="display:none">
-      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
-        <div style="font-size:12px;font-weight:500">Laporan harian tim build</div>
-        <a class="btn btn-sm btn-primary" id="lnk-lapbuild" href="moona-v2-laporan-build-v4.html">Buka laporan proyek ini →</a>
-      </div>
-      <div id="lapbuild-rows"><div class="loading">Memuat...</div></div>
-    </div>
-
-    <!-- TIMELINE / GANTT TAB -->
-    <div class="dpanel" id="dp-gantt" style="display:none">
-      <div id="gantt-container" style="padding:6px 0;min-height:220px"></div>
+    <div class="card" id="lap-design-card">
+      <div class="card-header"><span class="card-title">Laporan design</span><a class="pm-link" id="lnk-lapdesign" href="moona-v2-laporan-design-v4.html">Buka di Laporan Design →</a></div>
+      <div class="pm-panel" id="lapdesign-rows"><div class="loading">Memuat...</div></div>
     </div>
   </div>
+
+  <div class="dpanel card pm-panel" id="dp-gantt" style="display:none">
+    <div id="gantt-container" style="padding:6px 0;min-height:220px"></div>
+  </div>
+</div>
 </div>
 </div>
 
@@ -556,7 +649,7 @@ const API=MOONA_API;
   };
 })();
 let projects=[],rabData=[],lapDesign=[],lapBuild=[],users=[],progresSrv=null;
-let selectedId=null,filterStatus='',filterTipe='',filterLayanan='',rabRowCount=0;
+let selectedId=null,filterTipe='',filterLayanan='',rabRowCount=0;
 
 function getSession(){try{return JSON.parse(localStorage.getItem('moona_v2_session'));}catch(e){return null;}}
 function logout() { moonaLogout(); }
@@ -578,9 +671,9 @@ function showToast(m){const t=document.getElementById('toast');t.textContent=m;t
 function fmtDate(s){if(!s)return'–';return moonaFmtDate(s)||String(s);}
 function rp(n){if(!n||isNaN(n))return'–';const v=parseFloat(n);if(v>=1e9)return'Rp '+(v/1e9).toFixed(1)+' M';if(v>=1e6)return'Rp '+Math.round(v/1e6)+' jt';if(v>=1e3)return'Rp '+Math.round(v/1e3)+'rb';return'Rp '+v.toLocaleString('id-ID');}
 function closeModal(id){document.getElementById(id).classList.remove('open');}
-var currentMainTab='board';
+var currentMainTab='semua';
 function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
-function switchTab(t,el){currentMainTab=t;document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));el.classList.add('active');['board','list','stats','arsip'].forEach(k=>document.getElementById('tab-'+k).style.display=t===k?'block':'none');if(t==='list')renderList();if(t==='stats')renderStats();if(t==='arsip')loadArsip();}
+function switchTab(t,el){currentMainTab=t;document.querySelectorAll('#pm-tabs .tab').forEach(x=>x.classList.remove('active'));el.classList.add('active');['semua','stats','arsip'].forEach(k=>{const e=document.getElementById('tab-'+k);if(e)e.style.display=t===k?'block':'none';});if(t==='stats')renderStats();if(t==='arsip')loadArsip();}
 async function loadArsip(){
   const el=document.getElementById('arsip-rows');
   try{
@@ -675,20 +768,15 @@ function renderWorkload(base){
   }).join('');
 }
 function switchDTab(t,el){
-  document.querySelectorAll('.dtab').forEach(x=>x.classList.remove('active'));
+  document.querySelectorAll('#dp-tabs .dtab').forEach(x=>x.classList.remove('active'));
   el.classList.add('active');
-  ['info','rab','lapdesign','lapbuild','gantt'].forEach(id=>{
-    const el2=document.getElementById('dp-'+id);
-    if(el2) el2.style.display=id===t?'block':'none';
-  });
+  ['ringkasan','rab','laporan','gantt'].forEach(id=>{const e=document.getElementById('dp-'+id);if(e)e.style.display=id===t?'block':'none';});
+  if(t==='ringkasan') renderRingkasan();
   if(t==='rab') renderRAB();
-  if(t==='lapdesign') renderLapDesign();
-  if(t==='lapbuild') renderLapBuild();
+  if(t==='laporan'){renderLapDesign();renderLapBuild();}
   if(t==='gantt') loadTasksForProject(selectedId).then(()=>renderGantt());
 }
-
-
-
+function bukaTab(t){const el=document.querySelector('#dp-tabs .dtab[data-t="'+t+'"]');if(el)switchDTab(t,el);}
 
 // ── TASK ASSIGN & GANTT ──
 var taskData = [];
@@ -1353,7 +1441,7 @@ async function saveEditRAB(){
   try{
     const r=await fetch(API,{method:'POST',body:JSON.stringify({action:'updateRABItem',id,nama,kelompok,volume:vol,satuan:sat,harga})});
     const d=await r.json();
-    if(d.status==='ok'){closeModal('modal-edit-rab');showToast('RAB diperbarui!');await loadProjects();const dtabs=document.querySelectorAll('.dtab');if(dtabs.length>1)switchDTab('rab',dtabs[1]);}
+    if(d.status==='ok'){closeModal('modal-edit-rab');showToast('RAB diperbarui!');await loadProjects();bukaTab('rab');}
     else showToast('Gagal: '+d.message);
   }catch(e){showToast('Error: '+e.message);}
   btn.textContent='Simpan';btn.disabled=false;
@@ -1493,7 +1581,7 @@ async function saveRenameKelompok(){
   try{
     const r=await fetch(API,{method:'POST',body:JSON.stringify({action:'renameRABKelompok',projectId:selectedId,oldName,newName})});
     const d=await r.json();
-    if(d.status==='ok'){closeModal('modal-rename-kelompok');showToast('Kelompok diperbarui ('+d.count+' item)');await loadProjects();const dtabs=document.querySelectorAll('.dtab');if(dtabs.length>1)switchDTab('rab',dtabs[1]);}
+    if(d.status==='ok'){closeModal('modal-rename-kelompok');showToast('Kelompok diperbarui ('+d.count+' item)');await loadProjects();bukaTab('rab');}
     else showToast('Gagal: '+d.message);
   }catch(e){showToast('Error: '+e.message);}
   btn.textContent='Simpan';btn.disabled=false;
@@ -1511,7 +1599,7 @@ async function doDeleteKelompok(){
   try{
     const r=await fetch(API,{method:'POST',body:JSON.stringify({action:'deleteRABKelompok',projectId:selectedId,kelompok:name})});
     const d=await r.json();
-    if(d.status==='ok'){closeModal('modal-del-kelompok');showToast('Kelompok "'+name+'" dihapus ('+d.count+' item)');await loadProjects();const dtabs=document.querySelectorAll('.dtab');if(dtabs.length>1)switchDTab('rab',dtabs[1]);}
+    if(d.status==='ok'){closeModal('modal-del-kelompok');showToast('Kelompok "'+name+'" dihapus ('+d.count+' item)');await loadProjects();bukaTab('rab');}
     else showToast('Gagal: '+d.message);
   }catch(e){showToast('Error: '+e.message);}
   btn.textContent='Ya, hapus';btn.disabled=false;
@@ -1536,69 +1624,63 @@ async function doDeleteItem(){
   try{
     const r=await fetch(API,{method:'POST',body:JSON.stringify({action:'deleteRABItem',id})});
     const d=await r.json();
-    if(d.status==='ok'){closeModal('modal-del-item');showToast('Item RAB dihapus');await loadProjects();const dtabs=document.querySelectorAll('.dtab');if(dtabs.length>1)switchDTab('rab',dtabs[1]);}
+    if(d.status==='ok'){closeModal('modal-del-item');showToast('Item RAB dihapus');await loadProjects();bukaTab('rab');}
     else showToast('Gagal: '+d.message);
   }catch(e){showToast('Error: '+e.message);}
   btn.textContent='Ya, hapus';btn.disabled=false;
 }
+// ═══ TAMPILAN BARU PROJECT MANAGEMENT (Des 2026) ═══
+// Daftar "Semua proyek" (kartu angka + tabel kesehatan) dan halaman detail per proyek (?project=<ID>).
+// Angka uang (biaya vs anggaran, termin) hanya untuk yang punya akses Finance (getKesehatanProyek).
+const KELOLA_PM=moonaCanManage('projects');
+const LIHAT_KEU=moonaLevel('finance')!=='none';
+let KS=null;              // kesehatan proyek dari server: {targetMargin, batas, proyek:{ID:{...}}}
+let fStatus='Aktif';      // filter status di daftar
+
 window.onload=async()=>{
   document.getElementById('pf-mulai').value=moonaToday();
+  if(!KELOLA_PM)document.querySelectorAll('.kelola').forEach(x=>{x.style.display='none';});
+  if(moonaHas('client-portal'))document.getElementById('btn-portal').style.display='';
+  renderSegStatus();
   await Promise.all([loadProjects(),loadUsers()]);
-  // Deep-link: kalau URL ada ?project=<id>, langsung buka detail proyek tsb
-  const qp=new URLSearchParams(location.search);
-  const pid=qp.get('project');
-  if(pid&&projects.find(x=>p(x,'ID')===pid))selectProj(pid);
+  // Deep-link: ?project=<id> langsung buka detail proyek tsb
+  const pid=new URLSearchParams(location.search).get('project');
+  if(pid&&projects.find(x=>p(x,'ID')===pid))selectProj(pid,{tanpaRiwayat:true});
 };
 moonaSaatDataBaru(()=>Promise.all([loadProjects(),loadUsers()]));
+window.addEventListener('popstate',()=>{
+  const pid=new URLSearchParams(location.search).get('project');
+  if(pid&&projects.find(x=>p(x,'ID')===pid))selectProj(pid,{tanpaRiwayat:true});
+  else tampilDaftar();
+});
 
 async function loadProjects(){
   try{
-    const [pr,rd,ld,lb,pg]=await Promise.all([
+    const minta=a=>fetch(API+'?action='+a).then(r=>r.json()).catch(()=>({}));
+    const [pr,rd,ld,lb,pg,ks]=await Promise.all([
       fetch(API+'?action=getProjects').then(r=>r.json()),
-      fetch(API+'?action=getRAB').then(r=>r.json()),
-      fetch(API+'?action=getLaporanDesign').then(r=>r.json()),
-      fetch(API+'?action=getLaporanBuild').then(r=>r.json()),
-      fetch(API+'?action=getProgresProyek').then(r=>r.json()).catch(()=>({})),
+      minta('getRAB'),minta('getLaporanDesign'),minta('getLaporanBuild'),minta('getProgresProyek'),
+      LIHAT_KEU?minta('getKesehatanProyek'):Promise.resolve(null),
     ]);
     if(pr.status==='ok')projects=pr.data;
-    // Progres dari server (satu rumus untuk hub & portal klien); server lama → dihitung di sini
-    progresSrv=(pg&&pg.status==='ok'&&pg.data&&typeof pg.data==='object'&&!Array.isArray(pg.data))?pg.data:null;
     if(rd.status==='ok')rabData=rd.data;
     if(ld.status==='ok')lapDesign=ld.data;
     if(lb.status==='ok')lapBuild=lb.data;
-    renderBoard();updateStats();
-  }catch(e){document.getElementById('proj-grid').innerHTML='<div class="empty" style="grid-column:1/-1">Gagal memuat data.</div>';}
+    // Progres dari server (satu rumus untuk hub & portal klien); server lama → dihitung di sini
+    progresSrv=(pg&&pg.status==='ok'&&pg.data&&typeof pg.data==='object'&&!Array.isArray(pg.data))?pg.data:null;
+    KS=(ks&&ks.status==='ok'&&ks.data&&ks.data.proyek)?ks.data:null;
+    renderDaftar();
+    if(selectedId&&document.getElementById('v-detail').style.display!=='none'){
+      const prj=projects.find(x=>p(x,'ID')===selectedId);
+      if(prj){renderDetailHead(prj);const t=document.querySelector('#dp-tabs .dtab.active');if(t)switchDTab(t.dataset.t,t);}
+      else tampilDaftar();
+    }
+  }catch(e){document.getElementById('pm-tabel').innerHTML='<div class="empty">Gagal memuat data.</div>';}
 }
 async function loadUsers(){
   try{const r=await fetch(API+'?action=getUsers');const d=await r.json();
     if(d.status==='ok'){users=d.data;['pf-pic','st-pic'].forEach(id=>{const el=document.getElementById(id);if(el)el.innerHTML=(id==='st-pic'?'<option value="">Tetap sama</option>':'<option value="">Pilih PIC</option>')+d.data.map(u=>`<option value="${u.nama}">${u.nama} — ${u.role}</option>`).join('');});}
   }catch(e){}
-}
-
-function setF(type,val,el){
-  if(type==='status'){filterStatus=val;document.querySelectorAll('.fpill').forEach(x=>{if(['Semua','Aktif','Hold','Finish','Cancel'].includes(x.textContent))x.classList.remove('active');});}
-  if(type==='tipe'){filterTipe=val;document.querySelectorAll('.fpill').forEach(x=>{if(['Semua tipe','Design','Build','Design+Build'].includes(x.textContent))x.classList.remove('active');});}
-  if(type==='layanan'){filterLayanan=val;document.querySelectorAll('.fpill').forEach(x=>{if(['Semua layanan','Interior','Eksterior'].includes(x.textContent))x.classList.remove('active');});}
-  el.classList.add('active');renderBoard();
-  if(currentMainTab==='list')renderList();
-  if(currentMainTab==='stats')renderStats();
-}
-
-function getFiltered(){
-  let f=[...projects];
-  if(filterStatus)f=f.filter(x=>p(x,'StatusProyek')===filterStatus);
-  if(filterTipe)f=f.filter(x=>p(x,'TipeProyek')===filterTipe);
-  if(filterLayanan)f=f.filter(x=>p(x,'TipeLayanan')===filterLayanan);
-  return f;
-}
-
-function updateStats(){
-  const aktif=projects.filter(x=>p(x,'StatusProyek')==='Aktif'||!p(x,'StatusProyek'));
-  document.getElementById('s-aktif').textContent=aktif.length;
-  document.getElementById('s-design').textContent=aktif.filter(x=>p(x,'TipeProyek')==='Design').length;
-  document.getElementById('s-build').textContent=aktif.filter(x=>['Build','Design+Build'].includes(p(x,'TipeProyek'))).length;
-  document.getElementById('s-hold').textContent=projects.filter(x=>p(x,'StatusProyek')==='Hold').length;
-  document.getElementById('s-finish').textContent=projects.filter(x=>p(x,'StatusProyek')==='Finish').length;
 }
 
 // Bobot fase design — harus sinkron dengan moona-v2-laporan-design-v4.html
@@ -1646,116 +1728,329 @@ function calcProjProgress(projId){
   return{pct,totalRAB,totalReal};
 }
 
-function renderBoard(){
-  const f=getFiltered();
-  const grid=document.getElementById('proj-grid');
-  if(!f.length){grid.innerHTML='<div class="empty" style="grid-column:1/-1">Tidak ada proyek yang sesuai filter.</div>';return;}
-  grid.innerHTML=f.map(pr=>{
-    const id=p(pr,'ID');const tipe=p(pr,'TipeProyek');const status=p(pr,'StatusProyek')||'Aktif';
-    const {pct,totalRAB}=calcProjProgress(id);
-    const color=tipe==='Design'?'var(--purple)':tipe==='Build'?'var(--amber)':'var(--teal)';
-    const hasRAB=rabData.some(r=>p(r,'Project_ID')===id);
-    const lbCount=lapBuild.filter(l=>p(l,'Project_ID')===id).length;
-    const ldCount=lapDesign.filter(l=>p(l,'Project_ID')===id).length;
-    const today=new Date();const target=p(pr,'TargetSelesai');
-    const isLate=target&&new Date(target)<today&&status==='Aktif';
-    return `<div class="proj-card ${selectedId===id?'selected':''}" onclick="selectProj('${id}')">
-      <div class="pc-head">
-        <div class="pc-name">${p(pr,'NamaProyek')}</div>
-        <div class="pc-meta">
-          <span class="pill p-${tipe.toLowerCase().replace('+','-')}">${tipe}</span>
-          <span class="pill p-${p(pr,'TipeLayanan').toLowerCase()}">${p(pr,'TipeLayanan')||'–'}</span>
-          <span class="pill p-${p(pr,'Segmen')||'residensial'.toLowerCase()}">${p(pr,'Segmen')||'–'}</span>
-          <span class="pill p-${status.toLowerCase()}">${status}</span>
-          ${isLate?'<span class="pill" style="background:var(--red-bg);color:var(--red)">Terlambat</span>':''}
-        </div>
-      </div>
-      <div class="pc-body">
-        <div class="pc-tipe">${p(pr,'NamaKlien')||'–'} · PIC: ${p(pr,'PIC')||'–'}</div>
-        <div class="prog-wrap">
-          <div class="prog-bar"><div class="prog-fill" style="width:${pct}%;background:${color}"></div></div>
-          <div class="prog-val" style="color:${color}">${pct}%</div>
-        </div>
-        ${!hasRAB&&(tipe==='Build'||tipe==='Design+Build')?'<div style="font-size:10px;color:var(--amber);margin-top:4px">⚠ Belum ada RAB</div>':''}
-      </div>
-      <div class="pc-foot">
-        <span>${hasRAB?rp(rabData.filter(r=>p(r,'Project_ID')===id).reduce((s,r)=>s+parseFloat(p(r,'Total')||0),0)):'–'}</span>
-        <span style="display:flex;gap:8px">
-          ${ldCount>0?`<span style="color:var(--purple)">${ldCount} lap. design</span>`:''}
-          ${lbCount>0?`<span style="color:var(--teal)">${lbCount} lap. build</span>`:''}
-          <span>${target?fmtDate(target):'–'}</span>
-        </span>
-      </div>
-    </div>`;
-  }).join('');
+// ── Bantu tampilan ──
+const STATUS_LABEL={Aktif:'Aktif',Hold:'Ditahan',Finish:'Selesai',Cancel:'Batal'};
+const FASE_DESAIN=['Design eksisting','Denah','Moodboard','Design 3D','Gambar kerja'];
+function statusOf(pr){const s=p(pr,'StatusProyek')||'Aktif';return STATUS_LABEL[s]?s:'Aktif';}
+// Rupiah selalu ditulis penuh (Rp 312.000.000)
+function rpPenuh(n){const v=Math.round(Number(n)||0);return (v<0?'−':'')+'Rp '+Math.abs(v).toLocaleString('id-ID');}
+function persen(n,desimal){if(n===null||n===undefined||isNaN(n))return '—';const f=desimal?Math.round(n*10)/10:Math.round(n);return f.toLocaleString('id-ID')+'%';}
+function layananOf(pr){const s=((p(pr,'TipeProyek')||'')+'|'+(p(pr,'TipeLayanan')||'')).toLowerCase();const d=s.indexOf('design')>=0;return {build:s.indexOf('build')>=0||!d,desain:d};}
+function labelJenis(pr){const t=p(pr,'TipeProyek'),l=(p(pr,'TipeLayanan')||'').toLowerCase();return (t==='Design'?'Desain':t==='Design+Build'?'Desain + build':'Build')+(l?' '+l:'');}
+function tglPendek(v){const d=moonaParseDate(v);return d?d.toLocaleDateString('id-ID',{day:'numeric',month:'short'}):'';}
+function progOf(id){
+  const s=progresSrv&&progresSrv[id];if(s)return s;
+  const pr=projects.find(x=>p(x,'ID')===id)||{},lay=layananOf(pr),pct=calcProjProgress(id).pct;
+  return {progres:pct,tahap:lay.build?'Build':'Desain',desain:lay.desain&&!lay.build?pct:null,build:lay.build?pct:null};
 }
-
-function renderList(){
-  const f=getFiltered();
-  const el=document.getElementById('proj-list-table');
-  if(!f.length){el.innerHTML='<div class="empty">Tidak ada proyek.</div>';return;}
-  el.innerHTML=`<table style="width:100%;border-collapse:collapse;font-size:11px">
-    <thead><tr style="border-bottom:0.5px solid var(--border);background:var(--bg)">
-      <th style="padding:7px 14px;text-align:left;font-size:10px;font-weight:600;color:var(--text3)">NAMA PROYEK</th>
-      <th style="padding:7px 10px;font-size:10px;font-weight:600;color:var(--text3)">TIPE</th>
-      <th style="padding:7px 10px;font-size:10px;font-weight:600;color:var(--text3)">LAYANAN</th>
-      <th style="padding:7px 10px;font-size:10px;font-weight:600;color:var(--text3)">PIC</th>
-      <th style="padding:7px 10px;font-size:10px;font-weight:600;color:var(--text3);text-align:right">PROGRES</th>
-      <th style="padding:7px 10px;font-size:10px;font-weight:600;color:var(--text3)">STATUS</th>
-    </tr></thead>
-    <tbody>${f.map(pr=>{
-      const {pct}=calcProjProgress(p(pr,'ID'));
-      return `<tr style="border-bottom:0.5px solid var(--border);cursor:pointer" onclick="selectProj('${p(pr,'ID')}')">
-        <td style="padding:9px 14px"><div style="font-weight:500">${p(pr,'NamaProyek')}</div><div style="font-size:10px;color:var(--text3)">${p(pr,'NamaKlien')}</div></td>
-        <td style="padding:9px 10px"><span class="pill p-${p(pr,'TipeProyek').toLowerCase().replace('+','-')}">${p(pr,'TipeProyek')}</span></td>
-        <td style="padding:9px 10px"><span class="pill p-${p(pr,'TipeLayanan').toLowerCase()}">${p(pr,'TipeLayanan')}</span></td>
-        <td style="padding:9px 10px;color:var(--text2)">${p(pr,'PIC')||'–'}</td>
-        <td style="padding:9px 10px;text-align:right"><span style="font-weight:600;color:var(--teal)">${pct}%</span></td>
-        <td style="padding:9px 10px"><span class="pill p-${(p(pr,'StatusProyek')||'aktif').toLowerCase()}">${p(pr,'StatusProyek')||'Aktif'}</span></td>
-      </tr>`;
-    }).join('')}</tbody>
-  </table>`;
+function faseBuild(g){return g.tahap==='Build';}
+// Laporan build terbaru (tanggal laporan, lalu urutan kirim) → kelompok pekerjaannya
+function kelompokTerakhir(id){
+  let bt='',baris=[];
+  lapBuild.forEach(l=>{if(p(l,'Project_ID')!==id)return;const t=moonaISODate(p(l,'TanggalLaporan')||p(l,'Tanggal'))||'';if(t>bt){bt=t;baris=[l];}else if(t===bt)baris.push(l);});
+  if(!baris.length)return '';
+  // satu laporan bisa memuat beberapa kelompok: pilih kelompok yang belum selesai dengan bobot terbesar
+  let pilih=null;
+  baris.forEach(l=>{const r=rabData.find(x=>p(x,'ID')===p(l,'RAB_ID'));const k=r?p(r,'KelompokPekerjaan'):p(l,'NamaItem');const b=r?parseFloat(p(r,'Bobot'))||0:0,v=parseFloat(p(l,'ProgressItem'))||0;
+    const skor=(v<100?1000:0)+b;if(!pilih||skor>=pilih.skor)pilih={k,skor};});
+  return pilih?pilih.k:'';
 }
-
-function selectProj(id){
-  selectedId=id;renderBoard();
-  const pr=projects.find(x=>p(x,'ID')===id);if(!pr)return;
-  document.getElementById('detail-panel').style.display='block';
-  document.getElementById('dp-name').textContent=p(pr,'NamaProyek');
-  const tipe=p(pr,'TipeProyek'),layanan=p(pr,'TipeLayanan'),segmen=p(pr,'Segmen'),status=p(pr,'StatusProyek')||'Aktif';
-  document.getElementById('dp-badges').innerHTML=`
-    <span class="pill p-${tipe.toLowerCase().replace('+','-')}">${tipe}</span>
-    <span class="pill p-${layanan.toLowerCase()}">${layanan}</span>
-    <span class="pill p-${(segmen||'').toLowerCase()}">${segmen||'–'}</span>
-    <span class="pill p-${status.toLowerCase()}">${status}</span>`;
-  document.getElementById('dp-klien').textContent=p(pr,'NamaKlien')||'–';
-  document.getElementById('dp-pic').textContent=p(pr,'PIC')||'–';
-  document.getElementById('dp-nilai').textContent=rp(p(pr,'NilaiKontrak'))||'–';
-  document.getElementById('dp-mulai').textContent=fmtDate(p(pr,'TanggalMulai'));
-  document.getElementById('dp-target').textContent=fmtDate(p(pr,'TargetSelesai'));
-  document.getElementById('dp-status').textContent=status;
-  document.getElementById('dp-catatan').textContent=p(pr,'CatatanProyek')||'–';
-  // Show/hide tabs sesuai jenis layanan.
-  // Robust terhadap data lama (yang kolom Projects-nya pernah swap antara TipeProyek/TipeLayanan/Segmen)
-  // maupun data baru (yang sudah clean lewat modal Edit Layanan): cek keyword 'design'/'build'
-  // di gabungan kedua field agar tetap match meski value-nya tidak di posisi yang "benar".
-  const layananCheck = ((tipe||'') + '|' + (layanan||'')).toLowerCase();
-  const hasRAB = layananCheck.indexOf('build') >= 0;
-  const hasDesign = layananCheck.indexOf('design') >= 0;
-  document.getElementById('dtab-rab').style.display=hasRAB?'block':'none';
-  document.getElementById('dtab-lapdesign').style.display=hasDesign?'block':'none';
-  document.getElementById('dtab-lapbuild').style.display=hasRAB?'block':'none';
-  // Sembunyikan tombol + RAB Item kalau tipe Design
-  // Show/hide RAB tab button based on project type
-  var detailRabBtns = document.querySelectorAll('#detail-panel .btn-amber');
-  for (var bi = 0; bi < detailRabBtns.length; bi++) {
-    if (detailRabBtns[bi].textContent.indexOf('RAB') >= 0) detailRabBtns[bi].style.display = hasRAB ? 'inline-block' : 'none';
+function tahapOf(pr){
+  const id=p(pr,'ID'),st=statusOf(pr);
+  if(st!=='Aktif')return STATUS_LABEL[st];
+  const g=progOf(id);
+  if(!faseBuild(g))return g.faseAktif||'Belum ada laporan desain';
+  return kelompokTerakhir(id)||(g.progres>0?'Pekerjaan berjalan':'Belum mulai');
+}
+function lewatTarget(pr){const t=moonaISODate(p(pr,'TargetSelesai'));return !!t&&t<moonaToday()&&statusOf(pr)==='Aktif'&&(progOf(p(pr,'ID')).progres||0)<100;}
+// Kesehatan: build (akses Finance) dari selisih % biaya terpakai − % progres fisik; selain itu dari jadwal
+function sehatOf(pr){
+  const st=statusOf(pr);
+  if(st!=='Aktif')return {kode:'netral',label:STATUS_LABEL[st],urut:9};
+  const id=p(pr,'ID'),g=progOf(id),ks=KS&&KS.proyek[id],telat=lewatTarget(pr);
+  if(ks&&faseBuild(g)&&ks.kesehatan){
+    if(ks.kesehatan==='Boncos')return {kode:'boncos',label:'Boncos',urut:0,telat};
+    if(ks.kesehatan==='Waspada')return {kode:'waspada',label:'Waspada',urut:1,telat};
+    if(ks.kesehatan==='Sehat')return telat?{kode:'waspada',label:'Lewat target',urut:2}:{kode:'sehat',label:'Sehat',urut:5};
+    if(ks.kesehatan==='Belum mulai')return telat?{kode:'boncos',label:'Lewat target',urut:2}:{kode:'netral',label:'Belum mulai',urut:6};
   }
-  // Reset to info tab
-  switchDTab('info',document.querySelector('.dtab'));
-  document.getElementById('detail-panel').scrollIntoView({behavior:'smooth',block:'nearest'});
+  if(telat)return {kode:'waspada',label:'Lewat target',urut:2};
+  return {kode:'sehat',label:'Sesuai jadwal',urut:5};
 }
-function closeDetail(){selectedId=null;document.getElementById('detail-panel').style.display='none';renderBoard();}
+function badgeSehat(s){return '<span class="pm-badges"><span class="pm-badge pm-b-'+s.kode+'">'+esc(s.label)+'</span>'+(s.telat?'<span class="pm-badge pm-b-waspada">Lewat target</span>':'')+'</span>';}
+function bar(pct,warna){const w=Math.max(0,Math.min(100,Number(pct)||0));return '<div class="pm-bar" style="flex:1"><i style="width:'+w+'%'+(warna?';background:'+warna:'')+'"></i></div>';}
+
+// ── DAFTAR ──
+function renderSegStatus(){
+  const n={Aktif:0,Hold:0,Finish:0,Cancel:0};projects.forEach(pr=>{n[statusOf(pr)]++;});
+  const opsi=[['Aktif','Aktif'],['Hold','Ditahan'],['Finish','Selesai'],['Cancel','Batal'],['Semua','Semua']];
+  document.getElementById('pm-seg-status').innerHTML=opsi.map(([k,l])=>'<button type="button" class="'+(fStatus===k?'on':'')+'" aria-pressed="'+(fStatus===k)+'" onclick="fStatus=\''+k+'\';renderDaftar()">'+l+'<small>'+(k==='Semua'?projects.length:n[k])+'</small></button>').join('');
+}
+function filterDaftar(){
+  const q=(document.getElementById('pm-cari').value||'').trim().toLowerCase();
+  const tipe=document.getElementById('pm-f-tipe').value,lay=document.getElementById('pm-f-layanan').value;
+  return projects.filter(pr=>{
+    if(fStatus!=='Semua'&&statusOf(pr)!==fStatus)return false;
+    if(tipe&&p(pr,'TipeProyek')!==tipe)return false;
+    if(lay&&p(pr,'TipeLayanan')!==lay)return false;
+    if(q&&[p(pr,'NamaProyek'),p(pr,'NamaKlien'),p(pr,'PIC')].join(' ').toLowerCase().indexOf(q)<0)return false;
+    return true;
+  });
+}
+function renderKpi(){
+  const aktif=projects.filter(pr=>statusOf(pr)==='Aktif');
+  const nb=aktif.filter(pr=>faseBuild(progOf(p(pr,'ID')))).length;
+  const k=[['Proyek aktif',String(aktif.length),nb+' build · '+(aktif.length-nb)+' desain','']];
+  const sehat=aktif.map(pr=>sehatOf(pr));
+  if(KS){
+    let nilai=0,nama=[],belum=0,piutang=0;
+    aktif.forEach(pr=>{const x=KS.proyek[p(pr,'ID')];if(!x)return;belum+=x.belumDitagih;piutang+=x.piutang;if(faseBuild(progOf(p(pr,'ID')))){nilai+=x.nilai;nama.push(p(pr,'NamaProyek'));}});
+    k.push(['Nilai kontrak build',rpPenuh(nilai),nama.length?nama.slice(0,3).join(', ')+(nama.length>3?' +'+(nama.length-3)+' lagi':''):'Belum ada proyek build aktif','']);
+    k.push(['Belum ditagih',rpPenuh(belum),piutang>0?'Piutang '+rpPenuh(piutang)+' (sudah ditagih, belum dibayar)':'Sisa nilai kontrak yang belum dibuat invoice',piutang>0?'warn':'']);
+  }else{
+    const aktifId={};aktif.forEach(pr=>{aktifId[p(pr,'ID')]=1;});
+    const lb=lapBuild.filter(l=>aktifId[p(l,'Project_ID')]&&(p(l,'StatusApproval')||'Pending')==='Pending');
+    const nLap={};lb.forEach(l=>{nLap[p(l,'Laporan_ID')||p(l,'ID')]=1;});
+    const ld=lapDesign.filter(l=>aktifId[p(l,'Project_ID')]&&(p(l,'StatusApproval')||'Pending')==='Pending').length;
+    k.push(['Laporan menunggu approve',String(Object.keys(nLap).length+ld),Object.keys(nLap).length+' laporan build · '+ld+' laporan design','']);
+  }
+  const nB=sehat.filter(s=>s.kode==='boncos').length,nW=sehat.filter(s=>s.kode==='waspada'&&s.label!=='Lewat target').length,nT=sehat.filter(s=>s.label==='Lewat target'||s.telat).length;
+  const bagian=[];if(nB)bagian.push(nB+' boncos');if(nW)bagian.push(nW+' waspada');if(nT)bagian.push(nT+' lewat target');
+  const nPerlu=sehat.filter(s=>s.kode==='boncos'||s.kode==='waspada'||s.telat).length;
+  k.push(['Perlu perhatian',nPerlu+' proyek',bagian.length?bagian.join(' · '):'Semua proyek aktif sesuai rencana',nB?'bad':nPerlu?'warn':'']);
+  const el=document.getElementById('pm-kpi');
+  el.className='pm-kpi'+(k.length===3?' k3':'');
+  el.innerHTML=k.map(([l,v,s,c])=>'<div class="pm-kpi-item"><div class="pm-kpi-label">'+l+'</div><div class="pm-kpi-val" title="'+esc(v)+'">'+esc(v)+'</div><div class="pm-kpi-sub '+c+'">'+esc(s)+'</div></div>').join('');
+}
+function renderDaftar(){
+  renderSegStatus();renderKpi();
+  const el=document.getElementById('pm-tabel');
+  const list=filterDaftar().map(pr=>{const id=p(pr,'ID');return {pr,id,g:progOf(id),s:sehatOf(pr),ks:KS&&KS.proyek[id]};});
+  list.sort((a,b)=>{
+    const ga=faseBuild(a.g)?0:1,gb=faseBuild(b.g)?0:1;if(ga!==gb)return ga-gb;
+    if(a.s.urut!==b.s.urut)return a.s.urut-b.s.urut;
+    return (moonaISODate(p(a.pr,'TanggalMulai'))||'9').localeCompare(moonaISODate(p(b.pr,'TanggalMulai'))||'9');
+  });
+  const total=fStatus==='Semua'?projects.length:projects.filter(pr=>statusOf(pr)===fStatus).length;
+  document.getElementById('pm-jumlah').textContent=list.length+(list.length!==total?' dari '+total:'')+' proyek'+(fStatus!=='Semua'?' '+STATUS_LABEL[fStatus].toLowerCase():'');
+  document.getElementById('pm-catatan').innerHTML=KS?'Kesehatan proyek build: <strong>Sehat</strong> kalau biaya terpakai tidak melebihi progres fisik, <strong>Waspada</strong> kalau lebih '+KS.batas.waspada+'–'+(KS.batas.boncos-1)+' poin, <strong>Boncos</strong> kalau lebih '+KS.batas.boncos+' poin. Anggaran biaya sementara = nilai kontrak dikurangi target margin '+KS.targetMargin+'%. Proyek desain dinilai dari target selesai.':'Status kesehatan dinilai dari target selesai dan progres.';
+  if(!list.length){el.innerHTML='<div class="empty">'+(projects.length?'Tidak ada proyek yang cocok dengan filter.':'Belum ada proyek.')+'</div>';return;}
+  const sub=x=>esc(labelJenis(x.pr))+(p(x.pr,'TanggalMulai')?' · mulai '+esc(tglPendek(p(x.pr,'TanggalMulai'))):'');
+  const kolomUang=x=>{
+    if(!x.ks)return '<td class="pm-num lemah">—</td><td class="pm-num lemah">—</td>';
+    const b=faseBuild(x.g)&&x.ks.biayaPct!==null&&(x.ks.biaya>0||x.g.progres>0)?persen(x.ks.biayaPct):'—';
+    return '<td class="pm-num'+(b==='—'?' lemah':'')+'">'+b+'</td><td class="pm-num'+(x.ks.diterimaPct===null?' lemah':'')+'">'+persen(x.ks.diterimaPct)+'</td>';
+  };
+  let h='<div class="pm-tabel-wrap" style="overflow-x:auto"><table class="pm-tabel"><thead><tr><th>Proyek</th><th>Tahap</th><th style="min-width:180px">Progres</th>'+
+    (KS?'<th class="pm-num">Biaya vs anggaran</th><th class="pm-num">Termin diterima</th>':'<th>PIC</th><th>Target selesai</th>')+'<th>Kesehatan</th><th></th></tr></thead><tbody>';
+  h+=list.map(x=>'<tr class="klik" onclick="selectProj(\''+esc(x.id)+'\')"><td><div class="pm-nama">'+esc(p(x.pr,'NamaProyek'))+'</div><div class="pm-sub">'+sub(x)+'</div></td>'+
+    '<td>'+esc(tahapOf(x.pr))+'</td>'+
+    '<td><div class="pm-progres">'+bar(x.g.progres)+'<b>'+persen(x.g.progres)+'</b></div></td>'+
+    (KS?kolomUang(x):'<td>'+esc(p(x.pr,'PIC')||'–')+'</td><td>'+esc(fmtDate(p(x.pr,'TargetSelesai')))+'</td>')+
+    '<td>'+badgeSehat(x.s)+'</td><td style="text-align:right"><a class="pm-buka" href="moona-v2-projects.html?project='+encodeURIComponent(x.id)+'" onclick="event.stopPropagation();selectProj(\''+esc(x.id)+'\');return false">Buka</a></td></tr>').join('');
+  h+='</tbody></table></div><div class="pm-kartu-list">';
+  h+=list.map(x=>'<div class="pm-kartu" onclick="selectProj(\''+esc(x.id)+'\')"><div class="pm-kartu-top"><div style="min-width:0"><div class="pm-nama">'+esc(p(x.pr,'NamaProyek'))+'</div><div class="pm-sub">'+esc(labelJenis(x.pr))+' · '+esc(tahapOf(x.pr))+'</div></div>'+badgeSehat(x.s)+'</div>'+
+    '<div class="pm-progres">'+bar(x.g.progres)+'<b>'+persen(x.g.progres)+'</b></div>'+
+    (x.ks?'<div class="pm-kartu-meta">'+(faseBuild(x.g)&&(x.ks.biaya>0||x.g.progres>0)?'<span>Biaya '+persen(x.ks.biayaPct)+' dari anggaran</span>':'')+'<span>Termin diterima '+persen(x.ks.diterimaPct)+'</span></div>':
+      '<div class="pm-kartu-meta"><span>PIC '+esc(p(x.pr,'PIC')||'–')+'</span><span>Target '+esc(fmtDate(p(x.pr,'TargetSelesai')))+'</span></div>')+'</div>').join('');
+  el.innerHTML=h+'</div>';
+}
+
+// ── DETAIL ──
+function selectProj(id,opsi){
+  const pr=projects.find(x=>p(x,'ID')===id);if(!pr)return;
+  opsi=opsi||{};
+  selectedId=id;
+  document.getElementById('v-daftar').style.display='none';
+  document.getElementById('v-detail').style.display='block';
+  const url='moona-v2-projects.html?project='+encodeURIComponent(id);
+  if(!opsi.tanpaRiwayat&&new URLSearchParams(location.search).get('project')!==id)history.pushState({project:id},'',url);
+  renderDetailHead(pr);
+  document.getElementById('dtab-rab').style.display=layananOf(pr).build?'':'none';
+  bukaTab(opsi.tab||'ringkasan');
+  window.scrollTo(0,0);
+}
+function tampilDaftar(){
+  selectedId=null;
+  document.getElementById('v-detail').style.display='none';
+  document.getElementById('v-daftar').style.display='block';
+  renderDaftar();
+}
+function kembaliKeDaftar(e){
+  if(e)e.preventDefault();
+  if(new URLSearchParams(location.search).get('project'))history.pushState({},'','moona-v2-projects.html');
+  tampilDaftar();window.scrollTo(0,0);
+  return false;
+}
+function closeDetail(){kembaliKeDaftar();}
+function renderDetailHead(pr){
+  const st=statusOf(pr),target=p(pr,'TargetSelesai');
+  document.getElementById('dp-crumb').textContent=p(pr,'NamaProyek');
+  document.getElementById('dp-name').textContent=p(pr,'NamaProyek');
+  document.title='Moona v2 — '+p(pr,'NamaProyek');
+  const chip=(t,c)=>'<span class="pm-chip'+(c?' '+c:'')+'">'+esc(t)+'</span>';
+  document.getElementById('dp-badges').innerHTML=chip(labelJenis(pr),'biru')+
+    (st==='Aktif'?chip('Tahap: '+tahapOf(pr)):chip(STATUS_LABEL[st],st==='Cancel'?'merah':''))+
+    (p(pr,'PIC')?chip('PIC: '+p(pr,'PIC')):'')+
+    (target?chip('Target selesai '+fmtDate(target),lewatTarget(pr)?'merah':''):'');
+}
+function renderRingkasan(){
+  const pr=projects.find(x=>p(x,'ID')===selectedId);if(!pr)return;
+  const id=selectedId,g=progOf(id),ks=KS&&KS.proyek[id],lay=layananOf(pr);
+  const adaRab=rabData.some(r=>p(r,'Project_ID')===id);
+  let utama=kartuKesehatan(pr,g,ks,lay);
+  const kRab=lay.build&&(adaRab||faseBuild(g))?kartuRab(pr,g):'', kFase=lay.desain?kartuFase(g):'';
+  utama+=faseBuild(g)?kRab+kFase:kFase+kRab;
+  utama+=kartuLaporan(pr,lay);
+  let samping=kartuInfo(pr,ks);
+  if(ks&&ks.biaya>0)samping+=kartuBiaya(ks);
+  samping+='<div class="pm-box" id="rk-tugas"><div class="pm-box-head"><div class="pm-box-title">Tugas &amp; jadwal</div><button class="pm-link" onclick="bukaTab(\'gantt\')">Atur jadwal →</button></div><div class="pm-kosong">Memuat tugas…</div></div>';
+  document.getElementById('rk-utama').innerHTML=utama;
+  document.getElementById('rk-samping').innerHTML=samping;
+  loadTasksForProject(id).then(()=>{if(selectedId===id)renderTugasRingkas();});
+}
+function kartuKesehatan(pr,g,ks,lay){
+  const s=sehatOf(pr),build=faseBuild(g),rows=[];
+  if(g.desain!==null&&g.desain!==undefined)rows.push(['Progres desain',g.desain,'']);
+  if(lay.build&&g.build!==null&&g.build!==undefined)rows.push(['Progres fisik',g.build,'']);
+  if(ks&&build&&ks.biayaPct!==null){const w=ks.selisih>=KS.batas.boncos?'var(--red)':ks.selisih>=KS.batas.waspada?'var(--amber)':'var(--green)';rows.push(['Biaya terpakai dari anggaran',ks.biayaPct,w]);}
+  if(ks&&ks.diterimaPct!==null)rows.push(['Termin diterima',ks.diterimaPct,'var(--mx-cyan-900,#0F2A4F)']);
+  let kiri=rows.map(([l,v,w])=>'<div class="pm-bar-row"><span>'+l+'</span>'+bar(v,w)+'<b>'+persen(v)+'</b></div>').join('');
+  // pesan
+  let al='';
+  if(ks&&build&&ks.selisih!==null){
+    const proy=ks.proyeksiBiaya?' Proyeksi biaya akhir sekitar '+rpPenuh(Math.round(ks.proyeksiBiaya/1e5)*1e5)+', margin akhir '+persen(ks.proyeksiMargin,1)+' (target '+KS.targetMargin+'%).':'';
+    const jenis=Object.keys(ks.biayaJenis||{}).sort((a,b)=>ks.biayaJenis[b]-ks.biayaJenis[a]);
+    const besar=jenis.length?' Biaya terbesar: '+jenis[0].toLowerCase()+' '+rpPenuh(ks.biayaJenis[jenis[0]])+'.':'';
+    const sel=persen(Math.abs(ks.selisih),1).replace('%','');
+    if(ks.selisih>=KS.batas.boncos)al='<div class="pm-alert bad">Biaya mendahului progres '+sel+' poin.'+proy+besar+'</div>';
+    else if(ks.selisih>=KS.batas.waspada)al='<div class="pm-alert warn">Biaya '+sel+' poin di atas progres fisik.'+proy+' Pantau pengeluaran minggu ini.</div>';
+    else if(ks.biaya>0)al='<div class="pm-alert ok">Biaya terpakai masih di bawah progres fisik ('+sel+' poin).'+proy+'</div>';
+  }
+  if(lewatTarget(pr))al+='<div class="pm-alert warn">Target selesai '+esc(fmtDate(p(pr,'TargetSelesai')))+' sudah lewat, progres baru '+persen(g.progres)+'. Perbarui target atau percepat pekerjaan.</div>';
+  else if(!ks&&statusOf(pr)==='Aktif'){
+    const t=moonaParseDate(p(pr,'TargetSelesai'));
+    if(t){const sisa=Math.ceil((t-new Date(moonaToday()+'T00:00:00'))/864e5);al+='<div class="pm-alert info">'+(sisa>=0?'Sisa '+sisa+' hari ke target selesai '+esc(fmtDate(p(pr,'TargetSelesai')))+'.':'')+'</div>';}
+  }
+  kiri+=al;
+  let kanan='';
+  if(ks){
+    const t=(l,v,sub)=>'<div class="pm-tile"><div class="pm-tile-l">'+l+'</div><div class="pm-tile-v">'+v+'</div><div class="pm-tile-s">'+sub+'</div></div>';
+    if(lay.build)kanan='<div class="pm-tiles">'+
+      t('Nilai kontrak',rpPenuh(ks.nilai),ks.nilaiDariRab?'Dari total RAB jual (nilai kontrak belum diisi)':'Harga jual ke klien')+
+      t('Anggaran biaya',rpPenuh(ks.anggaran),'Sementara: nilai kontrak dikurangi target margin '+KS.targetMargin+'%')+
+      t('Biaya sampai hari ini',rpPenuh(ks.biaya),'Dari catatan pengeluaran Finance')+
+      t('Saldo kas proyek',rpPenuh(ks.saldoKas),'Termin masuk dikurangi biaya, bukan margin')+'</div>';
+    else kanan='<div class="pm-tiles">'+
+      t('Nilai kontrak',rpPenuh(ks.nilai),'Fee desain')+t('Sudah ditagih',rpPenuh(ks.ditagih),'Invoice terbit')+
+      t('Diterima',rpPenuh(ks.diterima),ks.bayarTerakhir?'Terakhir '+esc(fmtDate(ks.bayarTerakhir)):'Belum ada pembayaran')+
+      t('Piutang',rpPenuh(ks.piutang),'Sudah ditagih, belum dibayar')+'</div>';
+  }
+  return '<div class="pm-box"><div class="pm-box-head"><div class="pm-box-title">Kesehatan proyek '+badgeSehat(s)+'</div>'+
+    (ks?'':'<span class="pm-box-sub">'+(LIHAT_KEU?'':'Angka biaya &amp; termin hanya untuk akses Finance')+'</span>')+'</div>'+
+    '<div class="pm-sehat">'+kiri+kanan+'</div></div>';
+}
+function kartuRab(pr,g){
+  const items=rabData.filter(r=>p(r,'Project_ID')===selectedId);
+  const head='<div class="pm-box-head"><div class="pm-box-title">RAB per kelompok <span class="pm-box-sub">harga jual ke klien</span></div><button class="pm-link" onclick="bukaTab(\'rab\')">Buka RAB lengkap →</button></div>';
+  if(!items.length)return '<div class="pm-box">'+head+'<div class="pm-kosong">Belum ada RAB. Progres fisik dihitung dari RAB berbobot dan laporan lapangan yang disetujui.'+(KELOLA_PM?' <button class="pm-link" onclick="openRABForm()">+ Item RAB</button>':'')+'</div></div>';
+  const grup={},urut=[];
+  items.forEach(r=>{const k=p(r,'KelompokPekerjaan')||'Lainnya';if(!grup[k]){grup[k]={total:0,bobot:0,real:0,realT:0};urut.push(k);}const t=parseFloat(p(r,'Total'))||0,b=parseFloat(p(r,'Bobot'))||0,re=Math.max(0,Math.min(100,parseFloat(p(r,'Realisasi'))||0));grup[k].total+=t;grup[k].bobot+=b;grup[k].real+=b*re/100;grup[k].realT+=t*re/100;});
+  let tt=0,tb=0,tr=0;
+  const baris=urut.map(k=>{const x=grup[k],pr2=x.bobot>0?x.real/x.bobot*100:x.total>0?x.realT/x.total*100:0;tt+=x.total;tb+=x.bobot;tr+=x.realT;
+    return '<tr><td style="font-weight:600">'+esc(k)+'<div class="pm-sub pm-hp-saja">'+rpPenuh(x.total)+' · bobot '+persen(x.bobot,1)+'</div></td><td class="pm-num pm-sembunyi-hp">'+rpPenuh(x.total)+'</td><td class="pm-num pm-sembunyi-hp">'+persen(x.bobot,1)+'</td><td><div class="pm-progres">'+bar(pr2)+'<b>'+persen(pr2)+'</b></div></td><td class="pm-num pm-sembunyi-hp">'+rpPenuh(x.realT)+'</td></tr>';}).join('');
+  return '<div class="pm-box">'+head+'<div class="pm-mini-wrap"><table class="pm-mini"><thead><tr><th>Kelompok pekerjaan</th><th class="pm-num pm-sembunyi-hp">RAB jual</th><th class="pm-num pm-sembunyi-hp">Bobot</th><th>Progres</th><th class="pm-num pm-sembunyi-hp">Nilai terpasang</th></tr></thead><tbody>'+baris+
+    '<tr class="total"><td>Total<div class="pm-sub pm-hp-saja">'+rpPenuh(tt)+'</div></td><td class="pm-num pm-sembunyi-hp">'+rpPenuh(tt)+'</td><td class="pm-num pm-sembunyi-hp">'+persen(tb,1)+'</td><td><div class="pm-progres">'+bar(g.build)+'<b>'+persen(g.build)+'</b></div></td><td class="pm-num pm-sembunyi-hp">'+rpPenuh(tr)+'</td></tr></tbody></table></div>'+
+    '<div class="pm-catatan">Nilai terpasang = RAB jual × progres. Anggaran HPP dan biaya per kelompok menyusul saat RAB HPP dibuat.</div></div>';
+}
+function kartuFase(g){
+  const bobot={'Design eksisting':5,'Denah':20,'Moodboard':5,'Design 3D':35,'Gambar kerja':35},f=g.fase||{};
+  return '<div class="pm-box"><div class="pm-box-head"><div class="pm-box-title">Fase desain <span class="pm-box-sub">dari laporan design yang disetujui</span></div><button class="pm-link" onclick="bukaTab(\'laporan\')">Lihat laporan →</button></div>'+
+    FASE_DESAIN.map(k=>'<div class="pm-fase"><span>'+k+'<small>bobot '+bobot[k]+'%</small></span>'+bar(f[k]||0,(f[k]||0)>=100?'var(--green)':'')+'<b>'+persen(f[k]||0)+'</b></div>').join('')+
+    (g.desain===null||g.desain===undefined?'':'<div class="pm-catatan">Progres desain '+persen(g.desain)+' = jumlah (persen fase × bobot fase).</div>')+'</div>';
+}
+// Laporan harian build dikelompokkan per kiriman (Laporan_ID); laporan lama tanpa ID per baris
+function grupLaporanBuild(id){
+  const grup={},urut=[];
+  lapBuild.forEach((l,i)=>{
+    if(p(l,'Project_ID')!==id)return;
+    const k=p(l,'Laporan_ID')||p(l,'ID');
+    if(!grup[k]){grup[k]={items:[],tgl:moonaISODate(p(l,'TanggalLaporan')||p(l,'Tanggal'))||'',urut:i,foto:'',kendala:'',tukang:p(l,'JumlahTukang')||'',pic:p(l,'PIC')};urut.push(k);}
+    grup[k].items.push(l);
+    if(p(l,'FotoURL')&&grup[k].foto.indexOf(p(l,'FotoURL'))<0)grup[k].foto+=(grup[k].foto?'\n':'')+p(l,'FotoURL');
+    if(p(l,'Kendala'))grup[k].kendala=p(l,'Kendala');
+  });
+  // kenaikan progres proyek dari tiap laporan: Σ bobot item × (progres − progres disetujui sebelumnya) ÷ Σ bobot
+  const bobot={},tb=rabData.filter(r=>p(r,'Project_ID')===id).reduce((s,r)=>{bobot[p(r,'ID')]=parseFloat(p(r,'Bobot'))||0;return s+bobot[p(r,'ID')];},0);
+  const kronologi=urut.map(k=>grup[k]).sort((a,b)=>a.tgl===b.tgl?a.urut-b.urut:(a.tgl<b.tgl?-1:1)),terakhir={};
+  kronologi.forEach(gr=>{
+    let naik=0;
+    gr.items.forEach(l=>{const rid=p(l,'RAB_ID'),v=parseFloat(p(l,'ProgressItem'))||0;if(rid&&tb>0){naik+=(bobot[rid]||0)*Math.max(0,v-(terakhir[rid]||0))/tb;}});
+    gr.naik=naik;
+    gr.items.forEach(l=>{const rid=p(l,'RAB_ID');if(rid&&(p(l,'StatusApproval')||'Pending')==='Approved')terakhir[rid]=Math.max(terakhir[rid]||0,parseFloat(p(l,'ProgressItem'))||0);});
+    const st=gr.items.map(l=>p(l,'StatusApproval')||'Pending');
+    gr.status=st.indexOf('Pending')>=0?'Pending':st.indexOf('Rejected')>=0?(st.indexOf('Approved')>=0?'Sebagian':'Rejected'):'Approved';
+  });
+  return kronologi.reverse();
+}
+function badgeLap(st){const m={Approved:['sehat','Disetujui'],Pending:['waspada','Menunggu approve'],Rejected:['boncos','Ditolak'],Sebagian:['waspada','Sebagian disetujui']}[st]||['netral',st];return '<span class="pm-badge pm-b-'+m[0]+'">'+m[1]+'</span>';}
+function htmlLapBuild(gr){
+  const kel={};gr.items.forEach(l=>{const r=rabData.find(x=>p(x,'ID')===p(l,'RAB_ID'));const k=r?p(r,'KelompokPekerjaan'):'';if(k)kel[k]=1;});
+  const ket=gr.items.map(l=>p(l,'Keterangan')).filter(Boolean)[0];
+  const judul=ket||Object.keys(kel).join(', ')||gr.items.map(l=>p(l,'NamaItem')).join(', ');
+  const nFoto=moonaFotoList(gr.foto).length;
+  return '<div class="pm-lap"><div class="pm-lap-tgl">'+esc(gr.tgl?moonaParseDate(gr.tgl).toLocaleDateString('id-ID',{weekday:'short',day:'numeric',month:'short'}):'–')+'</div><div style="min-width:0">'+
+    '<div class="pm-lap-judul">'+esc(judul)+(gr.naik>=0.05?'<em title="Kenaikan progres fisik proyek dari laporan ini">+'+persen(gr.naik,1)+' progres</em>':'')+'</div>'+
+    '<div class="pm-lap-item">'+gr.items.map(l=>esc(p(l,'NamaItem'))+' '+esc(p(l,'ProgressItem')||'0')+'%').join(' · ')+'</div>'+
+    '<div class="pm-lap-meta">'+[gr.pic?esc(gr.pic):'',gr.tukang&&gr.tukang!=='0'?esc(gr.tukang)+' tukang':'',nFoto?nFoto+' foto':''].filter(Boolean).join(' · ')+'</div>'+
+    (gr.kendala?'<div class="pm-lap-kendala">Kendala: '+esc(gr.kendala)+'</div>':'')+
+    (typeof moonaFotoStrip==='function'?moonaFotoStrip(gr.foto,{max:4,size:240}):'')+'</div><div>'+badgeLap(gr.status)+'</div></div>';
+}
+function htmlLapDesign(l){
+  return '<div class="pm-lap"><div class="pm-lap-tgl">'+esc(fmtDate(p(l,'Tanggal')))+'</div><div style="min-width:0"><div class="pm-lap-judul">'+esc(p(l,'FaseDesign')||'–')+' '+esc(p(l,'Persentase')||'0')+'%</div>'+
+    (p(l,'Deskripsi')?'<div class="pm-lap-item">'+esc(p(l,'Deskripsi'))+'</div>':'')+
+    '<div class="pm-lap-meta">'+esc(p(l,'PIC')||'–')+(p(l,'AssignKe')?' → '+esc(p(l,'AssignKe')):'')+'</div>'+
+    (p(l,'CatatanApproval')?'<div class="pm-lap-kendala">Catatan: '+esc(p(l,'CatatanApproval'))+'</div>':'')+
+    (typeof moonaFotoStrip==='function'?moonaFotoStrip(p(l,'FotoURL'),{max:4,size:240}):'')+'</div><div>'+badgeLap(p(l,'StatusApproval')||'Pending')+'</div></div>';
+}
+function kartuLaporan(pr,lay){
+  const id=p(pr,'ID');
+  if(lay.build&&(faseBuild(progOf(id))||!lay.desain)){
+    const g=grupLaporanBuild(id);
+    return '<div class="pm-box"><div class="pm-box-head"><div class="pm-box-title">Laporan harian <span class="pm-box-sub">dari HP, sekali kirim per hari</span></div><button class="pm-link" onclick="bukaTab(\'laporan\')">Semua laporan ('+g.length+') →</button></div>'+
+      (g.length?g.slice(0,4).map(htmlLapBuild).join(''):'<div class="pm-kosong">Belum ada laporan lapangan.</div>')+'</div>';
+  }
+  const ld=lapDesign.filter(l=>p(l,'Project_ID')===id).slice().reverse();
+  return '<div class="pm-box"><div class="pm-box-head"><div class="pm-box-title">Laporan design terbaru</div><button class="pm-link" onclick="bukaTab(\'laporan\')">Semua laporan ('+ld.length+') →</button></div>'+
+    (ld.length?ld.slice(0,4).map(htmlLapDesign).join(''):'<div class="pm-kosong">Belum ada laporan design.</div>')+'</div>';
+}
+function kartuInfo(pr,ks){
+  const st=statusOf(pr),ed=(f,t)=>KELOLA_PM?'<button class="pm-ed" onclick="'+f+'()">'+t+'</button>':'';
+  const nilai=p(pr,'NilaiKontrak');
+  const baris=[['Klien',esc(p(pr,'NamaKlien')||'–')],['PIC',esc(p(pr,'PIC')||'–')],['Layanan',esc(labelJenis(pr))+(p(pr,'Segmen')?' · '+esc(p(pr,'Segmen')):'')],
+    ['Nilai kontrak',(nilai?rpPenuh(nilai):'<span style="color:var(--text3);font-weight:500">Belum diisi</span>')+ed('openEditNilai','Ubah')],
+    ['Mulai',esc(fmtDate(p(pr,'TanggalMulai')))+ed('openEditTanggal','Ubah')],['Target selesai',esc(fmtDate(p(pr,'TargetSelesai')))],
+    ['Status',esc(STATUS_LABEL[st])],['Catatan',esc(p(pr,'CatatanProyek')||'–')]];
+  if(p(pr,'FolderFoto'))baris.push(['Folder foto','<a href="'+esc(p(pr,'FolderFoto'))+'" target="_blank" rel="noopener">Buka di Drive</a>']);
+  return '<div class="pm-box pm-info"><div class="pm-box-head"><div class="pm-box-title">Info proyek</div></div><dl>'+baris.map(([k,v])=>'<dt>'+k+'</dt><dd>'+v+'</dd>').join('')+'</dl>'+
+    (KELOLA_PM?'<div class="pm-ed-row"><button class="pm-link" onclick="openEditNama()">Ubah nama &amp; klien</button><button class="pm-link" onclick="openEditLayanan()">Ubah layanan</button><button class="pm-link" onclick="openStatusForm()">Status, PIC &amp; catatan</button></div>':'')+'</div>';
+}
+function kartuBiaya(ks){
+  const j=Object.keys(ks.biayaJenis||{}).sort((a,b)=>ks.biayaJenis[b]-ks.biayaJenis[a]);
+  return '<div class="pm-box"><div class="pm-box-head"><div class="pm-box-title">Biaya per jenis</div>'+(moonaHas('finance')?'<a class="pm-link" href="moona-v2-finance.html">Buka Finance →</a>':'')+'</div>'+
+    j.map(k=>'<div class="pm-jenis"><span>'+esc(k)+'</span><span>'+rpPenuh(ks.biayaJenis[k])+'</span></div>').join('')+
+    '<div class="pm-jenis total"><span>Total</span><span>'+rpPenuh(ks.biaya)+'</span></div></div>';
+}
+function renderTugasRingkas(){
+  const el=document.getElementById('rk-tugas');if(!el)return;
+  const list=(taskData||[]).filter(t=>p(t,'Project_ID')===selectedId);
+  const isi=list.length?list.slice().sort((a,b)=>(moonaISODate(p(a,'TanggalMulai'))||'').localeCompare(moonaISODate(p(b,'TanggalMulai'))||'')).slice(0,6).map(t=>{
+    const st0=p(t,'Status')||'Belum mulai',telat=st0!=='Selesai'&&moonaISODate(p(t,'TanggalSelesai'))&&moonaISODate(p(t,'TanggalSelesai'))<moonaToday();
+    const st=telat?'Lewat tenggat':st0,kode=telat?'boncos':st0==='Selesai'?'sehat':st0==='On Progress'?'info':st0==='Paused'?'waspada':'netral';
+    return '<div class="pm-tugas"><div style="min-width:0"><div style="font-weight:600">'+esc(p(t,'StaffNama')||'–')+'</div><div class="pm-sub">'+esc(p(t,'FaseDesign')||'Tugas')+' · '+esc(tglPendek(p(t,'TanggalMulai')))+'–'+esc(tglPendek(p(t,'TanggalSelesai')))+'</div></div><span class="pm-badge pm-b-'+kode+'">'+esc(st)+'</span></div>';
+  }).join(''):'<div class="pm-kosong">Belum ada tugas untuk proyek ini.</div>';
+  el.innerHTML='<div class="pm-box-head"><div class="pm-box-title">Tugas &amp; jadwal</div><button class="pm-link" onclick="bukaTab(\'gantt\')">Atur jadwal →</button></div>'+isi;
+}
 
 function renderRAB(){
   const items=rabData.filter(r=>p(r,'Project_ID')===selectedId);
@@ -1813,36 +2108,27 @@ function renderRAB(){
   document.getElementById('rab-grand-real').textContent=rp(grandReal);
 }
 
+// Tab Laporan: laporan build per kiriman (dengan foto & kenaikan progres) dan laporan design
 function renderLapDesign(){
-  const lnk=document.getElementById('lnk-lapdesign'); if(lnk) lnk.href='moona-v2-laporan-design-v4.html?project='+encodeURIComponent(selectedId||'');
+  const pr=projects.find(x=>p(x,'ID')===selectedId)||{};
+  const card=document.getElementById('lap-design-card');
+  if(card)card.style.display=layananOf(pr).desain?'':'none';
+  const lnk=document.getElementById('lnk-lapdesign');if(lnk)lnk.href='moona-v2-laporan-design-v4.html?project='+encodeURIComponent(selectedId||'');
   const items=lapDesign.filter(l=>p(l,'Project_ID')===selectedId);
   const el=document.getElementById('lapdesign-rows');
   if(!items.length){el.innerHTML='<div class="empty">Belum ada laporan design untuk proyek ini.</div>';return;}
-  el.innerHTML=[...items].reverse().map(l=>`<div class="lap-row">
-    <div class="lap-date">${p(l,'Tanggal')||'–'}</div>
-    <div class="lap-body">
-      <div class="lap-title">${p(l,'FaseDesign')||'–'} — ${p(l,'Persentase')||'0'}%</div>
-      <div class="lap-meta">PIC: ${p(l,'PIC')||'–'} ${p(l,'AssignKe')?'→ '+p(l,'AssignKe'):''}</div>
-      ${p(l,'Deskripsi')?`<div style="font-size:10px;color:var(--text2);margin-top:2px">${p(l,'Deskripsi')}</div>`:''}
-    </div>
-    <div class="lap-status"><span class="ap-badge ap-${(p(l,'StatusApproval')||'pending').toLowerCase()}">${p(l,'StatusApproval')||'Pending'}</span></div>
-  </div>`).join('');
+  el.innerHTML=items.slice().reverse().map(htmlLapDesign).join('');
 }
 
 function renderLapBuild(){
-  const lnk=document.getElementById('lnk-lapbuild'); if(lnk) lnk.href='moona-v2-laporan-build-v4.html?project='+encodeURIComponent(selectedId||'');
-  const items=lapBuild.filter(l=>p(l,'Project_ID')===selectedId);
+  const pr=projects.find(x=>p(x,'ID')===selectedId)||{};
+  const card=document.getElementById('lap-build-card');
+  if(card)card.style.display=layananOf(pr).build?'':'none';
+  const lnk=document.getElementById('lnk-lapbuild');if(lnk)lnk.href='moona-v2-laporan-build-v4.html?project='+encodeURIComponent(selectedId||'');
   const el=document.getElementById('lapbuild-rows');
-  if(!items.length){el.innerHTML='<div class="empty">Belum ada laporan build untuk proyek ini.</div>';return;}
-  el.innerHTML=[...items].reverse().map(l=>`<div class="lap-row">
-    <div class="lap-date">${p(l,'Tanggal')||'–'}</div>
-    <div class="lap-body">
-      <div class="lap-title">${p(l,'NamaItem')||'–'} — ${p(l,'ProgressItem')||'0'}%</div>
-      <div class="lap-meta">PIC: ${p(l,'PIC')||'–'} · ${p(l,'JumlahTukang')||'0'} tukang</div>
-      ${p(l,'Keterangan')?`<div style="font-size:10px;color:var(--text2);margin-top:2px">${p(l,'Keterangan')}</div>`:''}
-    </div>
-    <div class="lap-status" style="font-size:11px;font-weight:500;color:var(--teal)">${p(l,'ProgressItem')||'0'}%</div>
-  </div>`).join('');
+  const g=grupLaporanBuild(selectedId);
+  if(!g.length){el.innerHTML='<div class="empty">Belum ada laporan build untuk proyek ini.</div>';return;}
+  el.innerHTML=g.map(htmlLapBuild).join('');
 }
 
 // PROYEK FORM
@@ -1953,8 +2239,7 @@ async function saveRABItems(){
       showToast(d.count+' item RAB berhasil disimpan!');
       await loadProjects();
       // Reopen the RAB tab
-      const dtabs=document.querySelectorAll('.dtab');
-      if(dtabs.length>1)switchDTab('rab',dtabs[1]);
+      bukaTab('rab');
     }else{showToast('Gagal: '+d.message);}
   }catch(e){showToast('Error: '+e.message);}
   btn.textContent='Simpan RAB';btn.disabled=false;
