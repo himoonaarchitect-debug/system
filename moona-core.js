@@ -24,7 +24,7 @@ var MOONA_MODULES = [
   { key: 'rapat',          nama: 'Rapat Manager',      grup: 'Tim',         file: 'moona-v2-rapat.html', perOrang: true },
   { key: 'meetings',       nama: 'Meeting Tracker',    grup: 'Tim',         file: 'moona-v2-meetings.html' },
   { key: 'playbook',       nama: 'Playbook',           grup: 'Tim',         file: 'moona-v2-playbook.html' },
-  { key: 'sop',            nama: 'SOP & Dokumen',      grup: 'Tim',         file: 'moona-v2-sop.html' },
+  { key: 'sop',            nama: 'Pustaka dokumen',    grup: 'Tim',         file: 'moona-v2-sop.html' },
   { key: 'activity',       nama: 'Log Aktivitas',      grup: 'Admin',       file: 'moona-v2-activity.html' },
   { key: 'usermgmt',       nama: 'User Management',    grup: 'Admin',       file: 'moona-v2-usermgmt.html' }
 ];
