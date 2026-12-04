@@ -394,11 +394,17 @@ var KELOMPOK_LAIN = { id: 'lain', nama: 'Lainnya', warna: 'ti-abu', ikon: '<path
 function kelompokById(id) { return KELOMPOK.filter(function (g) { return g.id === id; })[0] || (id === 'lain' ? KELOMPOK_LAIN : null); }
 function barisPertama(s) { var l = String(s || '').replace(/\r/g, '').split('\n').map(function (x) { return x.trim(); }).filter(Boolean)[0] || ''; return l.replace(/^([-•*]|\d+[.)])\s+/, ''); }
 function divisiOf(d) { var s = p(d, 'Divisi'); return s ? s.split(',').map(function (x) { return x.trim(); }).filter(Boolean) : []; }
-function kelompokDari(judul, tag, desk, divisi) {
-  var t = norm([judul, tag, barisPertama(desk)].join(' ')), out = [];
+function cocokKelompok(t) {
+  var out = [];
   KELOMPOK.forEach(function (g) {
     if (g.kata.some(function (k) { return adaKata(t, k); }) && !(g.kecuali || []).some(function (k) { return adaKata(t, k); })) out.push(g.id);
   });
+  return out;
+}
+// Judul & kode dulu (paling tepat); baris pertama deskripsi hanya kalau judul tidak menjelaskan
+function kelompokDari(judul, tag, desk, divisi) {
+  var out = cocokKelompok(norm(judul + ' ' + tag));
+  if (!out.length) out = cocokKelompok(norm(barisPertama(desk)));
   if (!out.length && divisi.length === 1) {
     var m = { Finance: 'keuangan', Sales: 'sales', Marketing: 'sales', Operasional: 'proyek', Perusahaan: 'internal' }[divisi[0]];
     if (m) out.push(m);
