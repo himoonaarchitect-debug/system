@@ -119,6 +119,8 @@ function dispatchPost(action, data) {
     if (action === 'addContentPlan') return addContentPlan(data);
     if (action === 'updateContentStatus') return updateContentStatus(data);
     if (action === 'pindahStatusKonten') return pindahStatusKonten(data);
+    if (action === 'simpanLaporanLive') return simpanLaporanLive(data);
+    if (action === 'hapusLaporanLive') return hapusLaporanLive(data);
     if (action === 'deleteContent') return deleteContent(data);
     if (action === 'addSosmedMetrics') return addSosmedMetrics(data);
     if (action === 'updateSosmedMetric') return updateSosmedMetric(data);
@@ -207,6 +209,7 @@ function routeGet_(e, u) {
   if (action === 'getClientAccess') return getClientAccess();
   if (action === 'getSosmedMetrics') return getSosmedMetrics();
   if (action === 'getSOP') return getSOP();
+  if (action === 'getLaporanLive') return getLaporanLive();
   if (action === 'getClientFiles') return getClientFiles(e.parameter);
   if (action === 'getTaskAssign') return getTaskAssign(e.parameter);
   if (action === 'getAssets') return getAssets();
@@ -237,7 +240,7 @@ function routeGet_(e, u) {
 var MX_CACHE_GET = {
   getUsers: 1, getLeads: 1, getFollowUpLogs: 1, getProjects: 1, getRAB: 1, getLaporanDesign: 1, getLaporanBuild: 1,
   getMeetings: 1, getActionItems: 1, getInvoices: 1, getCashflows: 1, getKwitansi: 1, getPengaturanKeuangan: 1,
-  getClientAccess: 1, getSosmedMetrics: 1, getSOP: 1, getClientFiles: 1, getTaskAssign: 1, getAssets: 1,
+  getClientAccess: 1, getSosmedMetrics: 1, getSOP: 1, getLaporanLive: 1, getClientFiles: 1, getTaskAssign: 1, getAssets: 1,
   getAssetAgenda: 1, getActivityRecap: 1, getAccessMap: 1, getAllUsers: 1, getPlaybooks: 1, getPlaybookDetail: 1,
   getRapatDaftar: 1, getRapat: 1, getRapatAngka: 1, getCrm: 1, getCrmRingkas: 1, getProgresProyek: 1, getKesehatanProyek: 1, getStudio: 1,
   getContentPlan: 2, getMyAccess: 2, getTodoSaya: 2
@@ -512,7 +515,7 @@ function response(data) {
 // Kunci rahasia dibuat otomatis sekali di Script Properties (MOONA_SESSION_SECRET).
 var MX_SESSION_DAYS = 30;
 // Penanda versi backend (tampil di <URL web app> tanpa parameter) — untuk cek deploy sudah masuk
-var MX_VERSI = '2026-12-04 studio-desain';
+var MX_VERSI = '2026-12-04 live-tiktok';
 
 // Aksi → modul yang boleh memakainya. Baca = punya akses modul (Lihat/Kelola).
 // Tulis = level Kelola. '*' = semua akun yang login. Owner selalu boleh.
@@ -531,7 +534,7 @@ var MX_PERM = {
   getKwitansi: 'finance', getPengaturanKeuangan: 'finance', getDokumenKeuangan: 'finance', getBuktiBayar: 'finance',
   getContentPlan: 'content,dashboard', getSosmedMetrics: 'content',
   getClientAccess: 'client-portal', getClientFiles: 'client-portal', getClientChat: 'client-portal',
-  getSOP: 'sop', getTaskAssign: 'projects,dashboard,laporan-design',
+  getSOP: 'sop', getLaporanLive: 'content', getTaskAssign: 'projects,dashboard,laporan-design',
   getAssets: 'aset', getAssetAgenda: 'aset',
   getActivityLog: 'activity', getActivityRecap: 'activity',
   getAccessMap: 'usermgmt', getAllUsers: 'usermgmt',
@@ -556,6 +559,7 @@ var MX_PERM = {
   simpanInvoice: 'finance', terbitkanInvoice: 'finance', batalInvoice: 'finance', uploadBuktiBayar: 'finance',
   catatPembayaran: 'finance', batalKwitansi: 'finance', simpanPengaturanKeuangan: 'finance',
   addContentPlan: 'content', updateContentStatus: 'content', pindahStatusKonten: 'content', deleteContent: 'content',
+  simpanLaporanLive: 'content', hapusLaporanLive: 'content',
   addSosmedMetrics: 'content', updateSosmedMetric: 'content', deleteSosmedMetric: 'content',
   addClientFile: 'client-portal', generateClientToken: 'client-portal', revokeClientAccess: 'client-portal',
   activateClientAccess: 'client-portal', deleteClientAccess: 'client-portal', markChatRead: 'client-portal', balasChatKlien: 'client-portal',
@@ -3210,6 +3214,109 @@ function pindahStatusKonten(data) {
   return response({ status: 'ok', data: { id: String(r.ID), status: status, linkPost: link } });
 }
 
+// ── LIVE TIKTOK: laporan manual setelah live (Content Planner) ──
+// Kolom mengikuti spreadsheet "Report Harian Live" tim live; durasi, omset, target, dan ketepatan lapor dihitung server.
+var MX_LIVE_HEAD = ['ID', 'Tanggal', 'Host', 'JamMulai', 'JamSelesai', 'DurasiMenit', 'PenontonPuncak', 'TotalPenonton', 'FollowerBaru',
+  'KomenDenah', 'LeadDM', 'OrderDenah', 'HargaDenah', 'Omset', 'Kendala', 'DicatatOleh', 'DicatatOleh_ID', 'DicatatPada', 'MenitLapor', 'Diubah', 'DiubahOleh'];
+var MX_LIVE_HARGA_DENAH = 500000;   // offer Denah Konsep (fix)
+var MX_LIVE_TARGET_DENAH = 5;       // komentar "DENAH" per sesi
+var MX_LIVE_BATAS_LAPOR = 60;       // menit setelah live selesai
+var MX_LIVE_ANGKA = [['puncak', 'PenontonPuncak', 'Penonton puncak', true], ['totalPenonton', 'TotalPenonton', 'Total penonton', false],
+  ['follower', 'FollowerBaru', 'Follower baru', false], ['komen', 'KomenDenah', 'Komentar "DENAH"', true],
+  ['leadDM', 'LeadDM', 'Lead masuk DM', true], ['order', 'OrderDenah', 'Order Denah Konsep', true]];
+function mxMenit_(jam) { var x = String(jam).split(':'); return (+x[0]) * 60 + (+x[1]); }
+function mxJam_(v) {
+  if (v instanceof Date) return Utilities.formatDate(v, 'Asia/Jakarta', 'HH:mm');
+  var m = String(v == null ? '' : v).replace(/^'/, '').trim().match(/^(\d{1,2})[:.](\d{2})$/);
+  if (!m || +m[1] > 23 || +m[2] > 59) return '';
+  return ('0' + (+m[1])).slice(-2) + ':' + m[2];
+}
+function mxLiveTgl_(v) {
+  if (v instanceof Date) return Utilities.formatDate(v, 'Asia/Jakarta', 'yyyy-MM-dd');
+  return mxIsoDate_(String(v == null ? '' : v).replace(/^'/, ''));
+}
+function mxLiveTeks_(v) { return String(v == null ? '' : v).replace(/^'/, '').trim(); }
+function mxLiveAngka_(v) { var s = String(v == null ? '' : v).replace(/^'/, '').trim(); return s === '' ? '' : mxNum_(s); }
+// Menit dari jam selesai live (WIB) sampai laporan dikirim (WIB). Live lewat tengah malam → selesai keesokan harinya.
+function mxLiveMenitLapor_(tgl, mulai, selesai, dikirim) {
+  var t = tgl.split('-'), j = selesai.split(':'), m = String(dikirim || '').match(/^(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2})/);
+  if (!m) return '';
+  var akhir = Date.UTC(+t[0], +t[1] - 1, +t[2], +j[0], +j[1]);
+  if (selesai < mulai) akhir += 864e5;
+  var kirim = Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]);
+  return Math.max(0, Math.round((kirim - akhir) / 60000));
+}
+function mxLiveBaris_(r) {
+  var tgl = mxLiveTgl_(r.Tanggal), menit = mxLiveAngka_(r.MenitLapor), komen = mxLiveAngka_(r.KomenDenah) || 0;
+  return { id: mxLiveTeks_(r.ID), tanggal: tgl, host: mxLiveTeks_(r.Host), jamMulai: mxJam_(r.JamMulai), jamSelesai: mxJam_(r.JamSelesai),
+    durasi: mxLiveAngka_(r.DurasiMenit), puncak: mxLiveAngka_(r.PenontonPuncak), totalPenonton: mxLiveAngka_(r.TotalPenonton), follower: mxLiveAngka_(r.FollowerBaru),
+    komen: komen, leadDM: mxLiveAngka_(r.LeadDM) || 0, order: mxLiveAngka_(r.OrderDenah) || 0, harga: mxLiveAngka_(r.HargaDenah) || MX_LIVE_HARGA_DENAH,
+    omset: mxLiveAngka_(r.Omset) || 0, kendala: mxLiveTeks_(r.Kendala), oleh: mxLiveTeks_(r.DicatatOleh), olehId: mxLiveTeks_(r.DicatatOleh_ID),
+    dicatatPada: mxLiveTeks_(r.DicatatPada), menitLapor: menit, tepatWaktu: menit === '' ? null : menit <= MX_LIVE_BATAS_LAPOR,
+    capaiTarget: komen >= MX_LIVE_TARGET_DENAH, diubah: mxLiveTeks_(r.Diubah), diubahOleh: mxLiveTeks_(r.DiubahOleh) };
+}
+function mxLiveBolehUbah_(r, a) {
+  a = a || {};
+  return a.role === 'Owner' || a.role === 'Marketing' || (String(a.id || '') !== '' && mxLiveTeks_(r.DicatatOleh_ID) === String(a.id));
+}
+function getLaporanLive() {
+  var sh = sheet('LiveTikTok'), rows = sh ? mxTabel_(sh).rows.map(mxLiveBaris_).filter(function (x) { return x.id && x.tanggal; }) : [];
+  rows.sort(function (a, b) { return (b.tanggal + b.jamMulai).localeCompare(a.tanggal + a.jamMulai); });
+  return response({ status: 'ok', data: { laporan: rows, harga: MX_LIVE_HARGA_DENAH, target: MX_LIVE_TARGET_DENAH, batasLapor: MX_LIVE_BATAS_LAPOR } });
+}
+function simpanLaporanLive(data) {
+  var tgl = mxIsoDate_(data.tanggal), host = String(data.host || '').replace(/\s+/g, ' ').trim().slice(0, 60);
+  var mulai = mxJam_(data.jamMulai), selesai = mxJam_(data.jamSelesai);
+  if (!tgl) return mxGagal_('Isi tanggal live');
+  if (tgl > mxToday_()) return mxGagal_('Tanggal live tidak boleh lewat dari hari ini');
+  if (!host) return mxGagal_('Isi nama host');
+  if (!mulai || !selesai) return mxGagal_('Isi jam mulai dan jam selesai, mis. 13:00');
+  var dur = mxMenit_(selesai) - mxMenit_(mulai);
+  if (dur <= 0) dur += 1440;
+  if (dur > 720) return mxGagal_('Durasi live lebih dari 12 jam. Cek lagi jam mulai dan jam selesai.');
+  var obj = {}, err = '';
+  MX_LIVE_ANGKA.forEach(function (f) {
+    if (err) return;
+    var v = data[f[0]], kosong = v === undefined || v === null || String(v).trim() === '';
+    if (kosong) { if (f[3]) err = 'Isi ' + f[2] + ' (tulis 0 kalau tidak ada)'; else obj[f[1]] = ''; return; }
+    var n = Number(String(v).replace(/[.\s]/g, '').replace(',', '.'));
+    if (!(n >= 0) || Math.floor(n) !== n || n > 10000000) { err = f[2] + ' harus angka bulat 0 atau lebih'; return; }
+    obj[f[1]] = n;
+  });
+  if (err) return mxGagal_(err);
+  obj.Tanggal = tgl; obj.Host = host; obj.JamMulai = mulai; obj.JamSelesai = selesai; obj.DurasiMenit = dur;
+  obj.Kendala = String(data.kendala || '').trim().slice(0, 500);
+  var a = data.actor || {}, now = crmSekarang_(), id = String(data.id || '').trim();
+  return mxRpKunci_(function () {
+    var tb = mxTabel_(mxSheet_('LiveTikTok', MX_LIVE_HEAD)), row = id ? mxCari_(tb, id) : null;
+    if (id && !row) return mxGagal_('Laporan tidak ditemukan. Muat ulang halaman.');
+    var kunci = tgl + '|' + host.toLowerCase() + '|' + mulai;
+    var dobel = tb.rows.filter(function (r) { return r !== row && mxLiveTgl_(r.Tanggal) + '|' + mxLiveTeks_(r.Host).toLowerCase() + '|' + mxJam_(r.JamMulai) === kunci; })[0];
+    if (dobel) return mxGagal_('Laporan live ' + host + ' tanggal ini jam ' + mulai + ' sudah ada. Ubah laporan yang sudah ada saja.');
+    if (row) {
+      if (!mxLiveBolehUbah_(row, a)) return response({ status: 'error', code: 'FORBIDDEN', message: 'Hanya pelapor, tim Marketing, atau Owner yang bisa mengubah laporan ini.' });
+      obj.HargaDenah = mxLiveAngka_(row.HargaDenah) || MX_LIVE_HARGA_DENAH;
+      obj.Omset = obj.OrderDenah * obj.HargaDenah;
+      obj.Diubah = now; obj.DiubahOleh = String(a.nama || '');
+      mxTulis_(tb, row, obj);
+    } else {
+      obj.ID = mxRpId_('LIVE'); obj.HargaDenah = MX_LIVE_HARGA_DENAH; obj.Omset = obj.OrderDenah * MX_LIVE_HARGA_DENAH;
+      obj.DicatatOleh = String(a.nama || ''); obj.DicatatOleh_ID = String(a.id || ''); obj.DicatatPada = now;
+      obj.MenitLapor = mxLiveMenitLapor_(tgl, mulai, selesai, now);
+      row = mxTambah_(tb, obj);
+    }
+    return response({ status: 'ok', data: mxLiveBaris_(row) });
+  });
+}
+function hapusLaporanLive(data) {
+  var sh = sheet('LiveTikTok'); if (!sh) return mxGagal_('Laporan tidak ditemukan');
+  var tb = mxTabel_(sh), r = mxCari_(tb, data.id);
+  if (!r) return mxGagal_('Laporan tidak ditemukan. Muat ulang halaman.');
+  if (!mxLiveBolehUbah_(r, data.actor)) return response({ status: 'error', code: 'FORBIDDEN', message: 'Hanya pelapor, tim Marketing, atau Owner yang bisa menghapus laporan ini.' });
+  sh.deleteRow(r._row);
+  return response({ status: 'ok' });
+}
+
 function deleteContent(data) {
   const sh = sheet('ContentPlan');
   const rows = sh.getDataRange().getValues();
@@ -3307,12 +3414,15 @@ function updateSOP(data) {
   var cur = getById('SOP', data.id);
   if (cur && String(cur.data[cur.headers.indexOf('StatusApproval')]) === 'Published' && !mxIsOwner_(data))
     return response({ status: 'error', code: 'FORBIDDEN', message: 'Dokumen sudah disahkan — hanya Owner yang bisa mengubahnya.' });
-  updateCols('SOP', data.id, {
+  var ubah = {
     Judul: data.judul, Kategori: data.kategori, Divisi: data.divisi || '',
     Deskripsi: data.deskripsi || '', LinkDokumen: data.linkDokumen,
     Tag: data.tag || '', Versi: data.versi || '1.0',
     SubKategori: data.subKategori || ''
-  });
+  };
+  // Dokumen yang ditolak lalu diperbaiki masuk antrean review lagi (catatan penolakan tetap tersimpan)
+  if (cur && String(cur.data[cur.headers.indexOf('StatusApproval')]) === 'Rejected') ubah.StatusApproval = 'Pending Review';
+  updateCols('SOP', data.id, ubah);
   return response({ status: 'ok' });
 }
 
@@ -3840,7 +3950,8 @@ function moduleOf(action) {
   if (a.indexOf('Meeting') >= 0 || a.indexOf('ActionItem') >= 0 || a.indexOf('ActionStatus') >= 0) return 'Meetings';
   if (a.indexOf('Invoice') >= 0 || a.indexOf('Cashflow') >= 0) return 'Finance';
   if (a.indexOf('Kwitansi') >= 0 || a.indexOf('Pembayaran') >= 0 || a.indexOf('BuktiBayar') >= 0 || a.indexOf('Keuangan') >= 0) return 'Finance';
-  if (a.indexOf('Content') >= 0 || a.indexOf('Sosmed') >= 0) return 'Content';
+  if (a.indexOf('Content') >= 0 || a.indexOf('Sosmed') >= 0 || a.indexOf('Konten') >= 0 || a.indexOf('LaporanLive') >= 0) return 'Content';
+  if (a.indexOf('Desain') >= 0) return 'Studio desain';
   if (a.indexOf('SOP') >= 0 || a.indexOf('ClientFile') >= 0) return 'SOP & Dokumen';
   if (a.indexOf('Client') >= 0 || a.indexOf('Chat') >= 0) return 'Client Portal';
   if (a.indexOf('Task') >= 0) return 'Tasks';
