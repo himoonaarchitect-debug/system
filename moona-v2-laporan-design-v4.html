@@ -119,7 +119,7 @@ textarea.form-input{resize:vertical;min-height:60px;line-height:1.5}
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="moona-ui.css?v=13">
+<link rel="stylesheet" href="moona-ui.css?v=14">
 </head>
 <body>
 <div class="app">
@@ -155,8 +155,8 @@ textarea.form-input{resize:vertical;min-height:60px;line-height:1.5}
 
 <div class="main">
   <div class="topbar">
-    <div><div class="page-title">Laporan Harian Design</div><div class="page-sub">Laporan progress tim design per proyek &middot; Approval HOS</div></div>
-    <button class="btn btn-primary" onclick="openLapForm()">+ Buat Laporan</button>
+    <div><div class="page-sub" style="margin:0 0 3px"><a href="moona-v2-studio.html" style="color:var(--brand);text-decoration:none">‹ Studio desain</a></div><div class="page-title">Laporan harian desain</div><div class="page-sub">Laporan progres tim desain per proyek &middot; Approval Head of Studio</div></div>
+    <button class="btn btn-primary" onclick="openLapForm()">+ Buat laporan</button>
   </div>
 
   <div class="stats">
@@ -191,14 +191,14 @@ textarea.form-input{resize:vertical;min-height:60px;line-height:1.5}
         <select id="lf-project" class="form-input" onchange="onDesignProjectChange()"><option value="">Pilih proyek design</option></select>
       </div>
       <div class="form-row">
-        <div class="form-group"><label class="form-label">Fase yang dikerjakan <span class="req">*</span></label>
+        <div class="form-group"><label class="form-label">Tahap yang dikerjakan <span class="req">*</span></label>
           <select id="lf-fase" class="form-input" onchange="showFaseBobot()">
-            <option value="">Pilih fase</option>
-            <option>Design eksisting</option>
-            <option>Denah</option>
-            <option>Moodboard</option>
-            <option>Design 3D</option>
-            <option>Gambar kerja</option>
+            <option value="">Pilih tahap</option>
+            <option>Survey dan brief</option>
+            <option>Konsep dan denah</option>
+            <option>Persetujuan konsep</option>
+            <option>DED</option>
+            <option>3D dan serah terima</option>
           </select>
           <div id="fase-bobot-hint" style="font-size:10px;color:var(--purple);margin-top:3px;font-weight:500"></div>
           <div class="form-hint">Revisi: update % di fase yang sama. Progress = bobot × %fase.</div>
@@ -253,7 +253,7 @@ textarea.form-input{resize:vertical;min-height:60px;line-height:1.5}
 </div>
 
 <div class="toast" id="toast"></div>
-<script src="moona-core.js?v=13"></script>
+<script src="moona-core.js?v=14"></script>
 <script>
 var API = MOONA_API;
 
@@ -288,14 +288,9 @@ if (!moonaRequireAccess('laporan-design')) throw new Error('Akses ditolak');
 function go(u) { location.href = u; }
 var S = getSession();
 
-// Bobot fase hanya untuk petunjuk di form. Progres proyek dihitung server (MX_BOBOT_FASE_DESAIN, getProgresProyek).
-var BOBOT_FASE = {
-  'Design eksisting': 5,
-  'Denah': 20,
-  'Moodboard': 5,
-  'Design 3D': 35,
-  'Gambar kerja': 35
-};
+// Bobot fase hanya untuk petunjuk di form (bawaan; tiap paket bisa beda di Studio desain).
+// Progres proyek dihitung server (getProgresProyek). Laporan lama bernama fase lama → ditampilkan dengan moonaFaseDesain().
+var BOBOT_FASE = MOONA_BOBOT_FASE_DESAIN;
 
 
 
@@ -462,7 +457,7 @@ function renderLaps() {
     var foto = p(l,'FotoURL');
     var html = '<div class="lap-card">';
     html += '<div class="lap-head">';
-    html += '<div style="flex:1"><div class="lap-title">' + (p(l,'FaseDesign') || '-') + ' &middot; ' + persen + '%</div>';
+    html += '<div style="flex:1"><div class="lap-title">' + moonaEsc(moonaFaseDesain(p(l,'FaseDesign')) || '-') + ' &middot; ' + persen + '%</div>';
     html += '<div class="lap-sub">' + (pr ? p(pr,'NamaProyek') : '-') + ' &middot; ' + fmtDT(p(l,'Tanggal')) + '</div></div>';
     html += '<span class="lap-status s-' + status.toLowerCase() + '">' + status + '</span>';
     html += '</div>';
@@ -541,7 +536,7 @@ function openApproval(id) {
   if (!l) return;
   var pr = null;
   for (var j = 0; j < projects.length; j++) { if (p(projects[j],'ID') === p(l,'Project_ID')) { pr = projects[j]; break; } }
-  document.getElementById('ap-info').innerHTML = '<strong>' + moonaEsc(pr ? p(pr,'NamaProyek') : '-') + '</strong><br>' + moonaEsc(p(l,'FaseDesign')) + ' &middot; ' + moonaEsc(p(l,'Persentase')) + '% &middot; PIC: ' + moonaEsc(p(l,'PIC')) + '<br><span style="color:var(--text3)">' + moonaEsc(p(l,'Deskripsi')) + '</span>';
+  document.getElementById('ap-info').innerHTML = '<strong>' + moonaEsc(pr ? p(pr,'NamaProyek') : '-') + '</strong><br>' + moonaEsc(moonaFaseDesain(p(l,'FaseDesign'))) + ' &middot; ' + moonaEsc(p(l,'Persentase')) + '% &middot; PIC: ' + moonaEsc(p(l,'PIC')) + '<br><span style="color:var(--text3)">' + moonaEsc(p(l,'Deskripsi')) + '</span>';
   document.getElementById('ap-foto').innerHTML = moonaFotoStrip(p(l,'FotoURL'), { max: 12, size: 400 });
   document.getElementById('ap-catatan').value = '';
   document.getElementById('modal-approve').classList.add('open');

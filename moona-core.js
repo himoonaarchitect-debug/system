@@ -13,8 +13,10 @@ var MOONA_MODULES = [
   { key: 'crm',            nama: 'CRM & Sales',        grup: 'Penjualan',   file: 'moona-v2-crm.html', levels: true },
   { key: 'client-portal',  nama: 'Client Portal',      grup: 'Penjualan',   file: 'moona-v2-client-portal.html' },
   { key: 'content',        nama: 'Content Planner',    grup: 'Penjualan',   file: 'moona-v2-content.html' },
-  { key: 'projects',       nama: 'Project Management', grup: 'Operasional', file: 'moona-v2-projects.html' },
-  { key: 'laporan-design', nama: 'Laporan Design',     grup: 'Operasional', file: 'moona-v2-laporan-design-v4.html' },
+  // Studio desain (khusus desain, eksterior & interior) dan Proyek & lapangan (pembangunan) — dipisah Des 2026.
+  // Kunci modul tetap sama supaya hak akses role tidak berubah: laporan-design = Studio desain, projects = Proyek & lapangan.
+  { key: 'laporan-design', nama: 'Studio desain',      grup: 'Operasional', file: 'moona-v2-studio.html' },
+  { key: 'projects',       nama: 'Proyek & lapangan',  grup: 'Operasional', file: 'moona-v2-projects.html' },
   { key: 'laporan-build',  nama: 'Laporan Build',      grup: 'Operasional', file: 'moona-v2-laporan-build-v4.html' },
   { key: 'aset',           nama: 'Aset',               grup: 'Operasional', file: 'moona-v2-assets.html', levels: true },
   { key: 'finance',        nama: 'Finance',            grup: 'Keuangan',    file: 'moona-v2-finance.html' },
@@ -26,6 +28,11 @@ var MOONA_MODULES = [
   { key: 'activity',       nama: 'Log Aktivitas',      grup: 'Admin',       file: 'moona-v2-activity.html' },
   { key: 'usermgmt',       nama: 'User Management',    grup: 'Admin',       file: 'moona-v2-usermgmt.html' }
 ];
+// Fase desain (Studio desain). Data lama memakai nama lama → tampilkan dengan moonaFaseDesain().
+var MOONA_FASE_DESAIN = ['Survey dan brief', 'Konsep dan denah', 'Persetujuan konsep', 'DED', '3D dan serah terima'];
+var MOONA_BOBOT_FASE_DESAIN = { 'Survey dan brief': 5, 'Konsep dan denah': 20, 'Persetujuan konsep': 5, 'DED': 35, '3D dan serah terima': 35 };
+var MOONA_FASE_LAMA = { 'Design eksisting': 'Survey dan brief', 'Denah': 'Konsep dan denah', 'Moodboard': 'Persetujuan konsep', 'Gambar kerja': 'DED', 'Design 3D': '3D dan serah terima' };
+function moonaFaseDesain(f) { f = String(f == null ? '' : f).trim(); return MOONA_FASE_LAMA[f] || f; }
 // Urutan & judul kelompok menu
 var MOONA_GROUPS = [
   { key: 'Utama',       label: '' },
@@ -362,7 +369,7 @@ var MOONA_ICONS = {
   'crm':'<path d="M3.5 5h17l-6.5 7.6v5.2l-4 2.2v-7.4L3.5 5z"/>',
   'client-portal':'<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.4 2.5 3.6 5.3 3.6 8.5s-1.2 6-3.6 8.5c-2.4-2.5-3.6-5.3-3.6-8.5S9.6 6 12 3.5z"/>',
   'content':'<rect x="3.5" y="4.5" width="17" height="15" rx="2"/><circle cx="9" cy="10" r="1.7"/><path d="M20.5 15.5l-4.8-4.8-8.7 8.8"/>',
-  'projects':'<rect x="3.5" y="7" width="17" height="12.5" rx="2"/><path d="M8.5 7V5.5a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2V7M3.5 12.5h17"/>',
+  'projects':'<path d="M3.5 11.2L12 4.5l8.5 6.7"/><path d="M5.5 9.7v9.8h13V9.7"/><path d="M10 19.5v-5h4v5"/>',
   'laporan-design':'<path d="M4.5 19.5l1-4.2L15.8 5a2.1 2.1 0 0 1 3 3L8.6 18.4l-4.1 1.1z"/><path d="M13.8 7l3 3"/>',
   'laporan-build':'<path d="M3 18.5h18"/><path d="M5 18.5v-3a7 7 0 0 1 14 0v3"/><path d="M10 8.9V6h4v2.9"/><path d="M12 9v5"/>',
   'aset':'<path d="M20.5 7.8L12 3.5 3.5 7.8 12 12.1l8.5-4.3z"/><path d="M3.5 7.8v8.4L12 20.5l8.5-4.3V7.8"/><path d="M12 12.1v8.4"/>',

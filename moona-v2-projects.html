@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Moona v2 — Project Management</title>
+<title>Moona v2 — Proyek &amp; lapangan</title>
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <link rel="manifest" href="/manifest.webmanifest">
 <meta name="theme-color" content="#0F2A4F">
@@ -47,6 +47,8 @@ body{background:var(--bg);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI
 .main{margin-left:220px;flex:1;padding:22px;max-width:1060px}
 .topbar{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:18px;gap:10px;flex-wrap:wrap}
 .page-title{font-size:19px;font-weight:600;color:var(--text)}
+.pm-info-studio{background:var(--brand-bg);color:#1D4F95;border-radius:8px;padding:9px 12px;font-size:12.5px;margin-bottom:10px;line-height:1.5}
+.pm-info-studio a{color:#1D4F95;font-weight:600}
 .page-sub{font-size:11px;color:var(--text3);margin-top:2px}
 .btn{padding:7px 14px;border-radius:var(--radius-sm);border:0.5px solid var(--border2);background:var(--card);color:var(--text);font-size:12px;font-weight:500;cursor:pointer;transition:background .1s;white-space:nowrap}
 .btn:hover{background:var(--bg)}
@@ -367,7 +369,7 @@ textarea.form-input{resize:vertical;min-height:60px;line-height:1.5}
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="moona-ui.css?v=13">
+<link rel="stylesheet" href="moona-ui.css?v=14">
 </head>
 <body>
 <div class="app">
@@ -406,7 +408,7 @@ textarea.form-input{resize:vertical;min-height:60px;line-height:1.5}
 <!-- ═══ DAFTAR PROYEK ═══ -->
 <div id="v-daftar">
   <div class="topbar">
-    <div><div class="page-title">Project Management</div><div class="page-sub">Semua proyek desain &amp; build: progres, biaya, dan termin</div></div>
+    <div><div class="page-title">Proyek &amp; lapangan</div><div class="page-sub">Proyek pembangunan: progres, biaya, dan termin · proyek desain ada di <a href="moona-v2-studio.html" style="color:var(--brand)">Studio desain</a></div></div>
     <button class="btn btn-primary kelola" onclick="openProjForm()">+ Proyek baru</button>
   </div>
 
@@ -422,11 +424,12 @@ textarea.form-input{resize:vertical;min-height:60px;line-height:1.5}
     <div class="pm-filter">
       <input class="form-input pm-cari" id="pm-cari" type="search" placeholder="Cari proyek, klien, atau PIC" oninput="renderDaftar()" aria-label="Cari proyek">
       <div class="pm-seg" id="pm-seg-status" role="group" aria-label="Status proyek"></div>
-      <select class="form-input pm-sel" id="pm-f-tipe" onchange="renderDaftar()" aria-label="Tipe proyek"><option value="">Semua tipe</option><option value="Build">Build</option><option value="Design">Desain</option><option value="Design+Build">Desain + build</option></select>
+      <select class="form-input pm-sel" id="pm-f-tipe" onchange="renderDaftar()" aria-label="Tipe proyek"><option value="bangun" selected>Pembangunan</option><option value="Build">Build</option><option value="Design+Build">Desain + build</option><option value="Design">Desain saja</option><option value="">Semua tipe</option></select>
       <select class="form-input pm-sel" id="pm-f-layanan" onchange="renderDaftar()" aria-label="Layanan"><option value="">Semua layanan</option><option>Interior</option><option>Eksterior</option></select>
     </div>
     <div class="card">
       <div class="card-header"><span class="card-title">Proyek</span><span class="pm-muted" id="pm-jumlah"></span></div>
+      <div class="pm-info-studio" id="pm-info-studio" hidden>Proyek desain saja dikelola di <a href="moona-v2-studio.html">Studio desain</a>: fase, paket, revisi, dan jadwal tim desain. Di sini tetap bisa dilihat untuk nilai kontrak dan termin.</div>
       <div id="pm-tabel"><div class="loading">Memuat proyek...</div></div>
     </div>
     <div class="pm-catatan" id="pm-catatan"></div>
@@ -466,7 +469,7 @@ textarea.form-input{resize:vertical;min-height:60px;line-height:1.5}
 
 <!-- ═══ DETAIL PROYEK ═══ -->
 <div id="v-detail" style="display:none">
-  <div class="pm-crumb"><a href="moona-v2-projects.html" onclick="return kembaliKeDaftar(event)">Project Management</a><span aria-hidden="true">/</span><span id="dp-crumb">–</span></div>
+  <div class="pm-crumb"><a href="moona-v2-projects.html" onclick="return kembaliKeDaftar(event)">Proyek &amp; lapangan</a><span aria-hidden="true">/</span><span id="dp-crumb">–</span></div>
   <div class="pm-head">
     <div style="min-width:0">
       <h1 class="pm-judul" id="dp-name">–</h1>
@@ -519,7 +522,7 @@ textarea.form-input{resize:vertical;min-height:60px;line-height:1.5}
       <div class="pm-panel" id="lapbuild-rows"><div class="loading">Memuat...</div></div>
     </div>
     <div class="card" id="lap-design-card">
-      <div class="card-header"><span class="card-title">Laporan design</span><a class="pm-link" id="lnk-lapdesign" href="moona-v2-laporan-design-v4.html">Buka di Laporan Design →</a></div>
+      <div class="card-header"><span class="card-title">Laporan desain</span><a class="pm-link" id="lnk-lapdesign" href="moona-v2-studio.html">Buka di Studio desain →</a></div>
       <div class="pm-panel" id="lapdesign-rows"><div class="loading">Memuat...</div></div>
     </div>
   </div>
@@ -623,7 +626,7 @@ textarea.form-input{resize:vertical;min-height:60px;line-height:1.5}
 </div>
 
 <div class="toast" id="toast"></div>
-<script src="moona-core.js?v=13"></script>
+<script src="moona-core.js?v=14"></script>
 <script>
 const API=MOONA_API;
 
@@ -796,13 +799,11 @@ function renderGantt() {
   const pr = projects.find(x => p(x,'ID') === selectedId);
   if (!pr) return;
 
-  const tipe = p(pr,'TipeProyek');
-  const isBuild = tipe === 'Build';
-
-  if (isBuild) {
+  // Jadwal tim desain (tugas per drafter) pindah ke Studio desain; di sini jadwal pembangunan
+  if (layananOf(pr).build) {
     _renderBuildGantt(pr, container);
   } else {
-    _renderDesignGantt(pr, container);
+    container.innerHTML = '<div class="empty" style="padding:40px 20px">Jadwal tim desain untuk proyek ini ada di Studio desain.<br><a class="btn btn-sm" style="margin-top:10px;display:inline-block" href="moona-v2-studio.html?proyek=' + encodeURIComponent(selectedId || '') + '">Buka Studio desain →</a></div>';
   }
 }
 
@@ -1683,8 +1684,8 @@ async function loadUsers(){
   }catch(e){}
 }
 
-// Bobot fase design — harus sinkron dengan moona-v2-laporan-design-v4.html
-const BOBOT_FASE_DESIGN={'Design eksisting':5,'Denah':20,'Moodboard':5,'Design 3D':35,'Gambar kerja':35};
+// Cadangan kalau server belum mengirim progres: bobot bawaan 5 fase (moona-core.js); nama fase lama dibaca dengan moonaFaseDesain
+const BOBOT_FASE_DESIGN=MOONA_BOBOT_FASE_DESAIN;
 
 function calcProjProgress(projId){
   const pr=projects.find(x=>p(x,'ID')===projId);
@@ -1708,7 +1709,7 @@ function calcProjProgress(projId){
     // Ambil max persentase per fase (revisi terbaru menang)
     const faseMap={};
     lapItems.forEach(l=>{
-      const f=p(l,'FaseDesign');const pct=parseFloat(p(l,'Persentase')||0);
+      const f=moonaFaseDesain(p(l,'FaseDesign'));const pct=parseFloat(p(l,'Persentase')||0);
       if(!faseMap[f]||pct>faseMap[f])faseMap[f]=pct;
     });
     // Weighted sum: Σ (max%fase / 100) × bobot fase
@@ -1730,7 +1731,7 @@ function calcProjProgress(projId){
 
 // ── Bantu tampilan ──
 const STATUS_LABEL={Aktif:'Aktif',Hold:'Ditahan',Finish:'Selesai',Cancel:'Batal'};
-const FASE_DESAIN=['Design eksisting','Denah','Moodboard','Design 3D','Gambar kerja'];
+const FASE_DESAIN=MOONA_FASE_DESAIN;
 function statusOf(pr){const s=p(pr,'StatusProyek')||'Aktif';return STATUS_LABEL[s]?s:'Aktif';}
 // Rupiah selalu ditulis penuh (Rp 312.000.000)
 function rpPenuh(n){const v=Math.round(Number(n)||0);return (v<0?'−':'')+'Rp '+Math.abs(v).toLocaleString('id-ID');}
@@ -1782,25 +1783,27 @@ function bar(pct,warna){const w=Math.max(0,Math.min(100,Number(pct)||0));return 
 
 // ── DAFTAR ──
 function renderSegStatus(){
-  const n={Aktif:0,Hold:0,Finish:0,Cancel:0};projects.forEach(pr=>{n[statusOf(pr)]++;});
+  const n={Aktif:0,Hold:0,Finish:0,Cancel:0},dasar=projects.filter(lolosTipe);dasar.forEach(pr=>{n[statusOf(pr)]++;});
   const opsi=[['Aktif','Aktif'],['Hold','Ditahan'],['Finish','Selesai'],['Cancel','Batal'],['Semua','Semua']];
-  document.getElementById('pm-seg-status').innerHTML=opsi.map(([k,l])=>'<button type="button" class="'+(fStatus===k?'on':'')+'" aria-pressed="'+(fStatus===k)+'" onclick="fStatus=\''+k+'\';renderDaftar()">'+l+'<small>'+(k==='Semua'?projects.length:n[k])+'</small></button>').join('');
+  document.getElementById('pm-seg-status').innerHTML=opsi.map(([k,l])=>'<button type="button" class="'+(fStatus===k?'on':'')+'" aria-pressed="'+(fStatus===k)+'" onclick="fStatus=\''+k+'\';renderDaftar()">'+l+'<small>'+(k==='Semua'?dasar.length:n[k])+'</small></button>').join('');
 }
+// Proyek & lapangan menampilkan proyek yang ada pembangunannya (Build, Desain + build). Desain saja ada di Studio desain.
+function lolosTipe(pr){const el=document.getElementById('pm-f-tipe'),t=el?el.value:'bangun';if(t==='bangun')return layananOf(pr).build;return !t||p(pr,'TipeProyek')===t;}
 function filterDaftar(){
   const q=(document.getElementById('pm-cari').value||'').trim().toLowerCase();
-  const tipe=document.getElementById('pm-f-tipe').value,lay=document.getElementById('pm-f-layanan').value;
+  const lay=document.getElementById('pm-f-layanan').value;
   return projects.filter(pr=>{
     if(fStatus!=='Semua'&&statusOf(pr)!==fStatus)return false;
-    if(tipe&&p(pr,'TipeProyek')!==tipe)return false;
+    if(!lolosTipe(pr))return false;
     if(lay&&p(pr,'TipeLayanan')!==lay)return false;
     if(q&&[p(pr,'NamaProyek'),p(pr,'NamaKlien'),p(pr,'PIC')].join(' ').toLowerCase().indexOf(q)<0)return false;
     return true;
   });
 }
 function renderKpi(){
-  const aktif=projects.filter(pr=>statusOf(pr)==='Aktif');
+  const aktif=projects.filter(pr=>statusOf(pr)==='Aktif'&&lolosTipe(pr));
   const nb=aktif.filter(pr=>faseBuild(progOf(p(pr,'ID')))).length;
-  const k=[['Proyek aktif',String(aktif.length),nb+' build · '+(aktif.length-nb)+' desain','']];
+  const k=[['Proyek aktif',String(aktif.length),nb+' tahap build · '+(aktif.length-nb)+' tahap desain','']];
   const sehat=aktif.map(pr=>sehatOf(pr));
   if(KS){
     let nilai=0,nama=[],belum=0,piutang=0;
@@ -1831,7 +1834,9 @@ function renderDaftar(){
     if(a.s.urut!==b.s.urut)return a.s.urut-b.s.urut;
     return (moonaISODate(p(a.pr,'TanggalMulai'))||'9').localeCompare(moonaISODate(p(b.pr,'TanggalMulai'))||'9');
   });
-  const total=fStatus==='Semua'?projects.length:projects.filter(pr=>statusOf(pr)===fStatus).length;
+  const dasar=projects.filter(lolosTipe),total=fStatus==='Semua'?dasar.length:dasar.filter(pr=>statusOf(pr)===fStatus).length;
+  const tipeNow=document.getElementById('pm-f-tipe').value,info=document.getElementById('pm-info-studio');
+  if(info)info.hidden=tipeNow!=='Design';
   document.getElementById('pm-jumlah').textContent=list.length+(list.length!==total?' dari '+total:'')+' proyek'+(fStatus!=='Semua'?' '+STATUS_LABEL[fStatus].toLowerCase():'');
   document.getElementById('pm-catatan').innerHTML=KS?'Kesehatan proyek build: <strong>Sehat</strong> kalau biaya terpakai tidak melebihi progres fisik, <strong>Waspada</strong> kalau lebih '+KS.batas.waspada+'–'+(KS.batas.boncos-1)+' poin, <strong>Boncos</strong> kalau lebih '+KS.batas.boncos+' poin. Anggaran biaya sementara = nilai kontrak dikurangi target margin '+KS.targetMargin+'%. Proyek desain dinilai dari target selesai.':'Status kesehatan dinilai dari target selesai dan progres.';
   if(!list.length){el.innerHTML='<div class="empty">'+(projects.length?'Tidak ada proyek yang cocok dengan filter.':'Belum ada proyek.')+'</div>';return;}
@@ -1967,8 +1972,8 @@ function kartuRab(pr,g){
     '<div class="pm-catatan">Nilai terpasang = RAB jual × progres. Anggaran HPP dan biaya per kelompok menyusul saat RAB HPP dibuat.</div></div>';
 }
 function kartuFase(g){
-  const bobot={'Design eksisting':5,'Denah':20,'Moodboard':5,'Design 3D':35,'Gambar kerja':35},f=g.fase||{};
-  return '<div class="pm-box"><div class="pm-box-head"><div class="pm-box-title">Fase desain <span class="pm-box-sub">dari laporan design yang disetujui</span></div><button class="pm-link" onclick="bukaTab(\'laporan\')">Lihat laporan →</button></div>'+
+  const bobot=g.bobot||MOONA_BOBOT_FASE_DESAIN,f=g.fase||{};
+  return '<div class="pm-box"><div class="pm-box-head"><div class="pm-box-title">Fase desain <span class="pm-box-sub">dari laporan desain yang disetujui</span></div><a class="pm-link" href="moona-v2-studio.html?proyek='+encodeURIComponent(selectedId||'')+'">Buka di Studio desain →</a></div>'+
     FASE_DESAIN.map(k=>'<div class="pm-fase"><span>'+k+'<small>bobot '+bobot[k]+'%</small></span>'+bar(f[k]||0,(f[k]||0)>=100?'var(--green)':'')+'<b>'+persen(f[k]||0)+'</b></div>').join('')+
     (g.desain===null||g.desain===undefined?'':'<div class="pm-catatan">Progres desain '+persen(g.desain)+' = jumlah (persen fase × bobot fase).</div>')+'</div>';
 }
@@ -2010,7 +2015,7 @@ function htmlLapBuild(gr){
     (typeof moonaFotoStrip==='function'?moonaFotoStrip(gr.foto,{max:4,size:240}):'')+'</div><div>'+badgeLap(gr.status)+'</div></div>';
 }
 function htmlLapDesign(l){
-  return '<div class="pm-lap"><div class="pm-lap-tgl">'+esc(fmtDate(p(l,'Tanggal')))+'</div><div style="min-width:0"><div class="pm-lap-judul">'+esc(p(l,'FaseDesign')||'–')+' '+esc(p(l,'Persentase')||'0')+'%</div>'+
+  return '<div class="pm-lap"><div class="pm-lap-tgl">'+esc(fmtDate(p(l,'Tanggal')))+'</div><div style="min-width:0"><div class="pm-lap-judul">'+esc(moonaFaseDesain(p(l,'FaseDesign'))||'–')+' '+esc(p(l,'Persentase')||'0')+'%</div>'+
     (p(l,'Deskripsi')?'<div class="pm-lap-item">'+esc(p(l,'Deskripsi'))+'</div>':'')+
     '<div class="pm-lap-meta">'+esc(p(l,'PIC')||'–')+(p(l,'AssignKe')?' → '+esc(p(l,'AssignKe')):'')+'</div>'+
     (p(l,'CatatanApproval')?'<div class="pm-lap-kendala">Catatan: '+esc(p(l,'CatatanApproval'))+'</div>':'')+
@@ -2024,8 +2029,8 @@ function kartuLaporan(pr,lay){
       (g.length?g.slice(0,4).map(htmlLapBuild).join(''):'<div class="pm-kosong">Belum ada laporan lapangan.</div>')+'</div>';
   }
   const ld=lapDesign.filter(l=>p(l,'Project_ID')===id).slice().reverse();
-  return '<div class="pm-box"><div class="pm-box-head"><div class="pm-box-title">Laporan design terbaru</div><button class="pm-link" onclick="bukaTab(\'laporan\')">Semua laporan ('+ld.length+') →</button></div>'+
-    (ld.length?ld.slice(0,4).map(htmlLapDesign).join(''):'<div class="pm-kosong">Belum ada laporan design.</div>')+'</div>';
+  return '<div class="pm-box"><div class="pm-box-head"><div class="pm-box-title">Laporan desain terbaru</div><a class="pm-link" href="moona-v2-studio.html?proyek='+encodeURIComponent(id)+'">Studio desain ('+ld.length+') →</a></div>'+
+    (ld.length?ld.slice(0,4).map(htmlLapDesign).join(''):'<div class="pm-kosong">Belum ada laporan desain.</div>')+'</div>';
 }
 function kartuInfo(pr,ks){
   const st=statusOf(pr),ed=(f,t)=>KELOLA_PM?'<button class="pm-ed" onclick="'+f+'()">'+t+'</button>':'';
@@ -2050,9 +2055,9 @@ function renderTugasRingkas(){
   const isi=list.length?list.slice().sort((a,b)=>(moonaISODate(p(a,'TanggalMulai'))||'').localeCompare(moonaISODate(p(b,'TanggalMulai'))||'')).slice(0,6).map(t=>{
     const st0=p(t,'Status')||'Belum mulai',telat=st0!=='Selesai'&&moonaISODate(p(t,'TanggalSelesai'))&&moonaISODate(p(t,'TanggalSelesai'))<moonaToday();
     const st=telat?'Lewat tenggat':st0,kode=telat?'boncos':st0==='Selesai'?'sehat':st0==='On Progress'?'info':st0==='Paused'?'waspada':'netral';
-    return '<div class="pm-tugas"><div style="min-width:0"><div style="font-weight:600">'+esc(p(t,'StaffNama')||'–')+'</div><div class="pm-sub">'+esc(p(t,'FaseDesign')||'Tugas')+' · '+esc(tglPendek(p(t,'TanggalMulai')))+'–'+esc(tglPendek(p(t,'TanggalSelesai')))+'</div></div><span class="pm-badge pm-b-'+kode+'">'+esc(st)+'</span></div>';
+    return '<div class="pm-tugas"><div style="min-width:0"><div style="font-weight:600">'+esc(p(t,'StaffNama')||'–')+'</div><div class="pm-sub">'+esc(moonaFaseDesain(p(t,'FaseDesign'))||'Tugas')+' · '+esc(tglPendek(p(t,'TanggalMulai')))+'–'+esc(tglPendek(p(t,'TanggalSelesai')))+'</div></div><span class="pm-badge pm-b-'+kode+'">'+esc(st)+'</span></div>';
   }).join(''):'<div class="pm-kosong">Belum ada tugas untuk proyek ini.</div>';
-  el.innerHTML='<div class="pm-box-head"><div class="pm-box-title">Tugas &amp; jadwal</div><button class="pm-link" onclick="bukaTab(\'gantt\')">Atur jadwal →</button></div>'+isi;
+  el.innerHTML='<div class="pm-box-head"><div class="pm-box-title">Tugas tim desain</div><a class="pm-link" href="moona-v2-studio.html?proyek='+encodeURIComponent(selectedId||'')+'">Atur di Studio desain →</a></div>'+isi;
 }
 
 function renderRAB(){
@@ -2116,7 +2121,7 @@ function renderLapDesign(){
   const pr=projects.find(x=>p(x,'ID')===selectedId)||{};
   const card=document.getElementById('lap-design-card');
   if(card)card.style.display=layananOf(pr).desain?'':'none';
-  const lnk=document.getElementById('lnk-lapdesign');if(lnk)lnk.href='moona-v2-laporan-design-v4.html?project='+encodeURIComponent(selectedId||'');
+  const lnk=document.getElementById('lnk-lapdesign');if(lnk)lnk.href='moona-v2-studio.html?proyek='+encodeURIComponent(selectedId||'');
   const items=lapDesign.filter(l=>p(l,'Project_ID')===selectedId);
   const el=document.getElementById('lapdesign-rows');
   if(!items.length){el.innerHTML='<div class="empty">Belum ada laporan design untuk proyek ini.</div>';return;}

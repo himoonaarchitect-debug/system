@@ -1,0 +1,920 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Moona v2 — Studio desain</title>
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#0F2A4F">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Moona Hub">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+[hidden]{display:none!important}
+:root{
+  --bg:#f8f7f4;--card:#fff;--border:#e5e3dc;--border2:#d0cec7;
+  --text:#1a1a18;--text2:#6b6a64;--text3:#9d9b94;
+  --brand:#406EB6;--brand-bg:#E8F0FA;
+  --purple:#534AB7;--purple-bg:#EEEDFE;
+  --teal:#0F6E56;--teal-bg:#E1F5EE;
+  --amber:#854F0B;--amber-bg:#FAEEDA;
+  --red:#A32D2D;--red-bg:#FCEBEB;
+  --green:#3B6D11;--green-bg:#EAF3DE;
+  --blue:#185FA5;--blue-bg:#E6F1FB;
+  --gray:#5F5E5A;--gray-bg:#F1EFE8;
+  --coral-mid:#D85A30;--coral-bg:#FAECE7;
+  --radius:10px;--radius-sm:6px;
+}
+body{background:var(--bg);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;color:var(--text);font-size:14px;min-height:100vh}
+.app{display:flex;min-height:100vh}
+.sidebar{width:220px;min-width:220px;background:var(--card);border-right:0.5px solid var(--border);position:fixed;top:0;left:0;height:100vh;z-index:10;overflow-y:auto}
+.main{margin-left:220px;flex:1;padding:22px;max-width:1240px;min-width:0}
+.topbar{display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:18px;gap:12px;flex-wrap:wrap}
+.page-title{font-size:22px;font-weight:700;letter-spacing:-.01em}
+.sd-crumb{font-size:12px;color:var(--text3);margin-bottom:3px}
+.sd-aksi{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.btn{padding:7px 14px;border-radius:var(--radius-sm);border:0.5px solid var(--border2);background:var(--card);color:var(--text);font-size:12.5px;font-weight:600;cursor:pointer;white-space:nowrap;font-family:inherit;text-decoration:none;display:inline-flex;align-items:center;gap:6px}
+.btn:hover{background:var(--bg)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn-primary{background:var(--brand);color:#fff;border-color:var(--brand)}
+.btn-primary:hover{opacity:.92;background:var(--brand)}
+.btn-sm{padding:5px 10px;font-size:11.5px}
+.btn-merah{color:var(--red);border-color:#E7B9B9}
+.form-group{margin-bottom:12px}
+.form-label{display:block;font-size:12px;font-weight:600;color:var(--text2);margin-bottom:5px}
+.form-input{width:100%;padding:8px 10px;border:0.5px solid var(--border2);border-radius:var(--radius-sm);font-size:13px;font-family:inherit;background:var(--card);color:var(--text)}
+.form-hint{font-size:11.5px;color:var(--text3);margin-top:4px;line-height:1.45}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.req{color:var(--red)}
+.modal-overlay{position:fixed;inset:0;background:rgba(10,20,40,.45);display:none;align-items:flex-start;justify-content:center;z-index:100;padding:40px 14px;overflow-y:auto}
+.modal-overlay.open{display:flex}
+.modal{background:var(--card);border-radius:12px;width:100%;max-width:520px}
+.modal-lg{max-width:860px}
+.modal-header{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;border-bottom:0.5px solid var(--border)}
+.modal-title{font-size:15px;font-weight:700}
+.modal-close{background:none;border:0;font-size:16px;cursor:pointer;color:var(--text3);padding:4px 8px;border-radius:6px}
+.modal-body{padding:16px 18px}
+.modal-footer{display:flex;justify-content:flex-end;gap:8px;padding:12px 18px;border-top:0.5px solid var(--border);flex-wrap:wrap}
+.toast{position:fixed;bottom:20px;right:20px;background:#13223A;color:#fff;padding:10px 16px;border-radius:8px;font-size:13px;opacity:0;transform:translateY(8px);transition:all .2s;z-index:200;pointer-events:none;max-width:calc(100vw - 40px)}
+.toast.show{opacity:1;transform:none}
+.empty{padding:22px 12px;text-align:center;color:var(--text3);font-size:12.5px;line-height:1.55}
+
+/* ── Studio desain ── */
+.sd-kpi{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:16px}
+.sd-kpi .stat{background:var(--card);border:0.5px solid var(--border);border-radius:12px;padding:14px 16px;min-width:0}
+.sd-kpi .stat-label{font-size:12px;color:var(--text2);font-weight:600}
+.sd-kpi .stat-val{font-size:26px;font-weight:750;margin-top:4px;letter-spacing:-.01em}
+.sd-kpi .stat-note{font-size:11.5px;color:var(--text3);margin-top:3px;line-height:1.4}
+.sd-kpi .stat-note.warn{color:var(--amber)}.sd-kpi .stat-note.ok{color:var(--green)}
+.sd-card{background:var(--card);border:0.5px solid var(--border);border-radius:12px;padding:16px 18px;margin-bottom:16px;min-width:0}
+.sd-card-h{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.sd-card-t{font-size:15px;font-weight:700}
+.sd-card-s{font-size:11.5px;color:var(--text3)}
+.sd-filter{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.sd-seg{display:inline-flex;gap:4px;flex-wrap:wrap}
+.sd-seg button{padding:5px 10px;border-radius:7px;border:0.5px solid var(--border2);background:var(--card);font-size:12px;font-weight:600;color:var(--text2);cursor:pointer;font-family:inherit}
+.sd-seg button[aria-pressed="true"]{background:var(--brand);border-color:var(--brand);color:#fff}
+.sd-cari{padding:6px 9px;border:0.5px solid var(--border2);border-radius:7px;font-size:12.5px;font-family:inherit;min-width:180px}
+.sd-tabel-wrap{overflow-x:auto;margin:0 -4px}
+.sd-tabel{width:100%;border-collapse:collapse;font-size:12.5px;min-width:900px}
+.sd-tabel th{text-align:left;font-size:11.5px;color:var(--text3);font-weight:600;padding:8px 8px;border-bottom:0.5px solid var(--border);white-space:nowrap}
+.sd-tabel td{padding:10px 8px;border-bottom:0.5px solid var(--border);vertical-align:middle}
+.sd-tabel tbody tr{cursor:pointer}
+.sd-tabel tbody tr:hover td{background:#F7F9FC}
+.sd-tabel tbody tr.pilih td{background:var(--brand-bg)}
+.sd-tabel tbody tr:focus-visible{outline:2px solid var(--brand);outline-offset:-2px}
+.sd-nama{font-weight:700;color:var(--text)}
+.sd-sub{font-size:11px;color:var(--text3);margin-top:1px}
+.sd-chip{display:inline-block;padding:2px 8px;border-radius:7px;font-size:11px;font-weight:600;white-space:nowrap;line-height:1.5}
+.c-abu{background:var(--gray-bg);color:var(--gray)}.c-biru{background:var(--blue-bg);color:var(--blue)}
+.c-hijau{background:var(--green-bg);color:var(--green)}.c-amber{background:var(--amber-bg);color:var(--amber)}
+.c-merah{background:var(--red-bg);color:var(--red)}.c-ungu{background:var(--purple-bg);color:var(--purple)}
+.sd-prog{display:flex;align-items:center;gap:8px;min-width:110px}
+.sd-bar{flex:1;height:6px;background:#E9EDF3;border-radius:4px;overflow:hidden;min-width:50px}
+.sd-bar i{display:block;height:100%;background:var(--brand);border-radius:4px}
+.sd-telat{color:var(--red);font-weight:600}
+.sd-grid{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(0,1fr);gap:16px;align-items:start}
+.sd-fase{display:flex;align-items:flex-start;gap:12px;padding:12px 0;border-bottom:0.5px solid var(--border)}
+.sd-fase:last-child{border-bottom:0}
+.sd-no{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12.5px;font-weight:700;flex-shrink:0;background:var(--gray-bg);color:var(--gray);border:1px solid #DDDAD1}
+.sd-no.selesai{background:#1F7A4D;color:#fff;border-color:#1F7A4D}
+.sd-no.kini{background:#1D4FAE;color:#fff;border-color:#1D4FAE}
+.sd-fase-isi{flex:1;min-width:0}
+.sd-fase-n{font-weight:700;font-size:13.5px}
+.sd-fase-m{font-size:11.5px;color:var(--text3);margin-top:2px;line-height:1.5}
+.sd-fase-k{display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex-shrink:0}
+.sd-deliv{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.sd-dv{padding:5px 10px;border-radius:8px;font-size:12px;font-weight:600;border:0;font-family:inherit;line-height:1.4}
+.sd-dv.belum{background:var(--gray-bg);color:var(--gray)}
+.sd-dv.berjalan{background:var(--blue-bg);color:var(--blue)}
+.sd-dv.selesai{background:var(--green-bg);color:var(--green)}
+button.sd-dv{cursor:pointer}
+button.sd-dv:hover{box-shadow:0 0 0 2px rgba(64,110,182,.25)}
+.sd-h3{font-size:13px;font-weight:700;margin:16px 0 4px}
+.sd-catatan{font-size:11.5px;color:var(--text3);margin-top:10px;line-height:1.5}
+.sd-meta{font-size:12px;color:var(--text2);display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.sd-rev{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-bottom:0.5px solid var(--border);font-size:12.5px}
+.sd-rev:last-child{border-bottom:0}
+.sd-rev-t{font-size:11.5px;color:var(--text3);white-space:nowrap;width:52px;flex-shrink:0;padding-top:2px}
+.sd-x{background:none;border:0;color:var(--text3);cursor:pointer;font-size:13px;padding:2px 6px;border-radius:6px;margin-left:auto}
+.sd-x:hover{color:var(--red);background:var(--red-bg)}
+.sd-appr{display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:0.5px solid var(--border)}
+.sd-appr:last-child{border-bottom:0}
+.sd-appr-isi{flex:1;min-width:0;font-size:12.5px}
+.sd-appr-isi b{display:block;font-size:13px}
+.sd-beban{display:grid;grid-template-columns:minmax(0,110px) 1fr auto;gap:8px 10px;align-items:center;font-size:12.5px}
+.sd-beban .n{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sd-beban .v{font-size:11.5px;color:var(--text3);white-space:nowrap;text-align:right}
+.sd-mtabel{width:100%;border-collapse:collapse;font-size:12px}
+.sd-mtabel th{text-align:left;color:var(--text3);font-weight:600;font-size:11px;padding:5px 4px;border-bottom:0.5px solid var(--border)}
+.sd-mtabel td{padding:6px 4px;border-bottom:0.5px solid var(--border)}
+.sd-mtabel td.r,.sd-mtabel th.r{text-align:right}
+.sd-info{background:var(--amber-bg);color:var(--amber);border-radius:8px;padding:9px 12px;font-size:12.5px;margin-bottom:14px;line-height:1.5}
+.sd-pilih{display:inline-flex;gap:6px}
+.sd-pilih button{padding:6px 12px;border-radius:8px;border:0.5px solid var(--border2);background:var(--card);font-size:12.5px;font-weight:600;cursor:pointer;font-family:inherit;color:var(--text2)}
+.sd-pilih button[aria-pressed="true"]{background:var(--brand);border-color:var(--brand);color:#fff}
+.pk-row{border:0.5px solid var(--border);border-radius:10px;padding:12px;margin-bottom:10px}
+.pk-row.nonaktif{opacity:.6}
+.pk-grid{display:grid;grid-template-columns:130px 1fr 150px;gap:10px}
+.pk-bobot{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.pk-bobot input{text-align:center}
+.pk-bobot small{display:block;font-size:10.5px;color:var(--text3);text-align:center;margin-bottom:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gantt-wrap{margin-top:6px}
+@media (max-width:1100px){.sd-grid{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:960px){.sd-kpi{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:768px){.main{margin-left:0;padding:14px}.pk-grid{grid-template-columns:1fr}.form-row{grid-template-columns:1fr}.sd-card{padding:14px}.sd-fase-k{max-width:45%}}
+@media (max-width:420px){.sd-kpi .stat-val{font-size:22px}.sd-kpi{gap:8px}.sd-kpi .stat{padding:12px}}
+</style>
+<link rel="stylesheet" href="moona-ui.css?v=14">
+</head>
+<body>
+<div class="app">
+<div class="sidebar"></div>
+<div class="main" id="main-content">
+  <div class="topbar">
+    <div>
+      <div class="sd-crumb" id="sd-crumb">Studio desain</div>
+      <h1 class="page-title">Proyek desain</h1>
+    </div>
+    <div class="sd-aksi">
+      <a class="btn" id="btn-laporan" href="moona-v2-laporan-design-v4.html">Laporan harian</a>
+      <button class="btn" type="button" id="btn-paket" hidden>Pengaturan paket</button>
+    </div>
+  </div>
+  <div id="sd-pesan"></div>
+  <div class="sd-kpi" id="sd-kpi" aria-live="polite"><div class="stat"><div class="stat-label">Memuat…</div></div></div>
+
+  <section class="sd-card" aria-labelledby="sd-t-aktif">
+    <div class="sd-card-h">
+      <span class="sd-card-t" id="sd-t-aktif">Proyek aktif</span>
+      <div class="sd-filter">
+        <div class="sd-seg" id="f-tampil" role="group" aria-label="Tampilkan">
+          <button type="button" data-v="aktif" aria-pressed="true">Aktif</button>
+          <button type="button" data-v="selesai" aria-pressed="false">Desain selesai</button>
+          <button type="button" data-v="semua" aria-pressed="false">Semua</button>
+        </div>
+        <div class="sd-seg" id="f-layanan" role="group" aria-label="Layanan">
+          <button type="button" data-v="" aria-pressed="true">Semua layanan</button>
+          <button type="button" data-v="Eksterior" aria-pressed="false">Eksterior</button>
+          <button type="button" data-v="Interior" aria-pressed="false">Interior</button>
+        </div>
+        <input class="sd-cari" id="f-cari" type="search" placeholder="Cari proyek, klien, drafter" aria-label="Cari proyek">
+      </div>
+    </div>
+    <div class="sd-tabel-wrap" id="sd-tabel"><div class="empty">Memuat proyek…</div></div>
+  </section>
+
+  <div class="sd-grid">
+    <div>
+      <section class="sd-card" id="sd-detail" aria-live="polite"></section>
+      <section class="sd-card" id="sd-jadwal"></section>
+    </div>
+    <div>
+      <section class="sd-card" id="sd-approval"></section>
+      <section class="sd-card" id="sd-beban"></section>
+      <section class="sd-card" id="sd-revisi"></section>
+    </div>
+  </div>
+</div>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<!-- Atur paket & luas proyek -->
+<div class="modal-overlay" id="m-proyek" role="dialog" aria-modal="true" aria-labelledby="m-proyek-t">
+  <div class="modal">
+    <div class="modal-header"><span class="modal-title" id="m-proyek-t">Paket &amp; luas</span><button class="modal-close" type="button" data-tutup aria-label="Tutup">✕</button></div>
+    <div class="modal-body">
+      <div id="mp-crm"></div>
+      <div class="form-group"><label class="form-label" for="mp-paket">Paket</label><select class="form-input" id="mp-paket"></select></div>
+      <div class="form-group"><label class="form-label" for="mp-luas">Luas (m²)</label><input class="form-input" id="mp-luas" inputmode="decimal" placeholder="mis. 216"></div>
+      <div class="form-hint" id="mp-nilai"></div>
+      <div class="form-group" style="margin-top:12px"><label class="form-label" for="mp-catatan">Catatan (opsional)</label><input class="form-input" id="mp-catatan" maxlength="500" placeholder="mis. add-on visual 2 ruang"></div>
+      <div id="mp-err" class="form-hint" style="color:var(--red)" hidden></div>
+    </div>
+    <div class="modal-footer"><button class="btn" type="button" data-tutup>Batal</button><button class="btn btn-primary" type="button" id="mp-simpan">Simpan</button></div>
+  </div>
+</div>
+
+<!-- Catat revisi -->
+<div class="modal-overlay" id="m-revisi" role="dialog" aria-modal="true" aria-labelledby="m-revisi-t">
+  <div class="modal">
+    <div class="modal-header"><span class="modal-title" id="m-revisi-t">Catat revisi</span><button class="modal-close" type="button" data-tutup aria-label="Tutup">✕</button></div>
+    <div class="modal-body">
+      <p class="form-hint" style="margin:0 0 12px">Belum ada batas revisi. Semua revisi dicatat dulu supaya nanti bisa dianalisa berapa batas yang pas per paket dan per tahap.</p>
+      <div class="form-group"><label class="form-label" for="mr-fase">Tahap yang direvisi</label><select class="form-input" id="mr-fase"></select></div>
+      <div class="form-group"><span class="form-label" id="mr-jenis-l">Jenis revisi</span>
+        <div class="sd-pilih" id="mr-jenis" role="group" aria-labelledby="mr-jenis-l"><button type="button" data-v="Minor" aria-pressed="true">Minor</button><button type="button" data-v="Mayor" aria-pressed="false">Mayor</button></div>
+        <div class="form-hint">Minor: ubahan kecil tanpa mengubah konsep. Mayor: mengubah denah, konsep, atau bentuk utama.</div></div>
+      <div class="form-group"><label class="form-label" for="mr-tgl">Tanggal permintaan revisi</label><input class="form-input" id="mr-tgl" type="date"></div>
+      <div class="form-group"><label class="form-label" for="mr-catatan">Yang direvisi</label><textarea class="form-input" id="mr-catatan" rows="3" maxlength="500" placeholder="mis. Posisi tangga dipindah ke belakang"></textarea></div>
+      <div id="mr-err" class="form-hint" style="color:var(--red)" hidden></div>
+    </div>
+    <div class="modal-footer"><button class="btn" type="button" data-tutup>Batal</button><button class="btn btn-primary" type="button" id="mr-simpan">Simpan revisi</button></div>
+  </div>
+</div>
+
+<!-- Tolak laporan -->
+<div class="modal-overlay" id="m-tolak" role="dialog" aria-modal="true" aria-labelledby="m-tolak-t">
+  <div class="modal">
+    <div class="modal-header"><span class="modal-title" id="m-tolak-t">Tolak laporan</span><button class="modal-close" type="button" data-tutup aria-label="Tutup">✕</button></div>
+    <div class="modal-body">
+      <div class="form-hint" id="mt-info" style="margin:0 0 10px"></div>
+      <div class="form-group"><label class="form-label" for="mt-catatan">Alasan (dikirim ke drafter)</label><textarea class="form-input" id="mt-catatan" rows="3" maxlength="300" placeholder="mis. Persentase terlalu tinggi, dimensi belum lengkap"></textarea></div>
+      <div id="mt-err" class="form-hint" style="color:var(--red)" hidden></div>
+    </div>
+    <div class="modal-footer"><button class="btn" type="button" data-tutup>Batal</button><button class="btn btn-merah" type="button" id="mt-simpan">Tolak laporan</button></div>
+  </div>
+</div>
+
+<!-- Pengaturan paket -->
+<div class="modal-overlay" id="m-paket" role="dialog" aria-modal="true" aria-labelledby="m-paket-t">
+  <div class="modal modal-lg">
+    <div class="modal-header"><span class="modal-title" id="m-paket-t">Pengaturan paket desain</span><button class="modal-close" type="button" data-tutup aria-label="Tutup">✕</button></div>
+    <div class="modal-body">
+      <div id="pk-info"></div>
+      <div id="pk-list"></div>
+      <button class="btn btn-sm" type="button" id="pk-tambah">+ Tambah paket</button>
+      <div id="pk-err" class="form-hint" style="color:var(--red);margin-top:10px" hidden></div>
+    </div>
+    <div class="modal-footer"><button class="btn" type="button" data-tutup>Batal</button><button class="btn btn-primary" type="button" id="pk-simpan">Simpan paket</button></div>
+  </div>
+</div>
+
+<!-- Tugas tim desain (dipindah dari Project Management) -->
+<div class="modal-overlay" id="modal-assign-task" role="dialog" aria-modal="true" aria-labelledby="at-modal-title">
+  <div class="modal" style="max-width:460px">
+    <div class="modal-header"><span class="modal-title" id="at-modal-title">Assign tugas</span><button class="modal-close" type="button" data-tutup aria-label="Tutup">✕</button></div>
+    <div class="modal-body">
+      <div id="at-info-banner"></div>
+      <div class="form-group"><label class="form-label" for="at-staff">Staff <span class="req">*</span></label><select id="at-staff" class="form-input"></select></div>
+      <div class="form-group"><label class="form-label" for="at-fase">Tahap / pekerjaan <span class="req">*</span></label><select id="at-fase" class="form-input"></select></div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label" for="at-mulai">Tanggal mulai <span class="req">*</span></label><input id="at-mulai" class="form-input" type="date"></div>
+        <div class="form-group"><label class="form-label" for="at-durasi">Durasi (hari)</label><input id="at-durasi" class="form-input" type="number" min="1" placeholder="hari"></div>
+      </div>
+      <div class="form-group"><label class="form-label" for="at-selesai">Tenggat <span class="req">*</span></label><input id="at-selesai" class="form-input" type="date">
+        <div class="form-hint">Isi durasi untuk hitung otomatis, atau isi tenggat langsung.</div></div>
+      <div class="form-group"><label class="form-label" for="at-status">Status</label><select id="at-status" class="form-input"></select></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-merah" type="button" id="at-delete-btn" style="display:none;margin-right:auto">Hapus</button>
+      <button class="btn" type="button" id="at-pause-btn" style="display:none;color:var(--amber)">Pause &amp; lanjut nanti</button>
+      <button class="btn" type="button" data-tutup>Batal</button>
+      <button class="btn btn-primary" type="button" id="save-task-btn">Simpan</button>
+    </div>
+  </div>
+</div>
+<div class="modal-overlay" id="modal-pause-task" role="dialog" aria-modal="true" aria-labelledby="pt-t">
+  <div class="modal" style="max-width:460px">
+    <div class="modal-header"><span class="modal-title" id="pt-t">Pause &amp; split tugas</span><button class="modal-close" type="button" data-tutup aria-label="Tutup">✕</button></div>
+    <div class="modal-body">
+      <div id="pt-info" style="background:var(--bg);padding:10px 12px;border-radius:6px;margin-bottom:14px;font-size:12px;line-height:1.6;color:var(--text2)"></div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label" for="pt-tgl-pause">Tanggal pause <span class="req">*</span></label><input id="pt-tgl-pause" class="form-input" type="date"><div class="form-hint">Hari terakhir dikerjakan.</div></div>
+        <div class="form-group"><label class="form-label" for="pt-tgl-resume">Tanggal lanjut <span class="req">*</span></label><input id="pt-tgl-resume" class="form-input" type="date"><div class="form-hint">Tanggal mulai melanjutkan.</div></div>
+      </div>
+      <div id="pt-summary" style="background:var(--amber-bg);color:var(--amber);padding:8px 11px;border-radius:6px;font-size:12px;margin-bottom:12px;display:none"></div>
+      <div class="form-group"><label class="form-label" for="pt-alasan">Alasan pause <span class="req">*</span></label><textarea id="pt-alasan" class="form-input" rows="3" placeholder="mis. dialihkan ke proyek X (urgent), revisi klien dadakan"></textarea></div>
+      <div class="form-hint">Tugas ini ditandai Paused dengan tenggat = tanggal pause, lalu sistem membuat lanjutan (Belum mulai) untuk sisa harinya mulai tanggal lanjut.</div>
+    </div>
+    <div class="modal-footer"><button class="btn" type="button" data-tutup>Batal</button><button class="btn" type="button" id="save-pause-btn" style="background:var(--amber);color:#fff;border-color:var(--amber)">Pause &amp; split</button></div>
+  </div>
+</div>
+
+<script src="moona-core.js?v=14"></script>
+<script>
+var API = MOONA_API;
+if (!moonaRequireAccess('laporan-design')) throw new Error('Akses ditolak');
+var S = moonaSession() || {};
+
+// ── Hak di halaman ini (server tetap memeriksa ulang) ──
+var PERAN = S.role || '';
+var BISA_ATUR_PROYEK = ['Owner', 'StudioHead', 'OperasionalManager'].indexOf(PERAN) >= 0;   // paket, luas, deliverable
+var BISA_ATUR_PAKET = ['Owner', 'StudioHead'].indexOf(PERAN) >= 0;
+var BISA_APPROVE = ['Owner', 'StudioHead'].indexOf(PERAN) >= 0;
+var BISA_REVISI = moonaCanManage('laporan-design') || moonaCanManage('projects');
+var BISA_TUGAS = ['Owner', 'OperasionalManager', 'StudioHead'].indexOf(PERAN) >= 0 && (PERAN === 'Owner' || moonaCanManage('projects'));
+var FASE = MOONA_FASE_DESAIN.slice();
+var STATUS_DV = ['belum', 'berjalan', 'selesai'];
+
+var PROYEK = [], LAPORAN = [], TUGAS = [], PROGRES = {}, USERS = [], ST = null;
+var UI = { tampil: 'aktif', layanan: '', cari: '', pilih: '' };
+
+function $(id) { return document.getElementById(id); }
+function esc(s) { return moonaEsc(s); }
+function p(o, k) { var v = o && o[k]; return v === undefined || v === null ? '' : String(v).trim(); }
+function toast(m) { var t = $('toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(function () { t.classList.remove('show'); }, 3000); }
+function rp(n) { var v = Math.round(Number(n) || 0); return 'Rp ' + v.toLocaleString('id-ID'); }
+function tglIso(v) { try { return moonaISODate(v) || ''; } catch (e) { return ''; } }
+function tglPendek(v) { var d = moonaParseDate(v); return d ? d.toLocaleDateString('id-ID', { day: 'numeric', month: 'short' }) : ''; }
+function hariIni() { return moonaToday(); }
+function tambahHari(iso, n) { var d = new Date(iso + 'T00:00:00'); d.setDate(d.getDate() + n); return moonaISODate(d); }
+function buka(id) { $(id).classList.add('open'); var f = $(id).querySelector('input,select,textarea,button:not([data-tutup])'); if (f) setTimeout(function () { f.focus(); }, 30); }
+function tutup(id) { $(id).classList.remove('open'); }
+function getJson(a, segar) { return fetch(API + '?action=' + a, segar ? { cache: 'no-store' } : undefined).then(function (r) { return r.json(); }).catch(function () { return { status: 'error', message: 'Koneksi terputus' }; }); }
+function kirim(body) { return fetch(API, { method: 'POST', body: JSON.stringify(body) }).then(function (r) { return r.json(); }).catch(function () { return { status: 'error', message: 'Koneksi terputus, coba lagi' }; }); }
+
+// ── Data ──
+function layananProyek(pr) { var s = (p(pr, 'TipeProyek') + '|' + p(pr, 'TipeLayanan')).toLowerCase(); return { desain: s.indexOf('design') >= 0, build: s.indexOf('build') >= 0 }; }
+function paketById(id) { return ((ST && ST.paket) || []).filter(function (x) { return x.ID === id; })[0] || null; }
+function desainOf(pid) { return (ST && ST.desain && ST.desain[pid]) || {}; }
+function paketOf(pid) { return paketById(desainOf(pid).paket); }
+function progOf(pid) { return PROGRES[pid] || {}; }
+function pctFase(pid, f) { var g = progOf(pid).fase || {}; return Number(g[f]) || 0; }
+function bobotOf(pid) { var b = progOf(pid).bobot; if (b) return b; var pk = paketOf(pid), arr = pk ? String(pk.Bobot).split(',').map(Number) : null, o = {}; FASE.forEach(function (f, i) { o[f] = arr && arr.length === 5 ? arr[i] : MOONA_BOBOT_FASE_DESAIN[f]; }); return o; }
+function desainPct(pid) { var v = progOf(pid).desain; return v === null || v === undefined ? 0 : v; }
+function tugasProyek(pid) { return TUGAS.filter(function (t) { return p(t, 'Project_ID') === pid; }); }
+function revisiProyek(pid) { return ((ST && ST.revisi) || []).filter(function (r) { return r.projectId === pid; }); }
+function lapTanggal(l) { var d = moonaParseDate(p(l, 'Tanggal')); return d ? d.getTime() : 0; }
+
+// Fase yang sedang dikerjakan: tugas berjalan → laporan disetujui terakhir → fase pertama yang belum 100%
+function faseSekarang(pid) {
+  if (desainPct(pid) >= 100) return 'Selesai';
+  var jalan = tugasProyek(pid).filter(function (t) { return p(t, 'Status') === 'On Progress' && FASE.indexOf(moonaFaseDesain(p(t, 'FaseDesign'))) >= 0; })
+    .sort(function (a, b) { return tglIso(p(a, 'TanggalSelesai')).localeCompare(tglIso(p(b, 'TanggalSelesai'))); });
+  if (jalan.length) return moonaFaseDesain(p(jalan[0], 'FaseDesign'));
+  var lap = LAPORAN.filter(function (l) { return p(l, 'Project_ID') === pid && p(l, 'StatusApproval') === 'Approved'; }).sort(function (a, b) { return lapTanggal(b) - lapTanggal(a); })[0];
+  if (lap) {
+    var fl = moonaFaseDesain(p(lap, 'FaseDesign')), i = FASE.indexOf(fl);
+    if (i >= 0) {
+      if (pctFase(pid, fl) < 100) return fl;
+      for (var j = i + 1; j < FASE.length; j++) if (pctFase(pid, FASE[j]) < 100) return FASE[j];
+      for (var k = 0; k < i; k++) if (pctFase(pid, FASE[k]) < 100) return FASE[k];
+    }
+  }
+  for (var m = 0; m < FASE.length; m++) if (pctFase(pid, FASE[m]) < 100) return FASE[m];
+  return 'Selesai';
+}
+// Tugas yang mewakili fase (drafter & tenggat): yang berjalan, lalu yang belum mulai, lalu yang terakhir
+function tugasFase(pid, fase) {
+  var arr = tugasProyek(pid).filter(function (t) { return moonaFaseDesain(p(t, 'FaseDesign')) === fase && p(t, 'Status') !== 'Paused'; });
+  var urut = { 'On Progress': 0, 'Belum mulai': 1, 'Selesai': 2 };
+  return arr.sort(function (a, b) { return (urut[p(a, 'Status')] === undefined ? 3 : urut[p(a, 'Status')]) - (urut[p(b, 'Status')] === undefined ? 3 : urut[p(b, 'Status')]) || tglIso(p(b, 'TanggalSelesai')).localeCompare(tglIso(p(a, 'TanggalSelesai'))); })[0] || null;
+}
+function tugasUtama(pid) {
+  var f = faseSekarang(pid), t = f !== 'Selesai' ? tugasFase(pid, f) : null;
+  if (t) return t;
+  return tugasProyek(pid).filter(function (x) { return ['On Progress', 'Belum mulai'].indexOf(p(x, 'Status')) >= 0; })
+    .sort(function (a, b) { return tglIso(p(a, 'TanggalSelesai')).localeCompare(tglIso(p(b, 'TanggalSelesai'))); })[0] || null;
+}
+function telat(t) { return !!t && p(t, 'Status') !== 'Selesai' && p(t, 'Status') !== 'Paused' && tglIso(p(t, 'TanggalSelesai')) && tglIso(p(t, 'TanggalSelesai')) < hariIni(); }
+
+function proyekDesain() { return PROYEK.filter(function (pr) { return p(pr, 'ID') && layananProyek(pr).desain; }); }
+function kelompok(pr) {
+  var st = p(pr, 'StatusProyek') || 'Aktif', d = desainPct(p(pr, 'ID'));
+  if (st === 'Cancel') return 'batal';
+  if (d >= 100 || st === 'Finish') return 'selesai';
+  return 'aktif';
+}
+function lolos(pr) {
+  var k = kelompok(pr);
+  if (UI.tampil === 'aktif' && k !== 'aktif') return false;
+  if (UI.tampil === 'selesai' && k !== 'selesai') return false;
+  if (UI.layanan && p(pr, 'TipeLayanan') !== UI.layanan) return false;
+  if (UI.cari) {
+    var t = tugasUtama(p(pr, 'ID')), q = UI.cari.toLowerCase();
+    var teks = [p(pr, 'NamaProyek'), p(pr, 'NamaKlien'), p(pr, 'KodeProyek'), t ? p(t, 'StaffNama') : '', (paketOf(p(pr, 'ID')) || {}).Nama].join(' ').toLowerCase();
+    if (teks.indexOf(q) < 0) return false;
+  }
+  return true;
+}
+
+// ── KPI ──
+function hitungTepatWaktu() {
+  // Tenggat fase 90 hari terakhir: selesai ≤ tenggat (tanggal selesai nyata, atau laporan disetujui pertama yang mencapai 100%)
+  var awal = tambahHari(hariIni(), -90), kini = hariIni(), tepat = 0, telatN = 0, desainIds = {};
+  proyekDesain().forEach(function (pr) { desainIds[p(pr, 'ID')] = 1; });
+  TUGAS.forEach(function (t) {
+    var pid = p(t, 'Project_ID'), tg = tglIso(p(t, 'TanggalSelesai')), st = p(t, 'Status');
+    if (!desainIds[pid] || st === 'Paused' || !tg || tg < awal || tg > kini) return;
+    if (st !== 'Selesai') { telatN++; return; }
+    var selesai = tglIso(p(t, 'SelesaiPada'));
+    if (!selesai) {
+      var f = moonaFaseDesain(p(t, 'FaseDesign'));
+      var l = LAPORAN.filter(function (x) { return p(x, 'Project_ID') === pid && p(x, 'StatusApproval') === 'Approved' && moonaFaseDesain(p(x, 'FaseDesign')) === f && Number(p(x, 'Persentase')) >= 100; })
+        .sort(function (a, b) { return lapTanggal(a) - lapTanggal(b); })[0];
+      if (l) selesai = tglIso(p(l, 'Tanggal'));
+    }
+    if (!selesai || selesai <= tg) tepat++; else telatN++;
+  });
+  return { tepat: tepat, total: tepat + telatN };
+}
+function renderKpi() {
+  var aktif = proyekDesain().filter(function (pr) { return kelompok(pr) === 'aktif'; });
+  var perPaket = {}, tanpa = 0, interior = 0;
+  aktif.forEach(function (pr) { var pk = paketOf(p(pr, 'ID')); if (pk) perPaket[pk.Nama] = (perPaket[pk.Nama] || 0) + 1; else tanpa++; if (p(pr, 'TipeLayanan') === 'Interior') interior++; });
+  var rincian = Object.keys(perPaket).map(function (k) { return perPaket[k] + ' ' + k; });
+  if (tanpa) rincian.push(tanpa + ' belum ada paket');
+  var batas30 = tambahHari(hariIni(), -30), rev = ((ST && ST.revisi) || []).filter(function (r) { return r.tanggal >= batas30; });
+  var mayor = rev.filter(function (r) { return r.jenis === 'Mayor'; }).length;
+  var tw = hitungTepatWaktu(), pct = tw.total ? Math.round(tw.tepat / tw.total * 100) : null;
+  var pending = LAPORAN.filter(function (l) { return p(l, 'StatusApproval') === 'Pending'; }).length;
+  $('sd-kpi').innerHTML =
+    '<div class="stat"><div class="stat-label">Proyek desain aktif</div><div class="stat-val">' + aktif.length + '</div><div class="stat-note">' + esc(rincian.join(', ') || 'Belum ada') + (interior ? ' · ' + interior + ' interior' : '') + '</div></div>' +
+    '<div class="stat"><div class="stat-label">Revisi tercatat, 30 hari</div><div class="stat-val">' + rev.length + '</div><div class="stat-note">' + (rev.length ? (rev.length - mayor) + ' minor · ' + mayor + ' mayor' : 'Catat revisi di detail proyek') + '</div></div>' +
+    '<div class="stat"><div class="stat-label">Tenggat fase tepat waktu, 90 hari</div><div class="stat-val">' + (pct === null ? '–' : pct + '%') + '</div><div class="stat-note' + (pct !== null && pct < 80 ? ' warn' : '') + '">' + (tw.total ? tw.tepat + ' dari ' + tw.total + ' tenggat fase' : 'Belum ada tenggat jatuh tempo') + '</div></div>' +
+    '<div class="stat"><div class="stat-label">Laporan menunggu approval</div><div class="stat-val">' + pending + '</div><div class="stat-note' + (pending ? ' warn' : '') + '">Approval Head of Studio</div></div>';
+}
+
+// ── Tabel proyek ──
+function chipLayanan(pr) { var l = p(pr, 'TipeLayanan'); return l ? '<span class="sd-chip ' + (l === 'Interior' ? 'c-ungu' : 'c-biru') + '">' + esc(l) + '</span>' : ''; }
+function renderTabel() {
+  var arr = proyekDesain().filter(lolos).sort(function (a, b) {
+    var ta = tugasUtama(p(a, 'ID')), tb = tugasUtama(p(b, 'ID'));
+    var x = ta ? tglIso(p(ta, 'TanggalSelesai')) : '9999', y = tb ? tglIso(p(tb, 'TanggalSelesai')) : '9999';
+    return x.localeCompare(y) || p(a, 'NamaProyek').localeCompare(p(b, 'NamaProyek'));
+  });
+  $('sd-t-aktif').textContent = { aktif: 'Proyek aktif', selesai: 'Desain selesai', semua: 'Semua proyek desain' }[UI.tampil] + ' · ' + arr.length;
+  if (!arr.length) { $('sd-tabel').innerHTML = '<div class="empty">Tidak ada proyek desain dengan filter ini.</div>'; return arr; }
+  var h = '<table class="sd-tabel"><thead><tr><th>Proyek</th><th>Paket</th><th>Luas</th><th>Fase sekarang</th><th>Progres</th><th>Revisi minor</th><th>Revisi mayor</th><th>Drafter</th><th>Tenggat fase</th></tr></thead><tbody>';
+  arr.forEach(function (pr) {
+    var id = p(pr, 'ID'), pk = paketOf(id), d = desainOf(id), f = faseSekarang(id), t = tugasUtama(id), rev = revisiProyek(id);
+    var mn = rev.filter(function (r) { return r.jenis === 'Minor'; }).length, my = rev.length - mn, pct = desainPct(id);
+    var st = p(pr, 'StatusProyek');
+    h += '<tr tabindex="0" data-id="' + esc(id) + '"' + (UI.pilih === id ? ' class="pilih" aria-selected="true"' : '') + '>' +
+      '<td><div class="sd-nama">' + esc(p(pr, 'NamaProyek') || id) + '</div><div class="sd-sub">' + esc(p(pr, 'NamaKlien')) + (st === 'Hold' ? ' · <span class="sd-chip c-amber">Ditahan</span>' : '') + '</div></td>' +
+      '<td>' + (pk ? esc(pk.Nama) + (pk.HargaM2 ? '<div class="sd-sub">' + esc(rp(pk.HargaM2)) + '/m²</div>' : '') : '<span class="sd-chip c-abu">Belum ada</span>') + '<div class="sd-sub">' + chipLayanan(pr) + '</div></td>' +
+      '<td>' + (d.luas ? esc(Number(d.luas).toLocaleString('id-ID')) + ' m²' : '–') + '</td>' +
+      '<td>' + esc(f) + '</td>' +
+      '<td><div class="sd-prog"><div class="sd-bar"><i style="width:' + Math.min(100, pct) + '%' + (pct >= 100 ? ';background:#1F7A4D' : '') + '"></i></div><b>' + pct + '%</b></div></td>' +
+      '<td>' + (mn ? '<span class="sd-chip c-amber">' + mn + '</span>' : '<span class="sd-sub">0</span>') + '</td>' +
+      '<td>' + (my ? '<span class="sd-chip c-merah">' + my + '</span>' : '<span class="sd-sub">0</span>') + '</td>' +
+      '<td>' + (t ? esc(p(t, 'StaffNama')) : '<span class="sd-sub">–</span>') + '</td>' +
+      '<td>' + (t ? '<span' + (telat(t) ? ' class="sd-telat"' : '') + '>' + esc(tglPendek(p(t, 'TanggalSelesai'))) + (telat(t) ? ' · lewat' : '') + '</span>' : '<span class="sd-sub">–</span>') + '</td></tr>';
+  });
+  $('sd-tabel').innerHTML = h + '</tbody></table>';
+  return arr;
+}
+
+// ── Detail proyek ──
+function statusFase(pid, f) {
+  var v = pctFase(pid, f), i = FASE.indexOf(f);
+  if (v >= 100) return { kelas: 'c-hijau', teks: 'Selesai', no: 'selesai' };
+  if (v > 0) return { kelas: 'c-biru', teks: 'Berjalan ' + Math.round(v) + '%', no: '' };
+  var lanjut = FASE.slice(i + 1).some(function (g) { return pctFase(pid, g) > 0; });
+  return lanjut ? { kelas: 'c-abu', teks: 'Tanpa laporan', no: '' } : { kelas: 'c-abu', teks: 'Belum', no: '' };
+}
+function renderDetail() {
+  var el = $('sd-detail'), pr = PROYEK.filter(function (x) { return p(x, 'ID') === UI.pilih; })[0];
+  if (!pr) { el.innerHTML = '<div class="empty">Pilih proyek di tabel untuk melihat fase, deliverable, dan revisinya.</div>'; $('sd-jadwal').hidden = true; return; }
+  $('sd-jadwal').hidden = false;
+  var id = p(pr, 'ID'), pk = paketOf(id), d = desainOf(id), bobot = bobotOf(id), kini = faseSekarang(id), rev = revisiProyek(id);
+  var nilai = pk && pk.HargaM2 && d.luas ? pk.HargaM2 * d.luas : 0;
+  var meta = [pk ? 'Paket ' + pk.Nama : 'Belum ada paket', d.luas ? Number(d.luas).toLocaleString('id-ID') + ' m²' : '', nilai ? rp(nilai) : ''].filter(Boolean).join(' · ');
+  var h = '<div class="sd-card-h"><span class="sd-card-t">' + esc(p(pr, 'NamaProyek') || id) + ' · fase dan deliverable</span>' +
+    '<span class="sd-meta">' + chipLayanan(pr) + '<span>' + esc(meta) + '</span>' + (BISA_ATUR_PROYEK ? '<button class="btn btn-sm" type="button" data-aksi="atur-proyek">Atur paket &amp; luas</button>' : '') + '</span></div>';
+  if (!pk && ST && ST.crm && ST.crm[id] && BISA_ATUR_PROYEK) h += '<div class="sd-info">Di CRM proyek ini tercatat paket ' + esc(ST.crm[id].paket || '–') + (ST.crm[id].luas ? ' · ' + esc(ST.crm[id].luas) + ' m²' : '') + '. Klik "Atur paket &amp; luas" untuk memakainya.</div>';
+  FASE.forEach(function (f, i) {
+    var s = statusFase(id, f), t = tugasFase(id, f), rv = rev.filter(function (r) { return r.fase === f; }), rvMayor = rv.filter(function (r) { return r.jenis === 'Mayor'; }).length;
+    var info = ['Bobot ' + (bobot[f] === undefined ? MOONA_BOBOT_FASE_DESAIN[f] : bobot[f]) + '%'];
+    if (t) info.push(esc(p(t, 'StaffNama')) + ' · tenggat ' + esc(tglPendek(p(t, 'TanggalSelesai'))) + (telat(t) ? ' <span class="sd-telat">lewat</span>' : '') + (p(t, 'Status') === 'Selesai' ? ' · tugas selesai' : ''));
+    var no = s.no || (f === kini ? 'kini' : '');
+    h += '<div class="sd-fase"><div class="sd-no ' + no + '" aria-hidden="true">' + (no === 'selesai' ? '✓' : i + 1) + '</div><div class="sd-fase-isi"><div class="sd-fase-n">' + esc(f) + (f === kini ? ' <span class="sd-chip c-biru">sekarang</span>' : '') + '</div>' +
+      '<div class="sd-fase-m">' + info.join(' · ') + '</div></div><div class="sd-fase-k"><span class="sd-chip ' + s.kelas + '">' + esc(s.teks) + '</span>' +
+      (rv.length ? '<span class="sd-chip c-amber">' + rv.length + ' revisi' + (rvMayor ? ' · ' + rvMayor + ' mayor' : '') + '</span>' : '') + '</div></div>';
+  });
+  // deliverable
+  var dv = pk ? String(pk.Deliverable || '').split(';').map(function (x) { return x.trim(); }).filter(Boolean) : [];
+  h += '<div class="sd-h3">Deliverable' + (pk ? ' paket ' + esc(pk.Nama) : '') + '</div>';
+  if (!pk) h += '<div class="sd-catatan">Pilih paket dulu supaya daftar deliverable-nya muncul.</div>';
+  else if (!dv.length) h += '<div class="sd-catatan">Paket ini belum punya daftar deliverable.' + (BISA_ATUR_PAKET ? ' Isi di Pengaturan paket.' : '') + '</div>';
+  else {
+    h += '<div class="sd-deliv">' + dv.map(function (nama) {
+      var st = (d.deliverable || {})[nama] || 'belum';
+      return BISA_ATUR_PROYEK ? '<button type="button" class="sd-dv ' + st + '" data-aksi="deliv" data-nama="' + esc(nama) + '" title="Klik untuk ganti status">' + esc(nama) + ' · ' + st + '</button>' : '<span class="sd-dv ' + st + '">' + esc(nama) + ' · ' + st + '</span>';
+    }).join('') + '</div>';
+    if (BISA_ATUR_PROYEK) h += '<div class="sd-catatan">Klik deliverable untuk mengganti status: belum → berjalan → selesai.</div>';
+  }
+  // revisi
+  h += '<div class="sd-card-h" style="margin:16px 0 4px"><span class="sd-h3" style="margin:0">Revisi · ' + rev.length + '</span>' + (BISA_REVISI ? '<button class="btn btn-sm" type="button" data-aksi="catat-revisi">+ Catat revisi</button>' : '') + '</div>';
+  if (!rev.length) h += '<div class="sd-catatan" style="margin-top:0">Belum ada revisi tercatat untuk proyek ini.</div>';
+  else h += rev.slice().sort(function (a, b) { return b.tanggal.localeCompare(a.tanggal); }).map(function (r) {
+    var hapus = ['Owner', 'StudioHead', 'OperasionalManager'].indexOf(PERAN) >= 0 || r.olehId === S.id;
+    return '<div class="sd-rev"><span class="sd-rev-t">' + esc(tglPendek(r.tanggal)) + '</span><div style="min-width:0;flex:1"><span class="sd-chip ' + (r.jenis === 'Mayor' ? 'c-merah' : 'c-amber') + '">' + esc(r.jenis) + '</span> <b>' + esc(r.fase) + '</b>' +
+      (r.catatan ? '<div style="margin-top:2px">' + esc(r.catatan) + '</div>' : '') + '<div class="sd-sub">Dicatat ' + esc(r.oleh || '–') + '</div></div>' +
+      (hapus ? '<button class="sd-x" type="button" data-aksi="hapus-revisi" data-id="' + esc(r.id) + '" aria-label="Hapus revisi">✕</button>' : '') + '</div>';
+  }).join('');
+  h += '<div class="sd-catatan">Bobot fase disimpan di Pengaturan paket, jadi bisa berbeda per paket. Progres desain dihitung dari laporan harian yang sudah disetujui Head of Studio.</div>';
+  el.innerHTML = h;
+  renderGantt();
+}
+
+// ── Kolom kanan ──
+function renderApproval() {
+  var nama = {}; PROYEK.forEach(function (pr) { nama[p(pr, 'ID')] = p(pr, 'NamaProyek'); });
+  var arr = LAPORAN.filter(function (l) { return p(l, 'StatusApproval') === 'Pending'; }).sort(function (a, b) { return lapTanggal(a) - lapTanggal(b); });
+  var h = '<div class="sd-card-h"><span class="sd-card-t">Menunggu approval</span><span class="sd-card-s">Head of Studio</span></div>';
+  if (!arr.length) h += '<div class="empty" style="padding:12px">Tidak ada laporan yang menunggu.</div>';
+  else h += arr.slice(0, 8).map(function (l) {
+    return '<div class="sd-appr"><div class="sd-appr-isi"><b>' + esc(moonaFaseDesain(p(l, 'FaseDesign'))) + ' · ' + esc(p(l, 'Persentase')) + '%</b><span class="sd-sub">' + esc(nama[p(l, 'Project_ID')] || p(l, 'Project_ID')) + ' · ' + esc(p(l, 'PIC')) + ' · ' + esc(tglPendek(p(l, 'Tanggal'))) + '</span>' +
+      (p(l, 'Deskripsi') ? '<div class="sd-sub" style="color:var(--text2)">' + esc(p(l, 'Deskripsi').slice(0, 120)) + '</div>' : '') + '</div>' +
+      (BISA_APPROVE ? '<div style="display:flex;flex-direction:column;gap:5px"><button class="btn btn-sm" type="button" data-aksi="setujui" data-id="' + esc(p(l, 'ID')) + '">Setujui</button><button class="btn btn-sm btn-merah" type="button" data-aksi="tolak" data-id="' + esc(p(l, 'ID')) + '">Tolak</button></div>' : '') + '</div>';
+  }).join('') + (arr.length > 8 ? '<div class="sd-catatan">+' + (arr.length - 8) + ' laporan lain di halaman Laporan harian.</div>' : '');
+  $('sd-approval').innerHTML = h;
+}
+function renderBeban() {
+  var aktif = {}, tenggat = {};
+  var desainIds = {}; proyekDesain().forEach(function (pr) { desainIds[p(pr, 'ID')] = 1; });
+  TUGAS.forEach(function (t) {
+    if (!desainIds[p(t, 'Project_ID')] || ['On Progress', 'Belum mulai'].indexOf(p(t, 'Status')) < 0) return;
+    var n = p(t, 'StaffNama') || '–', tg = tglIso(p(t, 'TanggalSelesai'));
+    aktif[n] = (aktif[n] || 0) + 1;
+    if (tg && (!tenggat[n] || tg < tenggat[n])) tenggat[n] = tg;
+  });
+  USERS.filter(function (u) { return u.aktif !== false && ['Designer', 'StudioHead'].indexOf(u.role) >= 0; }).forEach(function (u) { if (!(u.nama in aktif)) aktif[u.nama] = 0; });
+  var nama = Object.keys(aktif).sort(function (a, b) { return aktif[b] - aktif[a] || a.localeCompare(b); }), maks = Math.max.apply(null, [4].concat(nama.map(function (n) { return aktif[n]; })));
+  var h = '<div class="sd-card-h"><span class="sd-card-t">Beban kerja</span><span class="sd-card-s">Tugas aktif per orang</span></div>';
+  if (!nama.length) h += '<div class="empty" style="padding:12px">Belum ada tugas tim desain.</div>';
+  else h += '<div class="sd-beban">' + nama.map(function (n) {
+    var v = aktif[n], tg = tenggat[n];
+    return '<span class="n" title="' + esc(n) + '">' + esc(n) + '</span><div class="sd-bar" style="height:8px"><i style="width:' + Math.round(v / maks * 100) + '%"></i></div><span class="v">' + (v ? v + ' tugas' + (tg ? ' · <span' + (tg < hariIni() ? ' class="sd-telat"' : '') + '>' + esc(tglPendek(tg)) + '</span>' : '') : 'Kosong') + '</span>';
+  }).join('') + '</div><div class="sd-catatan">Jam per orang menyusul kalau tim sudah mengisi jam kerja. Tanggal = tenggat terdekat.</div>';
+  $('sd-beban').innerHTML = h;
+}
+function renderAnalisaRevisi() {
+  var rev = (ST && ST.revisi) || [], h = '<div class="sd-card-h"><span class="sd-card-t">Data revisi</span><span class="sd-card-s">Untuk menentukan batas per paket &amp; tahap</span></div>';
+  if (!rev.length) { $('sd-revisi').innerHTML = h + '<div class="empty" style="padding:12px">Belum ada revisi tercatat. Setiap revisi klien dicatat di detail proyek; datanya dipakai untuk menentukan batas revisi per paket dan per tahap.</div>'; return; }
+  var perPaket = {}, perFase = {};
+  proyekDesain().forEach(function (pr) {
+    var id = p(pr, 'ID'), rv = revisiProyek(id); if (!rv.length) return;
+    var k = (paketOf(id) || {}).Nama || 'Belum ada paket';
+    perPaket[k] = perPaket[k] || { proyek: 0, minor: 0, mayor: 0 }; perPaket[k].proyek++;
+    rv.forEach(function (r) { perPaket[k][r.jenis === 'Mayor' ? 'mayor' : 'minor']++; });
+  });
+  rev.forEach(function (r) { perFase[r.fase] = perFase[r.fase] || { minor: 0, mayor: 0 }; perFase[r.fase][r.jenis === 'Mayor' ? 'mayor' : 'minor']++; });
+  var rata = function (a, b) { return (Math.round(a / b * 10) / 10).toLocaleString('id-ID'); };
+  h += '<table class="sd-mtabel"><thead><tr><th>Paket</th><th class="r">Proyek</th><th class="r">Minor/proyek</th><th class="r">Mayor/proyek</th></tr></thead><tbody>' +
+    Object.keys(perPaket).map(function (k) { var x = perPaket[k]; return '<tr><td>' + esc(k) + '</td><td class="r">' + x.proyek + '</td><td class="r">' + rata(x.minor, x.proyek) + '</td><td class="r">' + rata(x.mayor, x.proyek) + '</td></tr>'; }).join('') + '</tbody></table>';
+  h += '<table class="sd-mtabel" style="margin-top:12px"><thead><tr><th>Tahap</th><th class="r">Minor</th><th class="r">Mayor</th></tr></thead><tbody>' +
+    FASE.filter(function (f) { return perFase[f]; }).map(function (f) { return '<tr><td>' + esc(f) + '</td><td class="r">' + perFase[f].minor + '</td><td class="r">' + perFase[f].mayor + '</td></tr>'; }).join('') + '</tbody></table>';
+  $('sd-revisi').innerHTML = h + '<div class="sd-catatan">Rata-rata dihitung dari proyek yang punya revisi tercatat.</div>';
+}
+
+function renderSemua() {
+  var pk = ((ST && ST.paket) || []).filter(function (x) { return x.Aktif; });
+  var ext = pk.filter(function (x) { return x.Layanan === 'Eksterior'; }).map(function (x) { return x.Nama; });
+  $('sd-crumb').textContent = 'Studio desain' + (ext.length ? ' · paket ' + ext.join(', ') : '') + ' · eksterior & interior';
+  renderKpi();
+  var arr = renderTabel();
+  if (!UI.pilih || !arr.some(function (pr) { return p(pr, 'ID') === UI.pilih; })) {
+    if (!UI.pilih || !PROYEK.some(function (pr) { return p(pr, 'ID') === UI.pilih; })) UI.pilih = arr.length ? p(arr[0], 'ID') : '';
+  }
+  document.querySelectorAll('#sd-tabel tbody tr').forEach(function (tr) { var on = tr.getAttribute('data-id') === UI.pilih; tr.classList.toggle('pilih', on); if (on) tr.setAttribute('aria-selected', 'true'); else tr.removeAttribute('aria-selected'); });
+  renderDetail(); renderApproval(); renderBeban(); renderAnalisaRevisi();
+  $('btn-laporan').href = 'moona-v2-laporan-design-v4.html' + (UI.pilih ? '?project=' + encodeURIComponent(UI.pilih) : '');
+  var q = new URLSearchParams(location.search);
+  if (UI.pilih) q.set('proyek', UI.pilih); else q.delete('proyek');
+  var u = location.pathname + (q.toString() ? '?' + q.toString() : '');
+  if (u !== location.pathname + location.search) history.replaceState(null, '', u);
+}
+
+async function muat(segar) {
+  var hasil = await Promise.all([getJson('getProjects', segar), getJson('getLaporanDesign', segar), getJson('getTaskAssign', segar), getJson('getProgresProyek', segar), getJson('getStudio', segar), getJson('getUsers', segar)]);
+  var gagal = hasil.filter(function (d) { return d.status !== 'ok'; });
+  if (hasil[4].status !== 'ok') {
+    $('sd-pesan').innerHTML = '<div class="sd-info">' + esc(/tidak dikenal|FORBIDDEN/i.test((hasil[4].message || '') + (hasil[4].code || '')) ? 'Server belum versi Studio desain. Hubungi admin sistem untuk merilis backend terbaru.' : (hasil[4].message || 'Gagal memuat data Studio desain')) + '</div>';
+  } else $('sd-pesan').innerHTML = gagal.length ? '<div class="sd-info">Sebagian data gagal dimuat: ' + esc(gagal.map(function (d) { return d.message || d.code; }).join(', ')) + '</div>' : '';
+  PROYEK = hasil[0].data || []; LAPORAN = hasil[1].data || []; TUGAS = hasil[2].data || []; PROGRES = hasil[3].data || {};
+  ST = hasil[4].status === 'ok' ? hasil[4].data : { paket: [], desain: {}, revisi: [], crm: {} };
+  USERS = hasil[5].data || [];
+  $('btn-paket').hidden = !BISA_ATUR_PAKET || hasil[4].status !== 'ok';
+  renderSemua();
+}
+
+// ── Aksi ──
+function pilihProyek(id) { UI.pilih = id; renderSemua(); var d = $('sd-detail'); if (window.innerWidth < 1100 && d) d.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+async function simpanDesain(body, pesan) {
+  var d = await kirim(Object.assign({ action: 'simpanDesainProyek', projectId: UI.pilih }, body));
+  if (d.status !== 'ok') { toast(d.message || 'Gagal menyimpan'); return null; }
+  ST.desain[d.data.projectId] = { paket: d.data.paket, luas: d.data.luas, deliverable: d.data.deliverable, catatan: d.data.catatan, diubah: d.data.diubah, oleh: d.data.oleh };
+  if (pesan) toast(pesan);
+  return d;
+}
+function bukaAturProyek() {
+  var pr = PROYEK.filter(function (x) { return p(x, 'ID') === UI.pilih; })[0]; if (!pr) return;
+  var d = desainOf(UI.pilih), lay = p(pr, 'TipeLayanan'), crm = ST.crm && ST.crm[UI.pilih];
+  var opsi = (ST.paket || []).filter(function (x) { return (x.Aktif || x.ID === d.paket) && (!lay || x.Layanan === lay || x.ID === d.paket); });
+  $('mp-paket').innerHTML = '<option value="">Belum ada paket</option>' + opsi.map(function (x) { return '<option value="' + esc(x.ID) + '"' + (x.ID === d.paket ? ' selected' : '') + '>' + esc(x.Nama) + (x.HargaM2 ? ' · ' + esc(rp(x.HargaM2)) + '/m²' : '') + (x.Aktif ? '' : ' (nonaktif)') + '</option>'; }).join('');
+  $('mp-luas').value = d.luas || ''; $('mp-catatan').value = d.catatan || ''; $('mp-err').hidden = true;
+  $('m-proyek-t').textContent = 'Paket & luas · ' + p(pr, 'NamaProyek');
+  var cocok = crm ? (ST.paket || []).filter(function (x) { return x.Nama.toLowerCase() === String(crm.paket || '').toLowerCase() && (!lay || x.Layanan === lay); })[0] : null;
+  $('mp-crm').innerHTML = crm ? '<div class="sd-info">Dari CRM: paket ' + esc(crm.paket || '–') + (crm.luas ? ' · ' + esc(crm.luas) + ' m²' : '') + ' <button class="btn btn-sm" type="button" id="mp-pakai">Pakai</button></div>' : '';
+  if (crm) $('mp-pakai').onclick = function () { if (cocok) $('mp-paket').value = cocok.ID; if (crm.luas) $('mp-luas').value = crm.luas; hitungNilai(); };
+  hitungNilai(); buka('m-proyek');
+}
+function hitungNilai() {
+  var pk = paketById($('mp-paket').value), luas = Number(String($('mp-luas').value).replace(',', '.'));
+  $('mp-nilai').textContent = pk && pk.HargaM2 && luas > 0 ? 'Nilai paket = ' + luas.toLocaleString('id-ID') + ' m² × ' + rp(pk.HargaM2) + ' = ' + rp(luas * pk.HargaM2) + ' (sebagai acuan; nilai kontrak tetap di Proyek & lapangan)' : '';
+}
+async function simpanAturProyek() {
+  var luas = String($('mp-luas').value).trim().replace(',', '.'), err = $('mp-err');
+  if (luas && !(Number(luas) > 0)) { err.textContent = 'Luas harus angka lebih dari 0'; err.hidden = false; return; }
+  var b = $('mp-simpan'); b.disabled = true;
+  var d = await simpanDesain({ paket: $('mp-paket').value, luas: luas, catatan: $('mp-catatan').value.trim() }, 'Paket & luas tersimpan');
+  b.disabled = false;
+  if (!d) return;
+  tutup('m-proyek'); renderSemua();
+  PROGRES = (await getJson('getProgresProyek', true)).data || PROGRES;   // bobot paket bisa beda → progres dihitung ulang
+  renderSemua();
+}
+async function gantiDeliverable(nama) {
+  var d = desainOf(UI.pilih), dv = Object.assign({}, d.deliverable || {}), lama = dv[nama] || 'belum';
+  dv[nama] = STATUS_DV[(STATUS_DV.indexOf(lama) + 1) % STATUS_DV.length];
+  ST.desain[UI.pilih] = Object.assign({}, d, { deliverable: dv }); renderDetail();
+  var r = await simpanDesain({ deliverable: dv });
+  if (!r) { dv[nama] = lama; ST.desain[UI.pilih] = Object.assign({}, d, { deliverable: dv }); }
+  renderDetail();
+}
+var JENIS_REV = 'Minor';
+function bukaRevisi() {
+  var kini = faseSekarang(UI.pilih);
+  $('mr-fase').innerHTML = FASE.map(function (f) { return '<option' + (f === kini ? ' selected' : '') + '>' + esc(f) + '</option>'; }).join('');
+  JENIS_REV = 'Minor'; setPilih('mr-jenis', 'Minor');
+  $('mr-tgl').value = hariIni(); $('mr-tgl').max = hariIni(); $('mr-catatan').value = ''; $('mr-err').hidden = true;
+  buka('m-revisi');
+}
+async function simpanRevisi() {
+  var b = $('mr-simpan'), err = $('mr-err');
+  if (!$('mr-tgl').value || $('mr-tgl').value > hariIni()) { err.textContent = 'Tanggal tidak boleh lewat dari hari ini'; err.hidden = false; return; }
+  b.disabled = true;
+  var d = await kirim({ action: 'catatRevisiDesain', projectId: UI.pilih, fase: $('mr-fase').value, jenis: JENIS_REV, tanggal: $('mr-tgl').value, catatan: $('mr-catatan').value.trim() });
+  b.disabled = false;
+  if (d.status !== 'ok') { err.textContent = d.message || 'Gagal menyimpan'; err.hidden = false; return; }
+  ST.revisi.push(d.data); tutup('m-revisi'); toast('Revisi ' + d.data.jenis.toLowerCase() + ' tercatat'); renderSemua();
+}
+async function hapusRevisi(id, tombol) {
+  if (!confirm('Hapus catatan revisi ini?')) return;
+  tombol.disabled = true;
+  var d = await kirim({ action: 'hapusRevisiDesain', id: id });
+  if (d.status !== 'ok') { tombol.disabled = false; toast(d.message || 'Gagal menghapus'); return; }
+  ST.revisi = ST.revisi.filter(function (r) { return r.id !== id; }); toast('Catatan revisi dihapus'); renderSemua();
+}
+async function approve(id, status, catatan, tombol) {
+  if (tombol) tombol.disabled = true;
+  var d = await kirim({ action: 'approvalLaporanDesign', id: id, status: status, catatan: catatan || '' });
+  if (d.status !== 'ok') { if (tombol) tombol.disabled = false; toast(d.message || 'Gagal'); return false; }
+  LAPORAN.forEach(function (l) { if (p(l, 'ID') === id) { l.StatusApproval = status; l.CatatanApproval = catatan || ''; } });
+  toast(status === 'Approved' ? 'Laporan disetujui' : 'Laporan ditolak');
+  if (status === 'Approved') PROGRES = (await getJson('getProgresProyek', true)).data || PROGRES;
+  renderSemua();
+  return true;
+}
+var TOLAK_ID = '';
+function bukaTolak(id) {
+  var l = LAPORAN.filter(function (x) { return p(x, 'ID') === id; })[0]; if (!l) return;
+  TOLAK_ID = id; $('mt-info').textContent = moonaFaseDesain(p(l, 'FaseDesign')) + ' · ' + p(l, 'Persentase') + '% · ' + p(l, 'PIC');
+  $('mt-catatan').value = ''; $('mt-err').hidden = true; buka('m-tolak');
+}
+async function simpanTolak() {
+  var c = $('mt-catatan').value.trim();
+  if (!c) { $('mt-err').textContent = 'Tulis alasannya supaya drafter tahu yang harus diperbaiki'; $('mt-err').hidden = false; return; }
+  var b = $('mt-simpan'); b.disabled = true;
+  var ok = await approve(TOLAK_ID, 'Rejected', c);
+  b.disabled = false; if (ok) tutup('m-tolak');
+}
+
+// ── Pengaturan paket ──
+var PK_DRAF = [];
+function bukaPaket() {
+  PK_DRAF = (ST.paket || []).map(function (x) { return { ID: x.ID, Layanan: x.Layanan, Nama: x.Nama, HargaM2: x.HargaM2, Deliverable: String(x.Deliverable || '').split(';').filter(Boolean).join('\n'), Bobot: String(x.Bobot || '5,20,5,35,35').split(',').map(Number), Aktif: x.Aktif }; });
+  $('pk-info').innerHTML = (ST.paket || []).some(function (x) { return x.Bawaan; }) ? '<div class="sd-info">Ini paket bawaan (dari mockup Studio desain). Belum tersimpan; klik Simpan paket untuk mulai memakainya. Paket yang sudah dipakai proyek tidak bisa dihapus, cukup dinonaktifkan.</div>' : '<div class="form-hint" style="margin:0 0 10px">Paket yang sudah dipakai proyek tidak bisa dihapus, cukup dinonaktifkan. Bobot 5 fase harus berjumlah 100.</div>';
+  $('pk-err').hidden = true; gambarPaket(); buka('m-paket');
+}
+function gambarPaket() {
+  $('pk-list').innerHTML = PK_DRAF.map(function (x, i) {
+    var total = x.Bobot.reduce(function (t, v) { return t + (Number(v) || 0); }, 0);
+    return '<div class="pk-row' + (x.Aktif ? '' : ' nonaktif') + '" data-i="' + i + '"><div class="pk-grid">' +
+      '<div><label class="form-label" for="pk-l-' + i + '">Layanan</label><select class="form-input" id="pk-l-' + i + '" data-f="Layanan"><option' + (x.Layanan === 'Eksterior' ? ' selected' : '') + '>Eksterior</option><option' + (x.Layanan === 'Interior' ? ' selected' : '') + '>Interior</option></select></div>' +
+      '<div><label class="form-label" for="pk-n-' + i + '">Nama paket</label><input class="form-input" id="pk-n-' + i + '" data-f="Nama" maxlength="40" value="' + esc(x.Nama) + '"></div>' +
+      '<div><label class="form-label" for="pk-h-' + i + '">Harga per m²</label><input class="form-input" id="pk-h-' + i + '" data-f="HargaM2" inputmode="numeric" placeholder="kosong = custom" value="' + esc(x.HargaM2 ? Number(x.HargaM2).toLocaleString('id-ID') : '') + '"></div></div>' +
+      '<div class="form-group" style="margin-top:10px"><label class="form-label" for="pk-d-' + i + '">Deliverable (satu per baris)</label><textarea class="form-input" id="pk-d-' + i + '" data-f="Deliverable" rows="' + Math.min(10, Math.max(3, String(x.Deliverable || '').split('\n').length + 1)) + '">' + esc(x.Deliverable) + '</textarea></div>' +
+      '<div class="form-label">Bobot fase (%) · total <span class="' + (total === 100 ? '' : 'sd-telat') + '" id="pk-t-' + i + '">' + total + '</span></div><div class="pk-bobot">' +
+      FASE.map(function (f, j) { return '<label><small title="' + esc(f) + '">' + esc(f) + '</small><input class="form-input" data-b="' + j + '" inputmode="numeric" value="' + esc(x.Bobot[j]) + '" aria-label="Bobot ' + esc(f) + '"></label>'; }).join('') + '</div>' +
+      '<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><label style="font-size:12.5px;display:flex;gap:6px;align-items:center"><input type="checkbox" data-f="Aktif"' + (x.Aktif ? ' checked' : '') + '> Aktif (bisa dipilih untuk proyek baru)</label>' +
+      (!x.ID ? '<button class="btn btn-sm btn-merah" type="button" data-hapus-pk="' + i + '" style="margin-left:auto">Hapus</button>' : '') + '</div></div>';
+  }).join('');
+}
+function bacaPaket(ev) {
+  var row = ev.target.closest('.pk-row'); if (!row) return;
+  var x = PK_DRAF[+row.getAttribute('data-i')], f = ev.target.getAttribute('data-f'), b = ev.target.getAttribute('data-b');
+  $('pk-err').hidden = true;
+  if (f === 'Aktif') { x.Aktif = ev.target.checked; row.classList.toggle('nonaktif', !x.Aktif); return; }
+  if (f === 'HargaM2') { var v = ev.target.value.replace(/\D/g, ''); x.HargaM2 = v ? Number(v) : ''; ev.target.value = v ? Number(v).toLocaleString('id-ID') : ''; return; }
+  if (f) { x[f] = ev.target.value; if (f === 'Deliverable') ev.target.rows = Math.min(10, Math.max(3, ev.target.value.split('\n').length + 1)); return; }
+  if (b !== null) { x.Bobot[+b] = Number(ev.target.value.replace(/[^\d.]/g, '')) || 0; var t = x.Bobot.reduce(function (s, v) { return s + v; }, 0), el = $('pk-t-' + row.getAttribute('data-i')); el.textContent = t; el.className = t === 100 ? '' : 'sd-telat'; }
+}
+async function simpanPaket() {
+  var err = $('pk-err');
+  for (var i = 0; i < PK_DRAF.length; i++) {
+    var x = PK_DRAF[i], t = x.Bobot.reduce(function (s, v) { return s + v; }, 0);
+    if (!String(x.Nama).trim()) { err.textContent = 'Nama paket ke-' + (i + 1) + ' masih kosong'; err.hidden = false; return; }
+    if (Math.round(t) !== 100) { err.textContent = 'Bobot paket ' + x.Nama + ' totalnya ' + t + ', harus 100'; err.hidden = false; return; }
+  }
+  var b = $('pk-simpan'); b.disabled = true;
+  var d = await kirim({ action: 'simpanPaketDesain', paket: PK_DRAF.map(function (x) { return { ID: x.ID, Layanan: x.Layanan, Nama: String(x.Nama).trim(), HargaM2: x.HargaM2, Deliverable: String(x.Deliverable || '').split('\n'), Bobot: x.Bobot, Aktif: x.Aktif }; }) });
+  b.disabled = false;
+  if (d.status !== 'ok') { err.textContent = d.message || 'Gagal menyimpan'; err.hidden = false; return; }
+  ST.paket = d.data; tutup('m-paket'); toast('Paket tersimpan'); renderSemua();
+  PROGRES = (await getJson('getProgresProyek', true)).data || PROGRES;
+  renderSemua();
+}
+
+// ── Jadwal tugas per proyek (Gantt, dipindah dari Project Management) ──
+var editingTaskId = null, pausingTaskId = null;
+function taskData() { return tugasProyek(UI.pilih); }
+function renderGantt() {
+  var el = $('sd-jadwal'); if (!el || !UI.pilih) return;
+  var td = taskData();
+  var prj = PROYEK.filter(function (x) { return p(x, 'ID') === UI.pilih; })[0];
+  var head = '<div class="sd-card-h"><span class="sd-card-t">Jadwal tugas' + (prj ? ' · ' + esc(p(prj, 'NamaProyek')) : '') + '</span>' + (BISA_TUGAS ? '<button class="btn btn-sm btn-primary" type="button" data-aksi="tugas-baru">+ Assign tugas</button>' : '') + '</div>';
+  if (!td.length) { el.innerHTML = head + '<div class="empty">Belum ada tugas untuk proyek ini.' + (BISA_TUGAS ? ' Klik "+ Assign tugas" untuk membagi tahap ke drafter.' : '') + '</div>'; return; }
+  var today = new Date(); today.setHours(0, 0, 0, 0);
+  var minD = null, maxD = null;
+  td.forEach(function (t) { var s = moonaParseDate(p(t, 'TanggalMulai')), e = moonaParseDate(p(t, 'TanggalSelesai')); if (s && (!minD || s < minD)) minD = new Date(s); if (e && (!maxD || e > maxD)) maxD = new Date(e); });
+  if (!minD || !maxD) { el.innerHTML = head + '<div class="empty">Tanggal tugas tidak valid.</div>'; return; }
+  minD.setHours(0, 0, 0, 0); maxD.setHours(0, 0, 0, 0); minD.setDate(minD.getDate() - 3); maxD.setDate(maxD.getDate() + 3);
+  if (today < minD) minD = new Date(today.getTime() - 3 * 864e5);
+  if (today > maxD) maxD = new Date(today.getTime() + 3 * 864e5);
+  var totalDays = Math.round((maxD - minD) / 864e5) + 1, DAY_W = 26, LEFT_W = 140, ROW_H = 32;
+  var STY = { 'Belum mulai': { bg: '#F1EFE8', bd: '#888780', tx: '#5F5E5A' }, 'On Progress': { bg: '#E8F0FA', bd: '#406EB6', tx: '#185FA5' }, 'Paused': { bg: '#FAEEDA', bd: '#854F0B', tx: '#854F0B' }, 'Selesai': { bg: '#E1F5EE', bd: '#0F6E56', tx: '#0F6E56' } };
+  var byStaff = {}; td.forEach(function (t) { var s = p(t, 'StaffNama') || '–'; (byStaff[s] = byStaff[s] || []).push(t); });
+  var bulan = '', hari = '', cm = -1, cn = 0, cl = '', tmp = new Date(minD);
+  while (tmp <= maxD) {
+    if (tmp.getMonth() !== cm) { if (cn) bulan += '<div style="display:inline-block;width:' + cn * DAY_W + 'px;font-size:10px;font-weight:600;color:var(--text2);padding:5px 8px;border-right:0.5px solid var(--border);box-sizing:border-box;text-transform:uppercase">' + cl + '</div>'; cm = tmp.getMonth(); cl = tmp.toLocaleDateString('id-ID', { month: 'long', year: 'numeric' }); cn = 0; }
+    cn++;
+    var dow = tmp.getDay(), isT = tmp.getTime() === today.getTime(), we = dow === 0 || dow === 6;
+    hari += '<div style="display:inline-block;width:' + DAY_W + 'px;text-align:center;padding:3px 0;border-right:0.5px solid var(--border);background:' + (isT ? '#FAECE7' : we ? 'var(--bg)' : 'transparent') + ';box-sizing:border-box"><div style="font-size:9px;color:' + (isT ? '#993C1D' : 'var(--text3)') + '">' + ['M', 'S', 'S', 'R', 'K', 'J', 'S'][dow] + '</div><div style="font-size:11px;font-weight:' + (isT ? 700 : 500) + ';color:' + (isT ? '#993C1D' : 'var(--text2)') + '">' + tmp.getDate() + '</div></div>';
+    tmp.setDate(tmp.getDate() + 1);
+  }
+  if (cn) bulan += '<div style="display:inline-block;width:' + cn * DAY_W + 'px;font-size:10px;font-weight:600;color:var(--text2);padding:5px 8px;border-right:0.5px solid var(--border);box-sizing:border-box;text-transform:uppercase">' + cl + '</div>';
+  var rows = '';
+  Object.keys(byStaff).forEach(function (staff) {
+    var tasks = byStaff[staff], grup = {}, urutan = [];
+    tasks.forEach(function (t) { var k = p(t, 'Parent_ID') || p(t, 'ID'); if (!grup[k]) { grup[k] = []; urutan.push(k); } grup[k].push(t); });
+    Object.keys(grup).forEach(function (k) { grup[k].sort(function (a, b) { return (Number(p(a, 'UrutanSegment')) || 1) - (Number(p(b, 'UrutanSegment')) || 1); }); });
+    urutan.sort(function (a, b) { return tglIso(p(grup[a][0], 'TanggalMulai')).localeCompare(tglIso(p(grup[b][0], 'TanggalMulai'))); });
+    var tinggi = urutan.length * ROW_H + 8, bg = '', bars = '', idx = 0, t2 = new Date(minD);
+    while (t2 <= maxD) { if (t2.getDay() === 0 || t2.getDay() === 6) bg += '<div style="position:absolute;left:' + idx * DAY_W + 'px;top:0;bottom:0;width:' + DAY_W + 'px;background:var(--bg);opacity:.55"></div>'; t2.setDate(t2.getDate() + 1); idx++; }
+    var ti = Math.round((today - minD) / 864e5);
+    if (ti >= 0 && ti < totalDays) bg += '<div style="position:absolute;left:' + (ti * DAY_W + DAY_W / 2) + 'px;top:0;bottom:0;width:1.5px;background:var(--coral-mid);z-index:3"></div>';
+    urutan.forEach(function (k, gi) {
+      var segs = grup[k], top = 4 + gi * ROW_H;
+      segs.forEach(function (seg, si) {
+        var s = moonaParseDate(p(seg, 'TanggalMulai')), e = moonaParseDate(p(seg, 'TanggalSelesai')); if (!s || !e) return;
+        s.setHours(0, 0, 0, 0); e.setHours(0, 0, 0, 0);
+        if (si > 0) { var pe = moonaParseDate(p(segs[si - 1], 'TanggalSelesai')); if (pe) { pe.setHours(0, 0, 0, 0); var a = Math.round((pe - minD) / 864e5) + 1, z = Math.round((s - minD) / 864e5) - 1; if (z >= a) bars += '<div style="position:absolute;left:' + (a * DAY_W + DAY_W / 2) + 'px;top:' + (top + 11) + 'px;width:' + (z - a + 1) * DAY_W + 'px;border-top:1.5px dashed #B4B2A9;z-index:1"></div>'; } }
+        var st = p(seg, 'Status') || 'Belum mulai', sty = STY[st] || STY['Belum mulai'], fase = moonaFaseDesain(p(seg, 'FaseDesign')) || 'Tugas';
+        var left = Math.round((s - minD) / 864e5) * DAY_W, w = (Math.round((e - s) / 864e5) + 1) * DAY_W, late = telat(seg), paused = st === 'Paused';
+        var tip = fase + ' · ' + st + (late ? ' · lewat tenggat' : '') + (paused && p(seg, 'PauseReason') ? ' · ' + p(seg, 'PauseReason') : '');
+        bars += '<' + (BISA_TUGAS ? 'button type="button" data-aksi="tugas" data-id="' + esc(p(seg, 'ID')) + '"' : 'div') + ' title="' + esc(tip) + '" style="position:absolute;left:' + (left + 2) + 'px;top:' + top + 'px;width:' + Math.max(w - 4, DAY_W - 4) + 'px;height:24px;background:' + (paused ? 'repeating-linear-gradient(45deg,' + sty.bg + ' 0 5px,#fff 5px 10px)' : sty.bg) + ';border:1px ' + (paused ? 'dashed' : 'solid') + ' ' + sty.bd + ';border-radius:4px;display:flex;align-items:center;padding:0 7px;z-index:2;overflow:hidden;font:inherit;text-align:left' + (BISA_TUGAS ? ';cursor:pointer' : '') + '">' +
+          '<span style="font-size:10.5px;font-weight:600;color:' + sty.tx + ';white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1">' + esc(fase) + '</span>' + (late ? '<span style="background:#A32D2D;color:#fff;font-size:8.5px;padding:1px 4px;border-radius:3px;margin-left:4px">LEWAT</span>' : '') + '</' + (BISA_TUGAS ? 'button' : 'div') + '>';
+      });
+    });
+    rows += '<div style="display:flex;border-bottom:0.5px solid var(--border);min-height:' + tinggi + 'px"><div style="width:' + LEFT_W + 'px;min-width:' + LEFT_W + 'px;padding:8px 10px;border-right:0.5px solid var(--border);background:var(--card);position:sticky;left:0;z-index:4;font-size:11.5px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="' + esc(staff) + '">' + esc(staff) + '<div style="font-size:10px;color:var(--text3);font-weight:500">' + urutan.length + ' tugas</div></div><div style="position:relative;flex:1;min-height:' + tinggi + 'px">' + bg + bars + '</div></div>';
+  });
+  el.innerHTML = head + '<div class="sd-catatan" style="margin:0 0 8px">' + (BISA_TUGAS ? 'Klik bar untuk ubah, pause, atau hapus tugas. ' : '') + 'Garis oranye = hari ini.</div>' +
+    '<div class="gantt-wrap" style="border:0.5px solid var(--border);border-radius:var(--radius);overflow:hidden"><div style="overflow:auto;max-height:420px"><div style="min-width:' + (LEFT_W + totalDays * DAY_W) + 'px">' +
+    '<div style="display:flex;border-bottom:1px solid var(--border);background:var(--bg);position:sticky;top:0;z-index:6"><div style="width:' + LEFT_W + 'px;min-width:' + LEFT_W + 'px;border-right:0.5px solid var(--border);background:var(--bg);position:sticky;left:0;z-index:7;display:flex;align-items:center;padding:0 10px;font-size:10px;font-weight:600;color:var(--text3);text-transform:uppercase">Staff</div><div style="flex:1"><div style="height:24px;border-bottom:0.5px solid var(--border);white-space:nowrap;overflow:hidden">' + bulan + '</div><div style="height:30px;white-space:nowrap;overflow:hidden">' + hari + '</div></div></div>' +
+    rows + '</div></div></div>';
+}
+function openAssignForm(taskId) {
+  editingTaskId = taskId || null;
+  var t = taskId ? TUGAS.filter(function (x) { return p(x, 'ID') === taskId; })[0] : null;
+  $('at-modal-title').textContent = t ? 'Ubah tugas' : 'Assign tugas';
+  $('at-staff').innerHTML = '<option value="">Pilih staff</option>' + USERS.filter(function (u) { return ['Designer', 'StudioHead'].indexOf(u.role) >= 0; }).map(function (u) { return '<option value="' + esc(u.nama) + '">' + esc(u.nama) + '</option>'; }).join('');
+  var faseT = t ? moonaFaseDesain(p(t, 'FaseDesign')) : faseSekarang(UI.pilih);
+  $('at-fase').innerHTML = '<option value="">Pilih tahap</option>' + FASE.concat(['Revisi']).map(function (f) { return '<option' + (f === faseT ? ' selected' : '') + '>' + esc(f) + '</option>'; }).join('');
+  var st = t ? (p(t, 'Status') || 'Belum mulai') : 'Belum mulai';
+  $('at-status').innerHTML = (st === 'Paused' ? '<option value="Paused">Paused (di-pause)</option>' : '') + ['Belum mulai', 'On Progress', 'Selesai'].map(function (s) { return '<option>' + s + '</option>'; }).join('');
+  $('at-status').value = st;
+  if (t) {
+    if (![].some.call($('at-staff').options, function (o) { return o.value === p(t, 'StaffNama'); })) $('at-staff').insertAdjacentHTML('beforeend', '<option>' + esc(p(t, 'StaffNama')) + '</option>');
+    $('at-staff').value = p(t, 'StaffNama'); $('at-durasi').value = p(t, 'Durasi'); $('at-mulai').value = tglIso(p(t, 'TanggalMulai')); $('at-selesai').value = tglIso(p(t, 'TanggalSelesai'));
+    $('at-info-banner').innerHTML = st === 'Paused' ? '<div class="sd-info">Tugas ini di-pause' + (p(t, 'PauseReason') ? ': ' + esc(p(t, 'PauseReason')) : '') + '</div>' : (p(t, 'Parent_ID') && Number(p(t, 'UrutanSegment')) > 1 ? '<div class="sd-info" style="background:var(--purple-bg);color:var(--purple)">Lanjutan ke-' + esc(p(t, 'UrutanSegment')) + ' dari tugas yang di-pause.</div>' : '');
+  } else { $('at-durasi').value = ''; $('at-mulai').value = hariIni(); $('at-selesai').value = ''; $('at-info-banner').innerHTML = ''; }
+  $('at-delete-btn').style.display = t ? '' : 'none';
+  $('at-pause-btn').style.display = t && st !== 'Paused' && st !== 'Selesai' ? '' : 'none';
+  buka('modal-assign-task');
+}
+function calcSelesai() { var m = $('at-mulai').value, d = parseInt($('at-durasi').value, 10); if (m && d > 0) $('at-selesai').value = tambahHari(m, d - 1); }
+async function saveTaskAssign() {
+  var staff = $('at-staff').value, fase = $('at-fase').value, mulai = $('at-mulai').value, selesai = $('at-selesai').value, status = $('at-status').value;
+  if (!staff || !fase || !mulai || !selesai) { toast('Lengkapi staff, tahap, tanggal mulai, dan tenggat'); return; }
+  if (selesai < mulai) { toast('Tenggat tidak boleh sebelum tanggal mulai'); return; }
+  var dur = Math.round((new Date(selesai) - new Date(mulai)) / 864e5) + 1, b = $('save-task-btn'); b.disabled = true;
+  var d = await kirim(editingTaskId ? { action: 'updateTaskAssign', id: editingTaskId, staffNama: staff, faseDesign: fase, tanggalMulai: mulai, tanggalSelesai: selesai, durasi: dur, status: status }
+    : { action: 'addTaskAssign', projectId: UI.pilih, staffNama: staff, faseDesign: fase, tanggalMulai: mulai, tanggalSelesai: selesai, durasi: dur, status: status, assignedBy: S.nama });
+  b.disabled = false;
+  if (d.status !== 'ok') { toast('Gagal: ' + (d.message || 'coba lagi')); return; }
+  tutup('modal-assign-task'); toast(editingTaskId ? 'Tugas diperbarui' : 'Tugas di-assign');
+  TUGAS = (await getJson('getTaskAssign', true)).data || TUGAS; renderSemua();
+}
+async function deleteTaskAssign() {
+  if (!editingTaskId || !confirm('Hapus tugas ini?')) return;
+  var d = await kirim({ action: 'deleteTaskAssign', id: editingTaskId });
+  if (d.status !== 'ok') { toast('Gagal: ' + (d.message || 'coba lagi')); return; }
+  tutup('modal-assign-task'); toast('Tugas dihapus');
+  TUGAS = (await getJson('getTaskAssign', true)).data || TUGAS; renderSemua();
+}
+function openPauseTaskForm() {
+  var t = TUGAS.filter(function (x) { return p(x, 'ID') === editingTaskId; })[0]; if (!t) return;
+  pausingTaskId = editingTaskId; tutup('modal-assign-task');
+  $('pt-info').innerHTML = '<b>' + esc(moonaFaseDesain(p(t, 'FaseDesign')) || 'Tugas') + ' · ' + esc(p(t, 'StaffNama')) + '</b><br>Periode: ' + esc(tglPendek(p(t, 'TanggalMulai'))) + ' – ' + esc(tglPendek(p(t, 'TanggalSelesai')));
+  $('pt-tgl-pause').value = hariIni(); $('pt-tgl-resume').value = tambahHari(hariIni(), 1); $('pt-alasan').value = '';
+  $('pt-tgl-pause').min = tglIso(p(t, 'TanggalMulai')); $('pt-tgl-pause').max = tglIso(p(t, 'TanggalSelesai'));
+  updatePauseSummary(); buka('modal-pause-task');
+}
+function updatePauseSummary() {
+  var t = TUGAS.filter(function (x) { return p(x, 'ID') === pausingTaskId; })[0], el = $('pt-summary'); if (!t) return;
+  var a = $('pt-tgl-pause').value, z = $('pt-tgl-resume').value, sel = tglIso(p(t, 'TanggalSelesai'));
+  if (!a || !z || !sel) { el.style.display = 'none'; return; }
+  el.style.display = 'block';
+  if (z <= a) { el.textContent = 'Tanggal lanjut harus setelah tanggal pause.'; return; }
+  var sisa = Math.max(1, Math.round((new Date(sel) - new Date(a)) / 864e5) + 1);
+  el.textContent = 'Sisa ' + sisa + ' hari → lanjutan: ' + tglPendek(z) + ' – ' + tglPendek(tambahHari(z, sisa - 1));
+}
+async function savePauseTask() {
+  var a = $('pt-tgl-pause').value, z = $('pt-tgl-resume').value, alasan = $('pt-alasan').value.trim();
+  if (!a || !z || !alasan) { toast('Lengkapi tanggal & alasan pause'); return; }
+  if (z <= a) { toast('Tanggal lanjut harus setelah tanggal pause'); return; }
+  var b = $('save-pause-btn'); b.disabled = true;
+  var d = await kirim({ action: 'pauseTaskAssign', id: pausingTaskId, tanggalPause: a, tanggalResume: z, alasan: alasan });
+  b.disabled = false;
+  if (d.status !== 'ok') { toast('Gagal: ' + (d.message || 'coba lagi')); return; }
+  tutup('modal-pause-task'); toast('Tugas di-pause, lanjutan dibuat'); pausingTaskId = null;
+  TUGAS = (await getJson('getTaskAssign', true)).data || TUGAS; renderSemua();
+}
+
+// ── Event ──
+function setPilih(id, v) { document.querySelectorAll('#' + id + ' button').forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-v') === v ? 'true' : 'false'); }); }
+document.addEventListener('click', function (e) {
+  var tutupBtn = e.target.closest('[data-tutup]'); if (tutupBtn) { tutup(tutupBtn.closest('.modal-overlay').id); return; }
+  if (e.target.classList && e.target.classList.contains('modal-overlay')) { tutup(e.target.id); return; }
+  var seg = e.target.closest('.sd-seg button');
+  if (seg) { var g = seg.parentNode.id, v = seg.getAttribute('data-v'); setPilih(g, v); if (g === 'f-tampil') UI.tampil = v; if (g === 'f-layanan') UI.layanan = v; renderSemua(); return; }
+  var jen = e.target.closest('#mr-jenis button'); if (jen) { JENIS_REV = jen.getAttribute('data-v'); setPilih('mr-jenis', JENIS_REV); return; }
+  var tr = e.target.closest('#sd-tabel tbody tr'); if (tr) { pilihProyek(tr.getAttribute('data-id')); return; }
+  var hp = e.target.closest('[data-hapus-pk]'); if (hp) { PK_DRAF.splice(+hp.getAttribute('data-hapus-pk'), 1); gambarPaket(); return; }
+  var el = e.target.closest('[data-aksi]'); if (!el) return;
+  var a = el.getAttribute('data-aksi'), id = el.getAttribute('data-id');
+  if (a === 'atur-proyek') bukaAturProyek();
+  else if (a === 'deliv') gantiDeliverable(el.getAttribute('data-nama'));
+  else if (a === 'catat-revisi') bukaRevisi();
+  else if (a === 'hapus-revisi') hapusRevisi(id, el);
+  else if (a === 'setujui') approve(id, 'Approved', '', el);
+  else if (a === 'tolak') bukaTolak(id);
+  else if (a === 'tugas-baru') openAssignForm();
+  else if (a === 'tugas') openAssignForm(id);
+});
+document.addEventListener('keydown', function (e) {
+  if (e.key === 'Escape') { var m = document.querySelector('.modal-overlay.open'); if (m) tutup(m.id); return; }
+  var tr = e.target.closest && e.target.closest('#sd-tabel tbody tr');
+  if (tr && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); pilihProyek(tr.getAttribute('data-id')); }
+});
+$('f-cari').addEventListener('input', function () { UI.cari = this.value.trim(); clearTimeout(renderTabel.t); renderTabel.t = setTimeout(renderSemua, 200); });
+$('mp-paket').addEventListener('change', hitungNilai); $('mp-luas').addEventListener('input', hitungNilai);
+$('mp-simpan').addEventListener('click', simpanAturProyek);
+$('mr-simpan').addEventListener('click', simpanRevisi);
+$('mt-simpan').addEventListener('click', simpanTolak);
+$('btn-paket').addEventListener('click', bukaPaket);
+$('pk-list').addEventListener('input', bacaPaket); $('pk-list').addEventListener('change', bacaPaket);
+$('pk-tambah').addEventListener('click', function () { PK_DRAF.push({ ID: '', Layanan: 'Interior', Nama: '', HargaM2: '', Deliverable: '', Bobot: [5, 20, 5, 35, 35], Aktif: true }); gambarPaket(); });
+$('pk-simpan').addEventListener('click', simpanPaket);
+$('at-mulai').addEventListener('change', calcSelesai); $('at-durasi').addEventListener('input', calcSelesai);
+$('save-task-btn').addEventListener('click', saveTaskAssign); $('at-delete-btn').addEventListener('click', deleteTaskAssign);
+$('at-pause-btn').addEventListener('click', openPauseTaskForm); $('save-pause-btn').addEventListener('click', savePauseTask);
+$('pt-tgl-pause').addEventListener('input', updatePauseSummary); $('pt-tgl-resume').addEventListener('input', updatePauseSummary);
+
+(function () {
+  var q = new URLSearchParams(location.search);
+  UI.pilih = q.get('proyek') || q.get('project') || '';
+  muat();
+  moonaSaatDataBaru(function () { if (!document.querySelector('.modal-overlay.open')) return muat(); });
+})();
+</script>
+</body>
+</html>

@@ -133,7 +133,7 @@ body{background:var(--bg);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="moona-ui.css?v=13">
+<link rel="stylesheet" href="moona-ui.css?v=14">
 </head>
 <body class="mx-client">
 
@@ -176,7 +176,7 @@ body{background:var(--bg);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI
 
 <div class="toast" id="toast"></div>
 
-<script src="moona-core.js?v=13"></script>
+<script src="moona-core.js?v=14"></script>
 <script>
 var API = MOONA_API;
 
@@ -206,7 +206,7 @@ var data = null;
 var currentProjectId = null;
 var clientName = localStorage.getItem('moona_client_name_' + TOKEN) || '';
 
-var DESIGN_FASES = ['Design eksisting', 'Denah', 'Moodboard', 'Design 3D', 'Gambar kerja'];
+var DESIGN_FASES = MOONA_FASE_DESAIN;   // 5 fase Studio desain; laporan lama bernama fase lama dibaca dengan moonaFaseDesain
 
 function p(o) {
   for (var i = 1; i < arguments.length; i++) {
@@ -292,7 +292,7 @@ function renderContent() {
   var srv = data.progres && data.progres[currentProjectId];
   var stageProgress = {};
   if (!srv) {
-    var BOBOT = { 'Design eksisting': 5, 'Denah': 20, 'Moodboard': 5, 'Design 3D': 35, 'Gambar kerja': 35 };
+    var BOBOT = MOONA_BOBOT_FASE_DESAIN;
     var lay = ((tipe || '') + '|' + (p(proj,'TipeLayanan') || '')).toLowerCase();
     var adaDesain = lay.indexOf('design') >= 0, adaBuild = lay.indexOf('build') >= 0 || !adaDesain;
     srv = { desain: null, build: null };
@@ -301,7 +301,7 @@ function renderContent() {
       for (var f = 0; f < DESIGN_FASES.length; f++) {
         var maxPct = 0;
         for (var fr = 0; fr < projLapD.length; fr++) {
-          if (p(projLapD[fr],'FaseDesign') !== DESIGN_FASES[f]) continue;
+          if (moonaFaseDesain(p(projLapD[fr],'FaseDesign')) !== DESIGN_FASES[f]) continue;
           var pct = Math.min(100, parseFloat(p(projLapD[fr],'Persentase') || 0) || 0);
           if (pct > maxPct) maxPct = pct;
         }
@@ -405,7 +405,7 @@ function renderContent() {
     for (var u = 0; u < urls.length; u++) {
       if (seen[urls[u]]) continue;
       seen[urls[u]] = 1;
-      photos.push({ url: urls[u], thumb: moonaFotoThumb(urls[u], 600), date: p(allReports[pr2],'TanggalLaporan') || p(allReports[pr2],'Tanggal'), fase: p(allReports[pr2],'FaseDesign') || p(allReports[pr2],'NamaItem') });
+      photos.push({ url: urls[u], thumb: moonaFotoThumb(urls[u], 600), date: p(allReports[pr2],'TanggalLaporan') || p(allReports[pr2],'Tanggal'), fase: moonaFaseDesain(p(allReports[pr2],'FaseDesign')) || p(allReports[pr2],'NamaItem') });
     }
   }
   if (photos.length > 0) {

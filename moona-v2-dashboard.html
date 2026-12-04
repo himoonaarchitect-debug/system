@@ -92,7 +92,7 @@ body{background:var(--bg);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="moona-ui.css?v=13">
+<link rel="stylesheet" href="moona-ui.css?v=14">
 </head>
 <body>
 <div class="app">
@@ -227,7 +227,7 @@ body{background:var(--bg);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI
 </div>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-<script src="moona-core.js?v=13"></script>
+<script src="moona-core.js?v=14"></script>
 <script>
 const API=MOONA_API;
 
@@ -342,10 +342,10 @@ function buildMyActionItems(staffName, actions, tasks, contents, meetings, proje
       source:'Project',
       sourceColor:'var(--teal)',
       sourceBg:'var(--teal-bg)',
-      title:(pr?p(pr,'NamaProyek'):'Project')+(p(t,'FaseDesign')?' — '+p(t,'FaseDesign'):''),
+      title:(pr?p(pr,'NamaProyek'):'Project')+(p(t,'FaseDesign')?' — '+moonaFaseDesain(p(t,'FaseDesign')):''),
       sub:'Status: '+(st||'Belum mulai'),
       deadline:p(t,'TanggalSelesai'),
-      link:'moona-v2-projects.html'+(projId?'?project='+encodeURIComponent(projId):'')
+      link:'moona-v2-studio.html'+(projId?'?proyek='+encodeURIComponent(projId):'')
     });
   });
   // 3) Content plan yang di-PIC ke user dan belum 'Posted'
@@ -504,7 +504,7 @@ function renderMyTasks(tasks){
       :`<span style="color:var(--text3)">${daysLeft} hari lagi</span>`;
     return `<div style="padding:10px 14px;border-bottom:0.5px solid var(--border);display:flex;align-items:center;gap:10px">
       <div style="flex:1;min-width:0">
-        <div style="font-size:12px;font-weight:500;color:var(--text)">${p(t,'FaseDesign')||'Tugas'}</div>
+        <div style="font-size:12px;font-weight:500;color:var(--text)">${moonaEsc(moonaFaseDesain(p(t,'FaseDesign'))||'Tugas')}</div>
         <div style="font-size:10px;color:var(--text3);margin-top:2px">${projLabel} · ${mulai.toLocaleDateString('id-ID',{day:'numeric',month:'short'})} – ${selesai.toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric'})}</div>
       </div>
       <div style="text-align:right">
