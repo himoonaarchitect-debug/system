@@ -288,6 +288,7 @@ if (!moonaRequireAccess('laporan-design')) throw new Error('Akses ditolak');
 function go(u) { location.href = u; }
 var S = getSession();
 
+// Bobot fase hanya untuk petunjuk di form. Progres proyek dihitung server (MX_BOBOT_FASE_DESAIN, getProgresProyek).
 var BOBOT_FASE = {
   'Design eksisting': 5,
   'Denah': 20,
@@ -296,20 +297,6 @@ var BOBOT_FASE = {
   'Gambar kerja': 35
 };
 
-function calcWeightedProgress(reports) {
-  var faseMax = {};
-  for (var f in BOBOT_FASE) faseMax[f] = 0;
-  for (var i = 0; i < reports.length; i++) {
-    var fase = p(reports[i], 'FaseDesign');
-    var pct = parseFloat(p(reports[i], 'Persentase') || 0);
-    if (faseMax[fase] !== undefined && pct > faseMax[fase]) faseMax[fase] = pct;
-  }
-  var total = 0;
-  for (var f2 in BOBOT_FASE) {
-    total += (faseMax[f2] / 100) * BOBOT_FASE[f2];
-  }
-  return Math.round(total);
-}
 
 
 

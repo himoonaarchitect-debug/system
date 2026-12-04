@@ -148,6 +148,9 @@ textarea.form-input{resize:vertical;min-height:50px;line-height:1.5}
 }
 .sub{font-size:10px;color:var(--text3)}
 .notice{background:var(--amber-bg);color:var(--amber);border-radius:var(--radius-sm);padding:9px 12px;font-size:12px;margin-bottom:14px;line-height:1.5}
+.cf-info{background:var(--bg);border-radius:var(--radius-sm);padding:8px 10px;font-size:11px;color:var(--text2);line-height:1.5;margin:-4px 0 12px}
+.cf-warn{margin-top:6px;padding:7px 9px;border-radius:var(--radius-sm);background:var(--amber-bg);color:var(--amber)}
+.cf-warn a{color:inherit;font-weight:600;text-decoration:underline;cursor:pointer}
 .s-draft{background:var(--gray-bg);color:var(--gray)}
 .s-sebagian{background:var(--blue-bg);color:var(--blue)}
 .s-batal{background:var(--gray-bg);color:var(--text3);text-decoration:line-through}
@@ -497,24 +500,30 @@ textarea.form-input#if-alamat{min-height:58px}
 <!-- MODAL CASHFLOW -->
 <div class="modal-overlay" id="modal-cf">
   <div class="modal">
-    <div class="modal-header"><span class="modal-title">Input Total Pengeluaran</span><button class="modal-close" onclick="closeModal('modal-cf')" aria-label="Tutup">✕</button></div>
+    <div class="modal-header"><span class="modal-title" id="cf-judul">Catat pengeluaran</span><button class="modal-close" onclick="closeModal('modal-cf')" aria-label="Tutup">✕</button></div>
     <div class="modal-body">
-      <div class="form-hint" style="background:var(--bg);padding:8px 10px;border-radius:var(--radius-sm);margin-bottom:12px;font-size:11px;color:var(--text2);line-height:1.5">
-        <strong>Input total saja per proyek per kategori.</strong> Detail item pengeluaran ada di Accurate. Bisa di-update kapan saja (ganti angka lama).
+      <div class="form-hint" id="cf-hint" style="background:var(--bg);padding:8px 10px;border-radius:var(--radius-sm);margin-bottom:12px;font-size:11px;color:var(--text2);line-height:1.5">
+        <strong>Setiap simpan menambah 1 catatan.</strong> Biaya proyek = jumlah semua catatan proyek itu, jadi jangan catat ulang angka yang sudah ada. Salah angka? Ubah catatannya lewat tombol ✎ di daftar. Rincian item tetap di Accurate.
       </div>
       <div class="form-row">
-        <div class="form-group"><label class="form-label">Tanggal catat <span class="req">*</span></label>
+        <div class="form-group"><label class="form-label" for="cf-tgl">Tanggal catat <span class="req">*</span></label>
           <input id="cf-tgl" class="form-input" type="date"></div>
-        <div class="form-group"><label class="form-label">Periode</label>
-          <input id="cf-periode" class="form-input" placeholder="Contoh: Sep 2026"></div>
+        <div class="form-group"><label class="form-label" for="cf-periode">Periode</label>
+          <input id="cf-periode" class="form-input" placeholder="Contoh: Nov 2026" oninput="cfCekDobel()"></div>
       </div>
-      <div class="form-group"><label class="form-label">Proyek <span class="req">*</span></label>
-        <select id="cf-project" class="form-input"><option value="">Pilih proyek</option><option value="UMUM">Umum / Overhead kantor</option></select>
+      <div class="form-group"><label class="form-label" for="cf-project">Proyek</label>
+        <select id="cf-project" class="form-input" onchange="cfCekDobel()"><option value="">Umum (tidak terkait proyek)</option></select>
       </div>
-      <div class="form-group"><label class="form-label">Total pengeluaran (Rp) <span class="req">*</span></label>
-        <input id="cf-keluar" class="form-input" type="number" placeholder="Total di kategori ini"></div>
-      <div class="form-group"><label class="form-label">Catatan (opsional)</label>
-        <textarea id="cf-ket" class="form-input" style="min-height:40px" placeholder="Opsional, misal: periode Sep 2026, referensi ke Accurate, dll"></textarea></div>
+      <div class="cf-info" id="cf-info" style="display:none"></div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label" for="cf-kategori">Jenis biaya</label>
+          <select id="cf-kategori" class="form-input"><option value="">Pilih (opsional)</option><option>Material</option><option>Upah tukang harian</option><option>Borongan</option><option>Subkon</option><option>Operasional</option><option>Lainnya</option></select></div>
+        <div class="form-group"><label class="form-label" for="cf-keluar">Nominal (Rp) <span class="req">*</span></label>
+          <input id="cf-keluar" class="form-input" type="number" min="1" inputmode="numeric" placeholder="Contoh: 15000000" oninput="cfCekDobel()">
+          <div class="form-hint" id="cf-keluar-teks"></div></div>
+      </div>
+      <div class="form-group"><label class="form-label" for="cf-ket">Catatan (opsional)</label>
+        <textarea id="cf-ket" class="form-input" style="min-height:40px" placeholder="Misal: nota toko bangunan, referensi Accurate"></textarea></div>
     </div>
     <div class="modal-footer">
       <button class="btn" onclick="closeModal('modal-cf')">Batal</button>
@@ -802,9 +811,10 @@ function renderCashflows() {
     var proj = projById(p(cf,'Project_ID'));
     return '<tr><td>' + esc(fmtDate(p(cf,'Tanggal'))) + '</td>' +
       '<td>' + (proj ? esc(p(proj,'NamaProyek')) : '<span style="color:var(--text3)">Umum / Overhead</span>') + '</td>' +
-      '<td>' + (esc(p(cf,'Minggu')) || '<span style="color:var(--text3)">-</span>') + (p(cf,'Keterangan') ? '<br><span class="sub">' + esc(p(cf,'Keterangan')) + '</span>' : '') + '</td>' +
+      '<td>' + (esc(p(cf,'Minggu')) || '<span style="color:var(--text3)">-</span>') + (p(cf,'Kategori') ? ' · ' + esc(p(cf,'Kategori')) : '') + (p(cf,'Keterangan') ? '<br><span class="sub">' + esc(p(cf,'Keterangan')) + '</span>' : '') + '</td>' +
       '<td class="td-right td-amount out">-' + rpFull(p(cf,'Keluar')) + '</td>' +
-      '<td>' + (KELOLA ? '<button class="btn-ghost" aria-label="Hapus pengeluaran" onclick="deleteCf(\'' + esc(p(cf,'ID')) + '\')">✕</button>' : '') + '</td></tr>';
+      '<td style="white-space:nowrap">' + (KELOLA ? '<button class="btn-ghost" aria-label="Ubah pengeluaran" title="Ubah angka / keterangan" onclick="openCashflowForm(\'' + esc(p(cf,'ID')) + '\')">✎</button>' +
+        '<button class="btn-ghost" aria-label="Hapus pengeluaran" onclick="deleteCf(\'' + esc(p(cf,'ID')) + '\')">✕</button>' : '') + '</td></tr>';
   }).join('');
 }
 
@@ -827,7 +837,7 @@ function renderProyek() {
     var budgetColor = budgetPct > 90 ? 'var(--red)' : budgetPct > 70 ? 'var(--amber)' : 'var(--teal)';
     return '<div class="proj-budget">' +
       '<div class="pb-head"><div><div class="pb-name">' + esc(p(pr,'NamaProyek')) + '</div><div class="pb-client">' + esc(p(pr,'NamaKlien')) + ' · ' + esc(p(pr,'TipeProyek')) + '</div></div>' +
-      '<div style="text-align:right"><div style="font-size:12px;font-weight:600;color:' + (margin >= 0 ? 'var(--teal)' : 'var(--red)') + '">' + (margin >= 0 ? '+' : '') + rp(margin) + '</div><div style="font-size:10px;color:var(--text3)">Margin saat ini</div></div></div>' +
+      '<div style="text-align:right" title="Uang masuk dikurangi pengeluaran yang tercatat. Ini posisi kas proyek, bukan margin/laba."><div style="font-size:12px;font-weight:600;color:' + (margin >= 0 ? 'var(--teal)' : 'var(--red)') + '">' + (margin >= 0 ? '+' : '') + rp(margin) + '</div><div style="font-size:10px;color:var(--text3)">Saldo kas proyek</div></div></div>' +
       '<div class="pb-bars">' +
       '<div class="pb-section"><div class="pb-sec-label"><span>Pengeluaran vs Budget</span><span style="color:' + budgetColor + '">' + budgetPct + '%</span></div>' +
       '<div class="pb-bar"><div class="pb-bar-fill" style="width:' + budgetPct + '%;background:' + budgetColor + '"></div></div>' +
@@ -1194,20 +1204,58 @@ function simpanPengaturan() {
 }
 
 // ════════ PENGELUARAN ════════
-function openCashflowForm() {
-  ['cf-project','cf-keluar','cf-ket','cf-periode'].forEach(function(id){ document.getElementById(id).value = ''; });
-  document.getElementById('cf-tgl').value = moonaToday();
+// Setiap simpan = 1 catatan baru; biaya proyek = jumlah semua catatan. Angka salah → ubah catatannya (✎),
+// bukan menambah catatan baru, supaya biaya tidak dobel.
+var CF_EDIT = '';
+function cfById(id) { for (var i = 0; i < cashflows.length; i++) if (p(cashflows[i],'ID') === id) return cashflows[i]; return null; }
+function openCashflowForm(id) {
+  var cf = id ? cfById(id) : null;
+  CF_EDIT = cf ? p(cf,'ID') : '';
+  setText('cf-judul', cf ? 'Ubah catatan pengeluaran' : 'Catat pengeluaran');
+  document.getElementById('cf-hint').style.display = cf ? 'none' : '';
+  document.getElementById('cf-tgl').value = cf ? (moonaISODate(p(cf,'Tanggal')) || moonaToday()) : moonaToday();
+  document.getElementById('cf-periode').value = cf ? p(cf,'Minggu') : '';
+  document.getElementById('cf-project').value = cf ? p(cf,'Project_ID') : '';
+  var kat = document.getElementById('cf-kategori'), k = cf ? p(cf,'Kategori') : '';
+  if (k && !Array.prototype.some.call(kat.options, function (o) { return o.value === k; })) kat.insertAdjacentHTML('beforeend', '<option>' + esc(k) + '</option>');
+  kat.value = k;
+  document.getElementById('cf-keluar').value = cf ? num(p(cf,'Keluar')) : '';
+  document.getElementById('cf-ket').value = cf ? p(cf,'Keterangan') : '';
+  document.getElementById('save-cf-btn').textContent = cf ? 'Simpan perubahan' : 'Simpan';
+  cfCekDobel();
   openModal('modal-cf');
 }
+// Info catatan yang sudah ada untuk proyek terpilih + peringatan kalau periodenya sudah pernah dicatat
+function cfCekDobel() {
+  var el = document.getElementById('cf-info'), pid = val('cf-project'), per = val('cf-periode').trim().toLowerCase();
+  var nom = num(val('cf-keluar'));
+  setText('cf-keluar-teks', nom > 0 ? rpFull(nom) : '');
+  var list = cashflows.filter(function (c) { return (p(c,'Project_ID') || '') === pid && p(c,'ID') !== CF_EDIT && num(p(c,'Keluar')) > 0; });
+  if (!list.length) { el.style.display = 'none'; return; }
+  var total = 0; list.forEach(function (c) { total += num(p(c,'Keluar')); });
+  var pr = projById(pid), nama = pr ? p(pr,'NamaProyek') : 'Umum / overhead';
+  var h = 'Sudah tercatat untuk <strong>' + esc(nama) + '</strong>: ' + list.length + ' catatan, total <strong>' + rpFull(total) + '</strong>.';
+  var sama = per ? list.filter(function (c) { return p(c,'Minggu').trim().toLowerCase() === per; }) : [];
+  if (sama.length) {
+    var s = sama[sama.length - 1];
+    h += '<div class="cf-warn">Periode "' + esc(p(s,'Minggu')) + '" sudah ada: ' + rpFull(p(s,'Keluar')) + (p(s,'Kategori') ? ' (' + esc(p(s,'Kategori')) + ')' : '') +
+      '. Kalau angka baru ini menggantikan angka itu, <a onclick="openCashflowForm(\'' + esc(p(s,'ID')) + '\')">ubah catatan itu</a> supaya biaya tidak terhitung dua kali.</div>';
+  }
+  el.innerHTML = h; el.style.display = 'block';
+}
 function saveCashflow() {
-  var tgl = val('cf-tgl'), keluar = val('cf-keluar'), projectId = val('cf-project'), periode = val('cf-periode').trim(), ket = val('cf-ket').trim();
-  if (!tgl || !keluar) { showToast('Lengkapi field wajib'); return; }
-  var b = document.getElementById('save-cf-btn');
+  var tgl = val('cf-tgl'), keluar = val('cf-keluar'), projectId = val('cf-project'), periode = val('cf-periode').trim(), ket = val('cf-ket').trim(), kategori = val('cf-kategori');
+  if (!tgl || !(num(keluar) > 0)) { showToast('Isi tanggal dan nominal'); return; }
+  if (!CF_EDIT && cashflows.some(function (c) {
+    return (p(c,'Project_ID') || '') === projectId && p(c,'Minggu').trim().toLowerCase() === periode.toLowerCase() && num(p(c,'Keluar')) === num(keluar);
+  }) && !confirm('Sudah ada catatan dengan proyek, periode, dan nominal yang sama.\n\nTetap simpan sebagai catatan baru? (Biayanya akan terhitung dua kali.)')) return;
+  var b = document.getElementById('save-cf-btn'), ubah = !!CF_EDIT;
   b.textContent = 'Menyimpan...'; b.disabled = true;
-  postApi({ action: 'addCashflow', tgl: tgl, kategori: '', projectId: projectId === 'UMUM' ? '' : projectId, minggu: periode, keluar: keluar, ket: ket })
-    .then(function () { closeModal('modal-cf'); showToast('Pengeluaran tercatat'); return loadCashflows().then(function () { renderCashflows(); updateStats(); }); })
+  var body = { tgl: tgl, kategori: kategori, projectId: projectId, minggu: periode, keluar: keluar, ket: ket };
+  postApi(Object.assign(ubah ? { action: 'updateCashflow', id: CF_EDIT } : { action: 'addCashflow' }, body))
+    .then(function () { closeModal('modal-cf'); showToast(ubah ? 'Catatan pengeluaran diubah' : 'Pengeluaran tercatat'); return loadCashflows().then(function () { renderCashflows(); updateStats(); renderProyek(); }); })
     .catch(function (e) { showToast('Gagal: ' + moonaPesanError(e)); })
-    .then(function () { b.textContent = 'Simpan'; b.disabled = false; });
+    .then(function () { b.textContent = ubah ? 'Simpan perubahan' : 'Simpan'; b.disabled = false; });
 }
 function deleteCf(id) {
   if (!confirm('Hapus pengeluaran ini?')) return;

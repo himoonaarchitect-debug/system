@@ -219,6 +219,8 @@ textarea.form-input{resize:vertical;min-height:60px;line-height:1.5}
 .add-row-btn{font-size:11px;color:var(--teal);cursor:pointer;background:none;border:none;font-weight:500;padding:4px 0}
 
 .empty{text-align:center;padding:24px;color:var(--text3);font-size:11px}
+.arsip-row{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:0.5px solid var(--border);font-size:12px}
+.arsip-row:last-child{border-bottom:none}
 .loading{text-align:center;padding:20px;color:var(--text3);font-size:11px}
 .toast{position:fixed;bottom:20px;right:20px;background:var(--text);color:#fff;padding:9px 14px;border-radius:var(--radius-sm);font-size:12px;z-index:200;opacity:0;transition:opacity .2s;pointer-events:none}
 .toast.show{opacity:1}
@@ -304,6 +306,7 @@ textarea.form-input{resize:vertical;min-height:60px;line-height:1.5}
     <div class="tab active" onclick="switchTab('board',this)">Board Proyek</div>
     <div class="tab" onclick="switchTab('list',this)">Daftar</div>
     <div class="tab" onclick="switchTab('stats',this)">Statistik</div>
+    <div class="tab" id="tab-btn-arsip" style="display:none" onclick="switchTab('arsip',this)">Arsip</div>
   </div>
 
   <div id="tab-board">
@@ -334,6 +337,12 @@ textarea.form-input{resize:vertical;min-height:60px;line-height:1.5}
       </div>
     </div>
   </div>
+  <div id="tab-arsip" style="display:none">
+    <div class="card">
+      <div class="card-header"><span class="card-title">Proyek yang dihapus</span><span style="font-size:11px;color:var(--text3)">Pulihkan = proyek, RAB, tugas &amp; laporannya kembali seperti semula</span></div>
+      <div id="arsip-rows"><div class="loading">Memuat...</div></div>
+    </div>
+  </div>
   <div id="tab-list" style="display:none">
     <div class="card">
       <div class="card-header"><span class="card-title">Semua proyek</span></div>
@@ -357,7 +366,7 @@ textarea.form-input{resize:vertical;min-height:60px;line-height:1.5}
       <div style="display:flex;gap:5px;flex-wrap:wrap">
         <button class="btn btn-sm btn-amber" onclick="openRABForm()">+ RAB Item</button>
         <button class="btn btn-sm btn-primary" onclick="openStatusForm()">Update status</button>
-        <button class="btn btn-sm" style="color:var(--red);border-color:var(--red)" onclick="confirmDeleteProject()" title="Hapus proyek">🗑</button>
+        <button class="btn btn-sm" id="btn-hapus-proyek" style="color:var(--red);border-color:var(--red);display:none" onclick="confirmDeleteProject()" title="Hapus proyek (pindah ke Arsip)">🗑</button>
         <button class="btn btn-sm" onclick="closeDetail()">✕</button>
       </div>
     </div>
@@ -546,7 +555,7 @@ const API=MOONA_API;
     return _f(url, opts);
   };
 })();
-let projects=[],rabData=[],lapDesign=[],lapBuild=[],users=[];
+let projects=[],rabData=[],lapDesign=[],lapBuild=[],users=[],progresSrv=null;
 let selectedId=null,filterStatus='',filterTipe='',filterLayanan='',rabRowCount=0;
 
 function getSession(){try{return JSON.parse(localStorage.getItem('moona_v2_session'));}catch(e){return null;}}
@@ -558,6 +567,10 @@ const S=getSession();
 if(!S){location.href='moona-v2-login.html';}
 else {
   document.getElementById('sf-name').textContent=S.nama+' — '+(S.jobTitle || S.role);
+  if(['Owner','OperasionalManager'].indexOf(S.role)>=0){
+    document.getElementById('btn-hapus-proyek').style.display='';
+    document.getElementById('tab-btn-arsip').style.display='';
+  }
 }
 
 function p(o,...ks){for(const k of ks){if(o[k]!==undefined&&o[k]!==null&&String(o[k]).trim()!='')return String(o[k]);}return '';}
@@ -567,7 +580,29 @@ function rp(n){if(!n||isNaN(n))return'–';const v=parseFloat(n);if(v>=1e9)retur
 function closeModal(id){document.getElementById(id).classList.remove('open');}
 var currentMainTab='board';
 function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
-function switchTab(t,el){currentMainTab=t;document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));el.classList.add('active');['board','list','stats'].forEach(k=>document.getElementById('tab-'+k).style.display=t===k?'block':'none');if(t==='list')renderList();if(t==='stats')renderStats();}
+function switchTab(t,el){currentMainTab=t;document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));el.classList.add('active');['board','list','stats','arsip'].forEach(k=>document.getElementById('tab-'+k).style.display=t===k?'block':'none');if(t==='list')renderList();if(t==='stats')renderStats();if(t==='arsip')loadArsip();}
+async function loadArsip(){
+  const el=document.getElementById('arsip-rows');
+  try{
+    const d=await fetch(API+'?action=getArsipProyek').then(r=>r.json());
+    if(d.status!=='ok'||!Array.isArray(d.data)){el.innerHTML='<div class="empty">'+(d.code==='FORBIDDEN'?'Hanya Owner atau Manajer Operasional.':'Arsip belum tersedia di server.')+'</div>';return;}
+    if(!d.data.length){el.innerHTML='<div class="empty">Belum ada proyek yang dihapus.</div>';return;}
+    el.innerHTML=d.data.map(a=>{const j=a.jumlah||{};
+      return `<div class="arsip-row"><div style="flex:1;min-width:0"><div style="font-weight:600">${esc(a.nama||a.projectId)}</div>
+        <div style="font-size:11px;color:var(--text3)">${esc(a.klien||'')}${a.tipe?' · '+esc(a.tipe):''} · dihapus ${esc(a.oleh||'')} ${esc(fmtDate(a.waktu))}${a.alasan?' · "'+esc(a.alasan)+'"':''}</div>
+        <div style="font-size:11px;color:var(--text3)">RAB ${j.RAB||0} item · tugas ${j.TaskAssign||0} · laporan ${(j.LaporanDesign||0)+(j.LaporanBuild||0)}</div></div>
+        <button class="btn btn-sm" onclick="pulihkanProyek('${esc(a.arsipId)}',this)">Pulihkan</button></div>`;}).join('');
+  }catch(e){el.innerHTML='<div class="empty">Gagal memuat arsip.</div>';}
+}
+async function pulihkanProyek(arsipId,btn){
+  btn.disabled=true;btn.textContent='Memulihkan…';
+  try{
+    const d=await fetch(API,{method:'POST',body:JSON.stringify({action:'restoreProject',arsipId})}).then(r=>r.json());
+    if(d.status==='ok'){showToast('Proyek dipulihkan');await loadProjects();loadArsip();return;}
+    showToast('Gagal: '+(d.message||'coba lagi'));
+  }catch(e){showToast('Error: '+e.message);}
+  btn.disabled=false;btn.textContent='Pulihkan';
+}
 
 // ── STATISTIK ──
 // Warna per tipe proyek (lolos cek buta warna). Urutan tetap.
@@ -1417,6 +1452,7 @@ function confirmDeleteProject(){
   document.getElementById('dp-del-lapdesign').textContent=lapDesignCount;
   document.getElementById('dp-del-lapbuild').textContent=lapBuildCount;
   document.getElementById('dp-del-confirm').value='';
+  document.getElementById('dp-del-alasan').value='';
   document.getElementById('dp-del-confirm').dataset.expected=nama;
   document.getElementById('modal-del-project').classList.add('open');
 }
@@ -1426,17 +1462,19 @@ async function doDeleteProject(){
   if(inp.value.trim()!==expected){showToast('Nama proyek belum cocok. Ketik persis untuk konfirmasi.');return;}
   const btn=document.getElementById('del-project-btn');btn.textContent='Menghapus...';btn.disabled=true;
   try{
-    const r=await fetch(API,{method:'POST',body:JSON.stringify({action:'deleteProject',id:selectedId})});
+    const alasan=document.getElementById('dp-del-alasan').value.trim();
+    const r=await fetch(API,{method:'POST',body:JSON.stringify({action:'deleteProject',id:selectedId,alasan})});
     const d=await r.json();
     if(d.status==='ok'){
       closeModal('modal-del-project');
       const sm=d.summary||{};
-      showToast('Proyek dihapus. RAB: '+(sm.rab||0)+', task: '+(sm.task||0)+', laporan: '+((sm.lapDesign||0)+(sm.lapBuild||0)));
+      showToast('Proyek pindah ke Arsip (RAB '+(sm.rab||0)+', tugas '+(sm.task||0)+', laporan '+((sm.lapDesign||0)+(sm.lapBuild||0))+'). Bisa dipulihkan dari tab Arsip.');
       closeDetail();
       await loadProjects();
-    }else{showToast('Gagal: '+(d.message||'unknown'));}
+      if(currentMainTab==='arsip')loadArsip();
+    }else{showToast(d.code==='FORBIDDEN'?'Hanya Owner atau Manajer Operasional yang bisa menghapus proyek.':'Gagal: '+(d.message||'unknown'));}
   }catch(e){showToast('Error: '+e.message);}
-  btn.textContent='Ya, hapus permanen';btn.disabled=false;
+  btn.textContent='Hapus & pindah ke Arsip';btn.disabled=false;
 }
 
 // ── RENAME / DELETE KELOMPOK RAB ──
@@ -1515,13 +1553,16 @@ moonaSaatDataBaru(()=>Promise.all([loadProjects(),loadUsers()]));
 
 async function loadProjects(){
   try{
-    const [pr,rd,ld,lb]=await Promise.all([
+    const [pr,rd,ld,lb,pg]=await Promise.all([
       fetch(API+'?action=getProjects').then(r=>r.json()),
       fetch(API+'?action=getRAB').then(r=>r.json()),
       fetch(API+'?action=getLaporanDesign').then(r=>r.json()),
       fetch(API+'?action=getLaporanBuild').then(r=>r.json()),
+      fetch(API+'?action=getProgresProyek').then(r=>r.json()).catch(()=>({})),
     ]);
     if(pr.status==='ok')projects=pr.data;
+    // Progres dari server (satu rumus untuk hub & portal klien); server lama → dihitung di sini
+    progresSrv=(pg&&pg.status==='ok'&&pg.data&&typeof pg.data==='object'&&!Array.isArray(pg.data))?pg.data:null;
     if(rd.status==='ok')rabData=rd.data;
     if(ld.status==='ok')lapDesign=ld.data;
     if(lb.status==='ok')lapBuild=lb.data;
@@ -1566,6 +1607,13 @@ const BOBOT_FASE_DESIGN={'Design eksisting':5,'Denah':20,'Moodboard':5,'Design 3
 function calcProjProgress(projId){
   const pr=projects.find(x=>p(x,'ID')===projId);
   if(!pr)return{pct:0,totalRAB:0,totalReal:0};
+  const srv=progresSrv&&progresSrv[projId];
+  if(srv){
+    const items=rabData.filter(r=>p(r,'Project_ID')===projId);
+    const totalRAB=items.reduce((s,r)=>s+parseFloat(p(r,'Total')||0),0);
+    const totalReal=items.reduce((s,r)=>s+parseFloat(p(r,'Total')||0)*parseFloat(p(r,'Realisasi')||0)/100,0);
+    return{pct:srv.progres||0,totalRAB,totalReal,srv};
+  }
   // Robust deteksi layanan: data lama bisa punya kolom TipeProyek/TipeLayanan yang swap.
   // Cek keyword "design"/"build" di gabungan kedua field.
   const layananStr = ((p(pr,'TipeProyek')||'') + '|' + (p(pr,'TipeLayanan')||'')).toLowerCase();
@@ -2143,11 +2191,11 @@ async function saveStatus(){
 <!-- MODAL HAPUS PROYEK -->
 <div class="modal-overlay" id="modal-del-project">
   <div class="modal" style="max-width:440px">
-    <div class="modal-header"><span class="modal-title">Hapus Proyek</span><button class="modal-close" onclick="closeModal('modal-del-project')">✕</button></div>
+    <div class="modal-header"><span class="modal-title">Hapus proyek</span><button class="modal-close" onclick="closeModal('modal-del-project')">✕</button></div>
     <div class="modal-body">
       <div style="font-size:13px;color:var(--text);line-height:1.6;margin-bottom:10px">Hapus proyek <strong id="dp-del-name"></strong>?</div>
       <div style="background:#fff3f0;border:0.5px solid var(--red);border-radius:6px;padding:10px;font-size:11px;color:var(--text);line-height:1.6">
-        <strong style="color:var(--red)">⚠ Aksi ini tidak bisa di-undo.</strong> Yang akan ikut terhapus:
+        <strong style="color:var(--red)">Proyek hilang dari semua modul</strong> dan pindah ke <strong>Arsip</strong>. Owner atau Manajer Operasional bisa memulihkannya kapan saja. Yang ikut pindah:
         <ul style="margin:6px 0 0 16px;padding:0">
           <li><span id="dp-del-rab">0</span> item RAB</li>
           <li><span id="dp-del-task">0</span> task assignment</li>
@@ -2157,10 +2205,11 @@ async function saveStatus(){
         <div style="margin-top:8px">Ketik nama proyek di bawah untuk konfirmasi:</div>
       </div>
       <input id="dp-del-confirm" class="form-input" style="margin-top:10px" placeholder="Ketik nama proyek persis…" autocomplete="off">
+      <input id="dp-del-alasan" class="form-input" style="margin-top:8px" placeholder="Alasan dihapus (misal: proyek dobel, salah input)" maxlength="200" autocomplete="off">
     </div>
     <div class="modal-footer">
       <button class="btn" onclick="closeModal('modal-del-project')">Batal</button>
-      <button class="btn" style="background:var(--red);color:#fff;border-color:var(--red)" id="del-project-btn" onclick="doDeleteProject()">Ya, hapus permanen</button>
+      <button class="btn" style="background:var(--red);color:#fff;border-color:var(--red)" id="del-project-btn" onclick="doDeleteProject()">Hapus &amp; pindah ke Arsip</button>
     </div>
   </div>
 </div>

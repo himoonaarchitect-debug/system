@@ -286,35 +286,46 @@ function renderContent() {
   var projInv = data.invoices.filter(function(r){ return p(r,'Project_ID') === currentProjectId; });
   var projFiles = data.files.filter(function(r){ return p(r,'Project_ID') === currentProjectId; });
 
-  // Calculate overall progress
+  // Progres dihitung server (rumus yang sama dengan hub tim): desain berbobot fase, build dari RAB,
+  // Design+Build mengikuti tahap aktif. Cadangan untuk server lama: rumus yang sama dihitung di sini.
   var tipe = p(proj,'TipeProyek');
-  var progressTotal = 0;
+  var srv = data.progres && data.progres[currentProjectId];
   var stageProgress = {};
-  if (tipe === 'Design' || tipe === 'Design+Build') {
-    // Average per fase
-    for (var f = 0; f < DESIGN_FASES.length; f++) {
-      var fase = DESIGN_FASES[f];
-      var faseReports = projLapD.filter(function(r){ return p(r,'FaseDesign') === fase; });
-      var maxPct = 0;
-      for (var fr = 0; fr < faseReports.length; fr++) {
-        var pct = parseFloat(p(faseReports[fr],'Persentase') || 0);
-        if (pct > maxPct) maxPct = pct;
+  if (!srv) {
+    var BOBOT = { 'Design eksisting': 5, 'Denah': 20, 'Moodboard': 5, 'Design 3D': 35, 'Gambar kerja': 35 };
+    var lay = ((tipe || '') + '|' + (p(proj,'TipeLayanan') || '')).toLowerCase();
+    var adaDesain = lay.indexOf('design') >= 0, adaBuild = lay.indexOf('build') >= 0 || !adaDesain;
+    srv = { desain: null, build: null };
+    if (adaDesain) {
+      var dsn = 0;
+      for (var f = 0; f < DESIGN_FASES.length; f++) {
+        var maxPct = 0;
+        for (var fr = 0; fr < projLapD.length; fr++) {
+          if (p(projLapD[fr],'FaseDesign') !== DESIGN_FASES[f]) continue;
+          var pct = Math.min(100, parseFloat(p(projLapD[fr],'Persentase') || 0) || 0);
+          if (pct > maxPct) maxPct = pct;
+        }
+        stageProgress[DESIGN_FASES[f]] = maxPct;
+        dsn += maxPct / 100 * BOBOT[DESIGN_FASES[f]];
       }
-      stageProgress[fase] = maxPct;
-      progressTotal += maxPct;
+      srv.desain = Math.round(dsn);
     }
-    progressTotal = Math.round(progressTotal / DESIGN_FASES.length);
-  } else if (tipe === 'Build') {
-    // Use RAB bobot * realisasi
-    var sumBobot = 0, sumWeighted = 0;
-    for (var r = 0; r < projRab.length; r++) {
-      var bobot = parseFloat(p(projRab[r],'Bobot') || 0);
-      var realisasi = parseFloat(p(projRab[r],'Realisasi') || 0);
-      sumBobot += bobot;
-      sumWeighted += (bobot * realisasi / 100);
+    if (adaBuild) {
+      var sumBobot = 0, sumWeighted = 0;
+      for (var r = 0; r < projRab.length; r++) {
+        var bobot = parseFloat(p(projRab[r],'Bobot') || 0) || 0;
+        sumBobot += bobot;
+        sumWeighted += bobot * (parseFloat(p(projRab[r],'Realisasi') || 0) || 0) / 100;
+      }
+      srv.build = sumBobot > 0 ? Math.round(sumWeighted / sumBobot * 100) : 0;
     }
-    progressTotal = sumBobot > 0 ? Math.round(sumWeighted) : 0;
+    srv.tahap = adaDesain && adaBuild ? ((srv.build > 0 || srv.desain >= 100) ? 'Build' : 'Desain') : (adaBuild ? 'Build' : 'Desain');
+    srv.progres = srv.tahap === 'Build' ? srv.build : srv.desain;
+  } else if (srv.fase) {
+    stageProgress = srv.fase;
   }
+  var progressTotal = srv.progres || 0;
+  var labelProgres = srv.tahap === 'Build' ? 'Progres pembangunan' : 'Progres desain';
 
   var html = '';
   // HERO
@@ -327,8 +338,9 @@ function renderContent() {
   html += '<span>Status: <strong style="color:var(--coral)">' + (p(proj,'StatusProyek') || 'Aktif') + '</strong></span>';
   html += '</div>';
   html += '<div class="hero-progress">';
-  html += '<div class="progress-label"><span>Progress keseluruhan</span><span><strong>' + progressTotal + '%</strong></span></div>';
+  html += '<div class="progress-label"><span>' + labelProgres + '</span><span><strong>' + progressTotal + '%</strong></span></div>';
   html += '<div class="progress-bar"><div class="progress-fill" style="width:' + progressTotal + '%"></div></div>';
+  if (srv.desain != null && srv.build != null) html += '<div class="progress-label" style="margin-top:6px;font-size:11px;opacity:.85"><span>Desain ' + srv.desain + '% · Pembangunan ' + srv.build + '%</span></div>';
   html += '</div>';
   html += '</div>';
 
@@ -500,13 +512,14 @@ function loadChat() {
       var el = document.getElementById('chat-msgs');
       if (!el) return;
       if (!d.data.length) { el.innerHTML = '<div class="empty">Belum ada pesan. Mulai chat dengan tim Moona!</div>'; return; }
-      var sorted = d.data.slice().sort(function(a,b){ return new Date(p(a,'Tanggal')) - new Date(p(b,'Tanggal')); });
+      var urut = function (m) { var n = Number(String(p(m,'ID')).replace(/\D/g, '')); if (n) return n; var t = moonaParseDate(p(m,'Tanggal')); return t ? t.getTime() : 0; };
+      var sorted = d.data.slice().sort(function(a,b){ return urut(a) - urut(b); });
       var html = '';
       for (var i = 0; i < sorted.length; i++) {
         var msg = sorted[i];
         var isKlien = p(msg,'Role') === 'Klien';
         html += '<div class="msg ' + (isKlien ? 'klien' : 'tim') + '">';
-        html += '<div class="msg-name">' + moonaEsc(p(msg,'Pengirim')) + '</div>';
+        html += '<div class="msg-name">' + moonaEsc(p(msg,'Pengirim')) + (isKlien ? '' : ' · Tim Moona') + '</div>';
         html += '<div class="msg-bubble">' + moonaEsc(p(msg,'Pesan')) + '</div>';
         html += '<div class="msg-time">' + moonaEsc(fmtDT(p(msg,'Tanggal'))) + '</div>';
         html += '</div>';

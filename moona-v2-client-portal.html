@@ -73,6 +73,8 @@ body{background:var(--bg);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI
 .card-title{font-size:12px;font-weight:500}
 
 .access-row{padding:12px 14px;border-bottom:0.5px solid var(--border)}
+.chat-balas{display:flex;gap:6px;align-items:flex-end;margin-top:8px}
+.chat-balas textarea{flex:1;min-height:38px;resize:vertical;font-size:12px}
 .access-row:last-child{border-bottom:none}
 .ar-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:8px}
 .ar-name{font-size:13px;font-weight:500}
@@ -364,17 +366,23 @@ function loadFiles() {
     if (d.status === 'ok') { files = d.data; updateStats(); if (currentTab === 'files') renderFiles(); }
   });
 }
+var CHAT_KELOLA = typeof moonaCanManage === 'function' ? moonaCanManage('client-portal') : true;
 function loadChats() {
-  // Get all chats across all tokens
+  // Server baru: token=all → semua percakapan dalam 1 panggilan. Server lama: ambil per token.
   return fetch(API + '?action=getClientChat&token=all').then(function(r){return r.json();}).then(function(d){
-    // Ambil semua dari semua token - workaround: fetch all per token
+    if (d.status === 'ok' && d.semua && Array.isArray(d.data)) {
+      chats = d.data;
+      updateStats();
+      if (currentTab === 'chat') renderChat();
+      return;
+    }
     chats = [];
     var promises = [];
     for (var i = 0; i < accesses.length; i++) {
       var tok = p(accesses[i],'Token');
       if (tok) promises.push(fetch(API + '?action=getClientChat&token=' + tok).then(function(r){return r.json();}));
     }
-    Promise.all(promises).then(function(results){
+    return Promise.all(promises).then(function(results){
       for (var j = 0; j < results.length; j++) {
         if (results[j].status === 'ok') chats = chats.concat(results[j].data);
       }
@@ -461,6 +469,8 @@ function renderFiles() {
   el.innerHTML = html;
 }
 
+// Urutan pesan: ID chat = waktu kirim dalam milidetik (CHT-<ms>), lebih andal daripada teks tanggal
+function urutChat(m) { var n = Number(String(p(m,'ID')).replace(/\D/g, '')); if (n) return n; var d = moonaParseDate(p(m,'Tanggal')); return d ? d.getTime() : 0; }
 function renderChat() {
   var el = document.getElementById('chat-list');
   if (!chats.length) { el.innerHTML = '<div class="empty">Belum ada pesan dari klien.</div>'; return; }
@@ -474,7 +484,7 @@ function renderChat() {
   var html = '';
   for (var tok in grouped) {
     var msgs = grouped[tok];
-    msgs.sort(function(a,b){ return new Date(p(b,'Tanggal')) - new Date(p(a,'Tanggal')); });
+    msgs.sort(function(a,b){ return urutChat(b) - urutChat(a); });   // terbaru dulu
     var klien = p(msgs[0],'NamaKlien') || '-';
     var latest = msgs[0];
     var unread = 0;
@@ -484,7 +494,7 @@ function renderChat() {
     html += '<div class="ar-name">' + moonaEsc(klien) + (unread > 0 ? ' <span style="font-size:10px;background:var(--red);color:#fff;padding:1px 6px;border-radius:8px;margin-left:5px">' + unread + ' baru</span>' : '') + '</div>';
     html += '<div class="ar-meta">' + msgs.length + ' pesan · Terakhir: ' + moonaEsc(fmtDT(p(latest,'Tanggal'))) + '</div>';
     html += '</div></div>';
-    html += '<div style="margin-top:6px;max-height:200px;overflow-y:auto;border:0.5px solid var(--border);border-radius:var(--radius-sm);padding:8px;background:var(--bg)">';
+    html += '<div class="chat-scroll" style="margin-top:6px;max-height:260px;overflow-y:auto;border:0.5px solid var(--border);border-radius:var(--radius-sm);padding:8px;background:var(--bg)">';
     // Reverse back to chronological for display
     var displayMsgs = msgs.slice().reverse();
     for (var d = 0; d < displayMsgs.length; d++) {
@@ -497,10 +507,38 @@ function renderChat() {
       html += '</div>';
     }
     html += '</div>';
-    if (unread > 0) html += '<button class="btn btn-sm" style="margin-top:6px" onclick="markAllRead(\'' + moonaEsc(String(tok).replace(/[^\w-]/g, '')) + '\')">Tandai sudah dibaca</button>';
+    var tokAman = moonaEsc(String(tok).replace(/[^\w-]/g, ''));
+    var aktif = accesses.some(function (a) { return p(a,'Token') === tok && p(a,'Status') !== 'Revoked'; });
+    if (CHAT_KELOLA && aktif) {
+      // Balas ke klien: proyek mengikuti pesan klien terakhir di percakapan ini
+      var proyekBalas = '';
+      for (var q = 0; q < msgs.length; q++) { if (p(msgs[q],'Role') === 'Klien' && p(msgs[q],'ProjectId')) { proyekBalas = p(msgs[q],'ProjectId'); break; } }
+      html += '<div class="chat-balas"><textarea class="form-input" id="balas-' + tokAman + '" rows="2" placeholder="Balas ke ' + moonaEsc(klien) + '…" onkeydown="balasKey(event,\'' + tokAman + '\',\'' + moonaEsc(proyekBalas.replace(/[^\w-]/g, '')) + '\')"></textarea>' +
+        '<button class="btn btn-primary btn-sm" id="balas-btn-' + tokAman + '" onclick="kirimBalasan(\'' + tokAman + '\',\'' + moonaEsc(proyekBalas.replace(/[^\w-]/g, '')) + '\')">Kirim</button></div>';
+    } else if (CHAT_KELOLA && !aktif) {
+      html += '<div style="font-size:10px;color:var(--text3);margin-top:6px">Akses portal klien ini sudah dinonaktifkan, jadi tidak bisa dibalas.</div>';
+    }
+    if (unread > 0) html += '<button class="btn btn-sm" style="margin-top:6px" onclick="markAllRead(\'' + tokAman + '\')">Tandai sudah dibaca</button>';
     html += '</div>';
   }
   el.innerHTML = html;
+  // percakapan terbaru tampil paling bawah di kotak pesan
+  Array.prototype.forEach.call(el.querySelectorAll('.chat-scroll'), function (b) { b.scrollTop = b.scrollHeight; });
+}
+function balasKey(e, tok, proyek) { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); kirimBalasan(tok, proyek); } }
+function kirimBalasan(tok, proyek) {
+  var el = document.getElementById('balas-' + tok), btn = document.getElementById('balas-btn-' + tok);
+  var pesan = el ? el.value.trim() : '';
+  if (!pesan) { showToast('Tulis balasan dulu'); return; }
+  btn.disabled = true; btn.textContent = 'Mengirim…';
+  fetch(API, { method: 'POST', body: JSON.stringify({ action: 'balasChatKlien', token: tok, projectId: proyek, pesan: pesan }) })
+    .then(function(r){ return r.json(); })
+    .then(function(d){
+      if (d.status === 'ok') { el.value = ''; showToast('Balasan terkirim, tampil di portal klien'); return loadChats(); }
+      showToast('Gagal: ' + (d.message || 'coba lagi'));
+    })
+    .catch(function(){ showToast('Gagal: koneksi terputus, coba lagi'); })
+    .then(function(){ btn.disabled = false; btn.textContent = 'Kirim'; });
 }
 
 // AKSES
