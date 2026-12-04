@@ -357,17 +357,10 @@ function faseSekarang(pid) {
   var jalan = tugasProyek(pid).filter(function (t) { return p(t, 'Status') === 'On Progress' && FASE.indexOf(moonaFaseDesain(p(t, 'FaseDesign'))) >= 0; })
     .sort(function (a, b) { return tglIso(p(a, 'TanggalSelesai')).localeCompare(tglIso(p(b, 'TanggalSelesai'))); });
   if (jalan.length) return moonaFaseDesain(p(jalan[0], 'FaseDesign'));
-  var lap = LAPORAN.filter(function (l) { return p(l, 'Project_ID') === pid && p(l, 'StatusApproval') === 'Approved'; }).sort(function (a, b) { return lapTanggal(b) - lapTanggal(a); })[0];
-  if (lap) {
-    var fl = moonaFaseDesain(p(lap, 'FaseDesign')), i = FASE.indexOf(fl);
-    if (i >= 0) {
-      if (pctFase(pid, fl) < 100) return fl;
-      for (var j = i + 1; j < FASE.length; j++) if (pctFase(pid, FASE[j]) < 100) return FASE[j];
-      for (var k = 0; k < i; k++) if (pctFase(pid, FASE[k]) < 100) return FASE[k];
-    }
-  }
-  for (var m = 0; m < FASE.length; m++) if (pctFase(pid, FASE[m]) < 100) return FASE[m];
-  return 'Selesai';
+  // Tanpa tugas berjalan: ikut aturan server (sama dengan Proyek & lapangan) — tahap yang sudah mulai
+  // tapi belum 100%, lalu tahap berikutnya. Data lama (survey jarang dilaporkan) tidak jatuh ke tahap 1.
+  var fa = moonaFaseDesain(progOf(pid).faseAktif);
+  return FASE.indexOf(fa) >= 0 ? fa : FASE[0];
 }
 // Tugas yang mewakili fase (drafter & tenggat): yang berjalan, lalu yang belum mulai, lalu yang terakhir
 function tugasFase(pid, fase) {
