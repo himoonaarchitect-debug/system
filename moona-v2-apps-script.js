@@ -62,6 +62,7 @@ function dispatchPost(action, data) {
     if (action === 'addProject') return addProject(data);
     if (action === 'updateProject') return updateProject(data);
     if (action === 'deleteProject') return deleteProject(data);
+    if (action === 'restoreProject') return restoreProject(data);
     // RAB
     if (action === 'addRABItem') return addRABItem(data);
     if (action === 'addRABItemsBatch') return addRABItemsBatch(data);
@@ -88,6 +89,7 @@ function dispatchPost(action, data) {
     if (action === 'addInvoice') return addInvoice(data);
     if (action === 'updateInvoiceLunas') return updateInvoiceLunas(data);
     if (action === 'addCashflow') return addCashflow(data);
+    if (action === 'updateCashflow') return updateCashflow(data);
     if (action === 'deleteCashflow') return deleteCashflow(data);
     if (action === 'deleteInvoice') return deleteInvoice(data);
     if (action === 'simpanInvoice') return simpanInvoice(data);
@@ -132,6 +134,7 @@ function dispatchPost(action, data) {
     if (action === 'deleteClientAccess') return deleteClientAccess(data);
     if (action === 'addClientChat') return addClientChat(data);
     if (action === 'markChatRead') return markChatRead(data);
+    if (action === 'balasChatKlien') return balasChatKlien(data);
     if (action === 'addTaskAssign') return addTaskAssign(data);
     if (action === 'updateTaskAssign') return updateTaskAssign(data);
     if (action === 'updateTaskStatus') return updateTaskStatus(data);
@@ -179,6 +182,8 @@ function routeGet_(e, u) {
   if (action === 'getCrm') return getCrm();
   if (action === 'getCrmRingkas') return getCrmRingkas();
   if (action === 'getProjects') return getProjects();
+  if (action === 'getProgresProyek') return getProgresProyek();
+  if (action === 'getArsipProyek') return getArsipProyek();
   if (action === 'getRAB') return getRAB(e.parameter);
   if (action === 'getLaporanDesign') return getLaporanDesign(e.parameter);
   if (action === 'getLaporanBuild') return getLaporanBuild(e.parameter);
@@ -227,7 +232,7 @@ var MX_CACHE_GET = {
   getMeetings: 1, getActionItems: 1, getInvoices: 1, getCashflows: 1, getKwitansi: 1, getPengaturanKeuangan: 1,
   getClientAccess: 1, getSosmedMetrics: 1, getSOP: 1, getClientFiles: 1, getTaskAssign: 1, getAssets: 1,
   getAssetAgenda: 1, getActivityRecap: 1, getAccessMap: 1, getAllUsers: 1, getPlaybooks: 1, getPlaybookDetail: 1,
-  getRapatDaftar: 1, getRapat: 1, getRapatAngka: 1, getCrm: 1, getCrmRingkas: 1,
+  getRapatDaftar: 1, getRapat: 1, getRapatAngka: 1, getCrm: 1, getCrmRingkas: 1, getProgresProyek: 1,
   getContentPlan: 2, getMyAccess: 2, getTodoSaya: 2
 };
 var MX_CACHE_TTL = 1200;          // detik; batas atas untuk perubahan yang tidak lewat hub maupun edit manual
@@ -500,7 +505,7 @@ function response(data) {
 // Kunci rahasia dibuat otomatis sekali di Script Properties (MOONA_SESSION_SECRET).
 var MX_SESSION_DAYS = 30;
 // Penanda versi backend (tampil di <URL web app> tanpa parameter) — untuk cek deploy sudah masuk
-var MX_VERSI = '2026-12-04 crm-deal-baru';
+var MX_VERSI = '2026-12-04 perbaikan-2-6';
 
 // Aksi → modul yang boleh memakainya. Baca = punya akses modul (Lihat/Kelola).
 // Tulis = level Kelola. '*' = semua akun yang login. Owner selalu boleh.
@@ -509,6 +514,7 @@ var MX_PERM = {
   getUsers: '*', getMyAccess: '*',
   getLeads: 'crm', getFollowUpLogs: 'crm', getCrm: 'crm', getCrmRingkas: 'crm',
   getProjects: 'projects,aset,client-portal,dashboard,finance,laporan-build,laporan-design,meetings',
+  getProgresProyek: 'projects,client-portal,laporan-build,laporan-design', getArsipProyek: 'projects',
   getRAB: 'projects,finance,laporan-build',
   getLaporanDesign: 'laporan-design,projects', getLaporanBuild: 'laporan-build,projects',
   getMeetings: 'meetings,crm,dashboard', getActionItems: 'meetings,dashboard',
@@ -528,7 +534,7 @@ var MX_PERM = {
   addLead: 'crm', updateLead: 'crm', addFollowUpLog: 'crm',
   crmLeadBaru: 'crm', crmSimpanKlien: 'crm', crmTambahPeluang: 'crm', crmPindahTahap: 'crm', crmTutupPeluang: 'crm', crmBukaLagi: 'crm',
   crmUbahPeluang: 'crm', crmCatatAktivitas: 'crm', crmHapusAktivitas: 'crm', crmHapusPeluang: 'crm', crmHapusKlien: 'crm', crmSimpanSetelan: 'crm',
-  addProject: 'projects', updateProject: 'projects', deleteProject: 'projects',
+  addProject: 'projects', updateProject: 'projects', deleteProject: 'projects', restoreProject: 'projects',
   addRABItem: 'projects', addRABItemsBatch: 'projects', updateRABRealisasi: 'projects,laporan-build',
   updateRABItem: 'projects', deleteRABItem: 'projects', renameRABKelompok: 'projects', deleteRABKelompok: 'projects',
   addLaporanDesign: 'laporan-design', approvalLaporanDesign: 'laporan-design',
@@ -537,13 +543,13 @@ var MX_PERM = {
   uploadFoto: 'laporan-design,laporan-build',
   addMeeting: 'meetings,crm', deleteMeeting: 'meetings', updateMeeting: 'meetings',
   addActionItem: 'meetings', updateActionStatus: 'meetings',
-  addInvoice: 'finance', updateInvoiceLunas: 'finance', addCashflow: 'finance', deleteCashflow: 'finance', deleteInvoice: 'finance',
+  addInvoice: 'finance', updateInvoiceLunas: 'finance', addCashflow: 'finance', updateCashflow: 'finance', deleteCashflow: 'finance', deleteInvoice: 'finance',
   simpanInvoice: 'finance', terbitkanInvoice: 'finance', batalInvoice: 'finance', uploadBuktiBayar: 'finance',
   catatPembayaran: 'finance', batalKwitansi: 'finance', simpanPengaturanKeuangan: 'finance',
   addContentPlan: 'content', updateContentStatus: 'content', deleteContent: 'content',
   addSosmedMetrics: 'content', updateSosmedMetric: 'content', deleteSosmedMetric: 'content',
   addClientFile: 'client-portal', generateClientToken: 'client-portal', revokeClientAccess: 'client-portal',
-  activateClientAccess: 'client-portal', deleteClientAccess: 'client-portal', markChatRead: 'client-portal',
+  activateClientAccess: 'client-portal', deleteClientAccess: 'client-portal', markChatRead: 'client-portal', balasChatKlien: 'client-portal',
   addSOP: 'sop', updateSOP: 'sop', approvalSOP: 'sop', deleteSOP: 'sop',
   addTaskAssign: 'projects', updateTaskAssign: 'projects', updateTaskStatus: 'projects,dashboard',
   pauseTaskAssign: 'projects', deleteTaskAssign: 'projects',
@@ -567,7 +573,9 @@ var MX_ROLE_ONLY = {
   // Peserta, jadwal & daftar metrik Rapat Manager: hanya Owner
   simpanRapatPengaturan: [], simpanMetrik: [], hapusMetrik: [],
   // Pemegang peluang default CRM: hanya Owner
-  crmSimpanSetelan: []
+  crmSimpanSetelan: [],
+  // Hapus proyek (pindah ke Arsip) & memulihkannya: hanya Manajer Operasional (dan Owner)
+  deleteProject: ['OperasionalManager'], restoreProject: ['OperasionalManager'], getArsipProyek: ['OperasionalManager']
 };
 
 function mxDenied_(code) {
@@ -1512,6 +1520,57 @@ function getProjects() {
   return response({ status: 'ok', data: norm(sheet('Projects').getDataRange().getValues()) });
 }
 
+// ── PROGRES PROYEK: satu rumus untuk hub & portal klien ──
+// Desain: laporan design yang DISETUJUI, angka tertinggi per fase × bobot fase (5/20/5/35/35).
+// Build : Σ bobot item RAB × realisasi ÷ Σ bobot (tanpa bobot → ditimbang nilai item).
+// Design+Build: tahap aktif = Build begitu ada progres fisik (atau desain sudah 100%), sebelum itu Desain.
+var MX_FASE_DESAIN = ['Design eksisting', 'Denah', 'Moodboard', 'Design 3D', 'Gambar kerja'];
+var MX_BOBOT_FASE_DESAIN = { 'Design eksisting': 5, 'Denah': 20, 'Moodboard': 5, 'Design 3D': 35, 'Gambar kerja': 35 };
+function mxLayananProyek_(pr) {
+  var s = (String(pr.TipeProyek || '') + '|' + String(pr.TipeLayanan || '')).toLowerCase();
+  var build = s.indexOf('build') >= 0, desain = s.indexOf('design') >= 0;
+  if (!build && !desain) build = true;          // data tanpa keterangan: dihitung dari RAB (seperti sebelumnya)
+  return { desain: desain, build: build };
+}
+function mxProgresProyek_(pr, rab, lapDesain) {
+  var lay = mxLayananProyek_(pr), pid = String(pr.ID), out = { desain: null, build: null, tahap: '', progres: 0 };
+  if (lay.desain) {
+    var fase = {};
+    MX_FASE_DESAIN.forEach(function (f) { fase[f] = 0; });
+    (lapDesain || []).forEach(function (l) {
+      if (String(l.Project_ID) !== pid || String(l.StatusApproval) !== 'Approved') return;
+      var f = String(l.FaseDesign || '').trim(), v = Math.max(0, Math.min(100, mxNum_(l.Persentase)));
+      if (fase.hasOwnProperty(f) && v > fase[f]) fase[f] = v;
+    });
+    var d = 0, aktif = '';
+    MX_FASE_DESAIN.forEach(function (f) { d += fase[f] / 100 * MX_BOBOT_FASE_DESAIN[f]; if (fase[f] > 0) aktif = f; });
+    out.desain = Math.round(d);
+    out.fase = fase;
+    out.faseAktif = out.desain >= 100 ? 'Desain selesai' : aktif;
+  }
+  if (lay.build) {
+    var sb = 0, sr = 0, st = 0, srt = 0;
+    (rab || []).forEach(function (r) {
+      if (String(r.Project_ID) !== pid) return;
+      var b = mxNum_(r.Bobot), t = mxNum_(r.Total), re = Math.max(0, Math.min(100, mxNum_(r.Realisasi)));
+      sb += b; sr += b * re / 100; st += t; srt += t * re / 100;
+    });
+    out.build = sb > 0 ? Math.round(sr / sb * 100) : st > 0 ? Math.round(srt / st * 100) : 0;
+  }
+  if (lay.desain && lay.build) out.tahap = (out.build > 0 || out.desain >= 100) ? 'Build' : 'Desain';
+  else out.tahap = lay.build ? 'Build' : 'Desain';
+  out.progres = out.tahap === 'Build' ? out.build : out.desain;
+  return out;
+}
+function getProgresProyek() {
+  var pr = norm(sheet('Projects').getDataRange().getValues());
+  var rab = norm(sheet('RAB').getDataRange().getValues());
+  var ld = norm(sheet('LaporanDesign').getDataRange().getValues());
+  var out = {};
+  pr.forEach(function (p) { if (p.ID) out[p.ID] = mxProgresProyek_(p, rab, ld); });
+  return response({ status: 'ok', data: out });
+}
+
 function updateProject(data) {
   const updates = { TanggalUpdate: nowStr() };
   ['StatusProyek','PIC','TargetSelesai','CatatanProyek','NilaiKontrak','FolderFoto','NamaProyek','TanggalMulai','NamaKlien','TipeLayanan','Segmen','TipeProyek'].forEach(k => {
@@ -1521,22 +1580,116 @@ function updateProject(data) {
   return response({ status: 'ok' });
 }
 
-// Hapus proyek + cascade delete data terkait (RAB, TaskAssign, LaporanDesign, LaporanBuild)
+// ── HAPUS PROYEK = PINDAH KE ARSIP ──
+// Hanya Owner & Manajer Operasional (MX_ROLE_ONLY). Proyek + RAB, tugas, laporan design & build
+// disalin utuh ke sheet ArsipProyek (1 baris arsip per baris data), lalu dihapus dari sheet aslinya,
+// jadi modul lain bersikap seperti proyek itu tidak ada. Bisa dipulihkan lewat restoreProject.
+// Proyek yang punya invoice terbit atau kwitansi aktif tidak bisa dihapus (data keuangan harus utuh).
+var MX_ARSIP_SUMBER = [['Projects', 'ID'], ['RAB', 'Project_ID'], ['TaskAssign', 'Project_ID'], ['LaporanDesign', 'Project_ID'], ['LaporanBuild', 'Project_ID']];
+var MX_ARSIP_HEAD = ['Arsip_ID', 'Project_ID', 'NamaProyek', 'Sheet', 'Data', 'DihapusOleh', 'DihapusPada', 'Alasan', 'Dipulihkan'];
+function mxArsipNilai_(v) { return Object.prototype.toString.call(v) === '[object Date]' ? { __d: v.getTime() } : v; }
+function mxArsipBalik_(v) { return (v && typeof v === 'object' && v.__d !== undefined) ? new Date(v.__d) : v; }
 function deleteProject(data) {
-  const projectId = data.id;
-  if (!projectId) return response({ status: 'error', message: 'Project ID kosong.' });
-  const summary = { rab: 0, task: 0, lapDesign: 0, lapBuild: 0, project: 0 };
-  // 1) Hapus item RAB
-  summary.rab = deleteRowsByCol('RAB', 'Project_ID', projectId);
-  // 2) Hapus task assignments
-  summary.task = deleteRowsByCol('TaskAssign', 'Project_ID', projectId);
-  // 3) Hapus laporan design
-  summary.lapDesign = deleteRowsByCol('LaporanDesign', 'Project_ID', projectId);
-  // 4) Hapus laporan build
-  summary.lapBuild = deleteRowsByCol('LaporanBuild', 'Project_ID', projectId);
-  // 5) Hapus baris proyeknya sendiri
-  summary.project = deleteRowsByCol('Projects', 'ID', projectId);
-  return response({ status: 'ok', summary });
+  var pid = String(data.id || '').trim();
+  if (!pid) return mxGagal_('Project ID kosong.');
+  return mxRpKunci_(function () {
+    var prSh = sheet('Projects'), pr = mxCari_(mxTabel_(prSh), pid);
+    if (!pr) return mxGagal_('Proyek tidak ditemukan (mungkin sudah dihapus).');
+    var inv = sheet('Invoice') ? mxTabel_(sheet('Invoice')).rows.filter(function (r) {
+      return String(r.Project_ID) === pid && ['Draft', 'Batal'].indexOf(String(r.StatusDok || '').trim()) < 0;
+    }).length : 0;
+    var kwi = sheet('Kwitansi') ? mxTabel_(sheet('Kwitansi')).rows.filter(function (r) {
+      return String(r.Project_ID) === pid && String(r.Status || '') !== 'Batal';
+    }).length : 0;
+    if (inv || kwi) return mxGagal_('Proyek ini punya ' + (inv ? inv + ' invoice' : '') + (inv && kwi ? ' dan ' : '') + (kwi ? kwi + ' kwitansi' : '') +
+      '. Data keuangan harus tetap punya proyeknya: ubah status proyek jadi Finish atau Cancel, jangan dihapus.');
+    var arsipId = 'ARS-' + nowId(), oleh = (data.actor && data.actor.nama) || '', waktu = nowStr();
+    var alasan = String(data.alasan || '').slice(0, 500), nama = String(pr.NamaProyek || '');
+    var ark = mxSheet_('ArsipProyek', MX_ARSIP_HEAD), arkH = mxEnsureCols_(ark, MX_ARSIP_HEAD), baru = [], ringkas = {}, hapus = {};
+    MX_ARSIP_SUMBER.forEach(function (s) {
+      var sh = sheet(s[0]);
+      if (!sh) return;
+      var v = sh.getDataRange().getValues(), h = (v[0] || []).map(function (x) { return String(x).trim(); }), c = h.indexOf(s[1]), idx = [];
+      if (c < 0) return;
+      for (var i = 1; i < v.length; i++) {
+        if (String(v[i][c]) !== pid) continue;
+        var o = {};
+        h.forEach(function (k, j) { if (k) o[k] = mxArsipNilai_(v[i][j] === undefined ? '' : v[i][j]); });
+        var isi = { Arsip_ID: arsipId, Project_ID: pid, NamaProyek: nama, Sheet: s[0], Data: JSON.stringify(o), DihapusOleh: oleh, DihapusPada: waktu, Alasan: alasan, Dipulihkan: '' };
+        baru.push(arkH.map(function (k) { return mxSel_(isi.hasOwnProperty(k) ? isi[k] : ''); }));
+        idx.push(i + 1);
+      }
+      ringkas[s[0]] = idx.length;
+      if (idx.length) hapus[s[0]] = idx;   // dihapus SESUDAH arsip tersimpan
+    });
+    if (baru.length) ark.getRange(ark.getLastRow() + 1, 1, baru.length, arkH.length).setValues(baru);
+    Object.keys(hapus).forEach(function (nm) { mxHapusBaris_(sheet(nm), hapus[nm]); });
+    data.id = pid;   // dicatat di Log Aktivitas
+    return response({ status: 'ok', arsipId: arsipId, summary: {
+      project: ringkas.Projects || 0, rab: ringkas.RAB || 0, task: ringkas.TaskAssign || 0, lapDesign: ringkas.LaporanDesign || 0, lapBuild: ringkas.LaporanBuild || 0 } });
+  });
+}
+// Hapus baris-baris (nomor baris sheet) dari bawah ke atas; baris berurutan dihapus sekaligus.
+function mxHapusBaris_(sh, nomor) {
+  var n = nomor.slice().sort(function (a, b) { return b - a; }), i = 0;
+  while (i < n.length) {
+    var akhir = n[i], awal = akhir;
+    while (i + 1 < n.length && n[i + 1] === awal - 1) { i++; awal = n[i]; }
+    if (akhir === awal) sh.deleteRow(awal); else sh.deleteRows(awal, akhir - awal + 1);
+    i++;
+  }
+}
+// Daftar proyek yang dihapus (belum dipulihkan) untuk tab Arsip di Project Management
+function getArsipProyek() {
+  var sh = sheet('ArsipProyek');
+  if (!sh) return response({ status: 'ok', data: [] });
+  var per = {};
+  mxTabel_(sh).rows.forEach(function (r) {
+    if (String(r.Dipulihkan || '').trim()) return;
+    var id = String(r.Arsip_ID);
+    if (!per[id]) per[id] = { arsipId: id, projectId: String(r.Project_ID), nama: String(r.NamaProyek || ''), oleh: String(r.DihapusOleh || ''),
+      waktu: String(r.DihapusPada || ''), alasan: String(r.Alasan || ''), jumlah: {} };
+    var s = String(r.Sheet);
+    per[id].jumlah[s] = (per[id].jumlah[s] || 0) + 1;
+    if (s === 'Projects') { try { var o = JSON.parse(r.Data); per[id].klien = String(o.NamaKlien || ''); per[id].tipe = String(o.TipeProyek || ''); } catch (e) {} }
+  });
+  var out = Object.keys(per).map(function (k) { return per[k]; }).sort(function (a, b) { return a.arsipId < b.arsipId ? 1 : -1; });
+  return response({ status: 'ok', data: out });
+}
+function restoreProject(data) {
+  var arsipId = String(data.arsipId || '').trim();
+  if (!arsipId) return mxGagal_('Arsip tidak dipilih');
+  return mxRpKunci_(function () {
+    var ark = sheet('ArsipProyek');
+    if (!ark) return mxGagal_('Arsip proyek masih kosong');
+    var tb = mxTabel_(ark), rows = tb.rows.filter(function (r) { return String(r.Arsip_ID) === arsipId && !String(r.Dipulihkan || '').trim(); });
+    if (!rows.length) return mxGagal_('Arsip tidak ditemukan atau sudah dipulihkan');
+    var pid = String(rows[0].Project_ID);
+    if (mxCari_(mxTabel_(sheet('Projects')), pid)) return mxGagal_('Proyek ' + pid + ' sudah ada di daftar proyek');
+    var ringkas = {};
+    MX_ARSIP_SUMBER.forEach(function (s) {
+      var isi = rows.filter(function (r) { return String(r.Sheet) === s[0]; }).map(function (r) { try { return JSON.parse(r.Data); } catch (e) { return null; } })
+        .filter(function (o) { return o; });
+      if (!isi.length) return;
+      var sh = sheet(s[0]);
+      if (!sh) return;
+      var h = mxEnsureCols_(sh, Object.keys(isi[0]));
+      var arr = isi.map(function (o) { return h.map(function (k) { return k && o.hasOwnProperty(k) ? mxSel_(mxArsipBalik_(o[k])) : ''; }); });
+      sh.getRange(sh.getLastRow() + 1, 1, arr.length, h.length).setValues(arr);
+      ringkas[s[0]] = arr.length;
+    });
+    var tanda = nowStr() + ' oleh ' + ((data.actor && data.actor.nama) || ''), cD = tb.h.indexOf('Dipulihkan') + 1;
+    var no = rows.map(function (r) { return r._row; }).sort(function (a, b) { return a - b; }), i = 0;
+    while (i < no.length) {                 // baris arsip berurutan → ditulis sekaligus
+      var awal = no[i], n = 1;
+      while (i + n < no.length && no[i + n] === awal + n) n++;
+      var isiKolom = []; for (var k = 0; k < n; k++) isiKolom.push([mxSel_(tanda)]);
+      ark.getRange(awal, cD, n, 1).setValues(isiKolom);
+      i += n;
+    }
+    data.id = pid;
+    return response({ status: 'ok', projectId: pid, summary: ringkas });
+  });
 }
 
 // Helper: hapus semua row di sheet tertentu yang kolomnya cocok dengan value tertentu.
@@ -1766,15 +1919,49 @@ function approvalLaporanBuild(data) {
     CatatanApproval: data.catatan || ''
   });
 
-  // Kalau Approved, sync realisasi RAB
-  if (data.status === 'Approved' && target['RAB_ID']) {
-    const progress = parseFloat(target['ProgressItem'] || 0);
-    if (!isNaN(progress)) {
-      updateCol('RAB', String(target['RAB_ID']), 'Realisasi', progress);
-    }
+  // Realisasi RAB = laporan disetujui dengan tanggal laporan paling baru (bukan yang terakhir di-approve)
+  if (target['RAB_ID']) {
+    mxTulisRealisasi_(mxRealisasiTerbaru_(sheet('LaporanBuild').getDataRange().getValues(), [String(target['RAB_ID'])]));
   }
 
   return response({ status: 'ok' });
+}
+
+// Progres item RAB (kolom Realisasi) = ProgressItem dari laporan yang DISETUJUI dengan tanggal laporan
+// paling baru; tanggal sama → yang dikirim belakangan. Jadi laporan lama yang baru di-approve belakangan
+// tidak menurunkan progres. Item tanpa laporan disetujui sama sekali: realisasinya tidak diubah.
+function mxRealisasiTerbaru_(rows, rabIds) {
+  var best = {};
+  if (!rows || !rows.length) return best;
+  var h = rows[0].map(function (x) { return String(x).trim(); });
+  var cRab = h.indexOf('RAB_ID'), cProg = h.indexOf('ProgressItem'), cSt = h.indexOf('StatusApproval');
+  var cTglL = h.indexOf('TanggalLaporan'), cTgl = h.indexOf('Tanggal');
+  if (cRab < 0 || cProg < 0 || cSt < 0) return best;
+  var mau = {}; (rabIds || []).forEach(function (x) { mau[String(x)] = 1; });
+  for (var i = 1; i < rows.length; i++) {
+    var rid = String(rows[i][cRab] || '');
+    if (!rid || !mau[rid] || String(rows[i][cSt]) !== 'Approved') continue;
+    var v = parseFloat(rows[i][cProg]);
+    if (isNaN(v)) continue;
+    var t = mxTglIso_((cTglL >= 0 && rows[i][cTglL]) ? rows[i][cTglL] : (cTgl >= 0 ? rows[i][cTgl] : '')) || '';
+    if (!best[rid] || t >= best[rid].t) best[rid] = { t: t, v: v };   // baris lebih bawah = dikirim belakangan
+  }
+  return best;
+}
+function mxTulisRealisasi_(best) {
+  var ids = Object.keys(best || {});
+  if (!ids.length) return 0;
+  var rs = sheet('RAB'), rr = rs.getDataRange().getValues();
+  var cReal = rr[0].map(function (x) { return String(x).trim(); }).indexOf('Realisasi');
+  if (cReal < 0) return 0;
+  var n = 0;
+  for (var j = 1; j < rr.length; j++) {
+    var rid = String(rr[j][0]);
+    if (!best.hasOwnProperty(rid)) continue;
+    if (String(rr[j][cReal]) !== String(best[rid].v)) rs.getRange(j + 1, cReal + 1).setValue(best[rid].v);
+    n++;
+  }
+  return n;
 }
 
 // Satu laporan harian = satu kali kirim, berisi banyak item pekerjaan.
@@ -1855,24 +2042,13 @@ function approvalLaporanBuildBatch(data) {
       if (st !== 'Pending') { dilewati++; continue; }
       sh.getRange(i + 1, cSt + 1).setValue(status);
       sh.getRange(i + 1, cCat + 1).setValue(catatan);
+      rows[i][cSt] = status;                 // dipakai menghitung realisasi di bawah (tanpa baca ulang sheet)
       diubah.push(id);
       if (!lapId && cLap >= 0) lapId = String(rows[i][cLap] || '');
-      if (status === 'Approved' && cRab >= 0 && rows[i][cRab] !== '') {
-        var prog = parseFloat(rows[i][cProg]);
-        if (!isNaN(prog)) rab[String(rows[i][cRab])] = prog;
-      }
+      if (status === 'Approved' && cRab >= 0 && rows[i][cRab] !== '') rab[String(rows[i][cRab])] = 1;
     }
-    var rabDiubah = 0, rabIds = Object.keys(rab);
-    if (rabIds.length) {
-      var rs = sheet('RAB'), rr = rs.getDataRange().getValues();
-      var cReal = rr[0].map(function (x) { return String(x).trim(); }).indexOf('Realisasi');
-      if (cReal >= 0) {
-        for (var j = 1; j < rr.length; j++) {
-          var rid = String(rr[j][0]);
-          if (rab.hasOwnProperty(rid)) { rs.getRange(j + 1, cReal + 1).setValue(rab[rid]); rabDiubah++; }
-        }
-      }
-    }
+    // Realisasi = laporan disetujui dengan tanggal laporan paling baru (lihat mxRealisasiTerbaru_)
+    var rabDiubah = Object.keys(rab).length ? mxTulisRealisasi_(mxRealisasiTerbaru_(rows, Object.keys(rab))) : 0;
     data.id = lapId || diubah.join(',').slice(0, 200);   // dicatat di Log Aktivitas
     return response({ status: 'ok', updated: diubah.length, ids: diubah, skipped: dilewati, rabUpdated: rabDiubah });
   } finally {
@@ -2102,10 +2278,30 @@ function updateInvoiceLunas(data) {
   return response({ status: 'ok' });
 }
 
+// Pengeluaran: setiap simpan = 1 catatan baru. Biaya proyek = jumlah semua catatan proyek itu.
+// Memperbaiki angka yang salah lewat updateCashflow (bukan menambah catatan baru).
 function addCashflow(data) {
+  if (!mxIsoDate_(data.tgl)) return mxGagal_('Tanggal catat wajib diisi');
+  if (!(mxNum_(data.keluar) > 0) && !(mxNum_(data.masuk) > 0)) return mxGagal_('Nominal harus lebih dari 0');
   const id = 'CF-' + nowId();
-  sheet('Cashflow').appendRow([id, data.projectId || '', data.minggu || '', data.tgl, data.masuk || '0', data.keluar || '0', data.kategori || '', data.ket || '']);
+  sheet('Cashflow').appendRow([id, data.projectId || '', mxSel_(String(data.minggu || '').slice(0, 60)), data.tgl, data.masuk || '0', data.keluar || '0',
+    mxSel_(String(data.kategori || '').slice(0, 40)), mxSel_(String(data.ket || '').slice(0, 500))]);
+  data.id = id;
   return response({ status: 'ok', id });
+}
+
+function updateCashflow(data) {
+  var sh = sheet('Cashflow'), tb = mxTabel_(sh), r = mxCari_(tb, data.id);
+  if (!r) return mxGagal_('Catatan pengeluaran tidak ditemukan');
+  var isi = {};
+  if (data.tgl !== undefined) { if (!mxIsoDate_(data.tgl)) return mxGagal_('Tanggal tidak valid'); isi.Tanggal = data.tgl; }
+  if (data.keluar !== undefined) { if (!(mxNum_(data.keluar) > 0)) return mxGagal_('Nominal harus lebih dari 0'); isi.Keluar = mxNum_(data.keluar); }
+  if (data.projectId !== undefined) isi.Project_ID = String(data.projectId || '');
+  if (data.minggu !== undefined) isi.Minggu = String(data.minggu || '').slice(0, 60);
+  if (data.kategori !== undefined) isi.Kategori = String(data.kategori || '').slice(0, 40);
+  if (data.ket !== undefined) isi.Keterangan = String(data.ket || '').slice(0, 500);
+  mxTulis_(tb, r, isi);
+  return response({ status: 'ok', id: String(data.id) });
 }
 
 function deleteCashflow(data) {
@@ -2938,6 +3134,9 @@ function getClientData(params) {
     .filter(r => projIds.indexOf(r['Project_ID']) >= 0 && ['Draft', 'Batal'].indexOf(String(r['StatusDok'] || '').trim()) < 0)
     .map(r => { const o = {}; KOLOM_INV_KLIEN.forEach(k => { if (r[k] !== undefined) o[k] = r[k]; }); return o; });
   const files = norm(sheet('ClientFiles').getDataRange().getValues()).filter(r => projIds.indexOf(r['Project_ID']) >= 0);
+  // Progres dihitung server dengan rumus yang sama dengan hub tim (getProgresProyek)
+  const progres = {};
+  myProjects.forEach(p => { progres[p['ID']] = mxProgresProyek_(p, rab, lapDesign); });
 
   return response({
     status: 'ok',
@@ -2949,7 +3148,8 @@ function getClientData(params) {
       lapBuild: lapBuild,
       meetings: meetings,
       invoices: invoices,
-      files: files
+      files: files,
+      progres: progres
     }
   });
 }
@@ -2958,6 +3158,9 @@ function getClientChat(params) {
   const token = params.token;
   if (!token) return response({ status: 'error', message: 'Token tidak valid' });
   const rows = norm(sheet('ClientChat').getDataRange().getValues());
+  // Tim (lewat sesi, modul Client Portal): token=all → semua percakapan dalam 1 panggilan.
+  // Portal klien tidak bisa memakai ini (getClientChatPublic_ menolak token yang tidak aktif).
+  if (token === 'all') return response({ status: 'ok', data: rows, semua: true });
   const filtered = rows.filter(r => r['Token'] === token);
   if (params.projectId) {
     return response({ status: 'ok', data: filtered.filter(r => r['ProjectId'] === params.projectId || !r['ProjectId']) });
@@ -2991,6 +3194,27 @@ function addClientChat(data) {
 function getClientChatPublic_(params) {
   if (!clientAccessByToken_(params.token)) return response({ status: 'error', message: 'Akses portal tidak valid' });
   return getClientChat(params);
+}
+
+// Balasan tim ke klien (halaman Client Portal). Pengirim diambil dari sesi, bukan dari browser.
+// Membalas = sudah membaca: pesan klien di percakapan itu ikut ditandai dibaca.
+function balasChatKlien(data) {
+  var acc = clientAccessByToken_(data.token);
+  if (!acc) return mxGagal_('Akses portal klien ini sudah tidak aktif');
+  var pesan = String(data.pesan || '').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '').trim().slice(0, 2000);
+  if (!pesan) return mxGagal_('Pesan kosong');
+  var sh = sheet('ClientChat'), id = 'CHT-' + nowId();
+  var nama = (data.actor && data.actor.nama) || 'Tim Moona';
+  sh.appendRow([id, data.token, acc['NamaKlien'] || '', String(data.projectId || '').slice(0, 40), mxSel_(nama), 'Tim', mxSel_(pesan), nowStr(), 'Yes']);
+  var rows = sh.getDataRange().getValues(), h = rows[0].map(function (x) { return String(x).trim(); });
+  var cTok = h.indexOf('Token'), cRole = h.indexOf('Role'), cBaca = h.indexOf('DibacaOlehTim');
+  if (cTok >= 0 && cBaca >= 0) {
+    for (var i = 1; i < rows.length; i++) {
+      if (rows[i][cTok] === data.token && (cRole < 0 || rows[i][cRole] === 'Klien') && rows[i][cBaca] !== 'Yes') sh.getRange(i + 1, cBaca + 1).setValue('Yes');
+    }
+  }
+  data.id = id;
+  return response({ status: 'ok', id: id, pengirim: nama });
 }
 
 function markChatRead(data) {
