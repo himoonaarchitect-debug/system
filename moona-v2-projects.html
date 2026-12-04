@@ -1919,14 +1919,17 @@ function kartuKesehatan(pr,g,ks,lay){
   // pesan
   let al='';
   if(ks&&build&&ks.selisih!==null){
-    const proy=ks.proyeksiBiaya?' Proyeksi biaya akhir sekitar '+rpPenuh(Math.round(ks.proyeksiBiaya/1e5)*1e5)+', margin akhir '+persen(ks.proyeksiMargin,1)+' (target '+KS.targetMargin+'%).':'';
-    const jenis=Object.keys(ks.biayaJenis||{}).sort((a,b)=>ks.biayaJenis[b]-ks.biayaJenis[a]);
+    // Proyeksi baru berarti setelah progres fisik 30% (di awal proyek material dibeli di depan, jadi biaya tampak mendahului)
+    const proy=ks.proyeksiBiaya&&g.build>=30?' Proyeksi biaya akhir sekitar '+rpPenuh(Math.round(ks.proyeksiBiaya/1e5)*1e5)+', margin akhir '+persen(ks.proyeksiMargin,1)+' (target '+KS.targetMargin+'%).':
+      (ks.biaya>0&&g.build<30?' Proyeksi margin tampil setelah progres fisik 30%.':'');
+    const jenis=Object.keys(ks.biayaJenis||{}).filter(k=>k!=='Tanpa jenis').sort((a,b)=>ks.biayaJenis[b]-ks.biayaJenis[a]);
     const besar=jenis.length?' Biaya terbesar: '+jenis[0].toLowerCase()+' '+rpPenuh(ks.biayaJenis[jenis[0]])+'.':'';
     const sel=persen(Math.abs(ks.selisih),1).replace('%','');
     if(ks.selisih>=KS.batas.boncos)al='<div class="pm-alert bad">Biaya mendahului progres '+sel+' poin.'+proy+besar+'</div>';
     else if(ks.selisih>=KS.batas.waspada)al='<div class="pm-alert warn">Biaya '+sel+' poin di atas progres fisik.'+proy+' Pantau pengeluaran minggu ini.</div>';
     else if(ks.biaya>0)al='<div class="pm-alert ok">Biaya terpakai masih di bawah progres fisik ('+sel+' poin).'+proy+'</div>';
   }
+  if(ks&&ks.diterimaPct>100)al+='<div class="pm-alert info">Uang diterima '+persen(ks.diterimaPct)+' dari nilai kontrak'+(ks.nilaiDariRab?' (nilai kontrak belum diisi, dipakai total RAB)':'')+'. Perbarui nilai kontrak (misal ada tambahan pekerjaan) supaya angka kesehatan benar.</div>';
   if(lewatTarget(pr))al+='<div class="pm-alert warn">Target selesai '+esc(fmtDate(p(pr,'TargetSelesai')))+' sudah lewat, progres baru '+persen(g.progres)+'. Perbarui target atau percepat pekerjaan.</div>';
   else if(!ks&&statusOf(pr)==='Aktif'){
     const t=moonaParseDate(p(pr,'TargetSelesai'));
