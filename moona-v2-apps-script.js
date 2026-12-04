@@ -183,6 +183,7 @@ function routeGet_(e, u) {
   if (action === 'getCrmRingkas') return getCrmRingkas();
   if (action === 'getProjects') return getProjects();
   if (action === 'getProgresProyek') return getProgresProyek();
+  if (action === 'getKesehatanProyek') return getKesehatanProyek();
   if (action === 'getArsipProyek') return getArsipProyek();
   if (action === 'getRAB') return getRAB(e.parameter);
   if (action === 'getLaporanDesign') return getLaporanDesign(e.parameter);
@@ -232,7 +233,7 @@ var MX_CACHE_GET = {
   getMeetings: 1, getActionItems: 1, getInvoices: 1, getCashflows: 1, getKwitansi: 1, getPengaturanKeuangan: 1,
   getClientAccess: 1, getSosmedMetrics: 1, getSOP: 1, getClientFiles: 1, getTaskAssign: 1, getAssets: 1,
   getAssetAgenda: 1, getActivityRecap: 1, getAccessMap: 1, getAllUsers: 1, getPlaybooks: 1, getPlaybookDetail: 1,
-  getRapatDaftar: 1, getRapat: 1, getRapatAngka: 1, getCrm: 1, getCrmRingkas: 1, getProgresProyek: 1,
+  getRapatDaftar: 1, getRapat: 1, getRapatAngka: 1, getCrm: 1, getCrmRingkas: 1, getProgresProyek: 1, getKesehatanProyek: 1,
   getContentPlan: 2, getMyAccess: 2, getTodoSaya: 2
 };
 var MX_CACHE_TTL = 1200;          // detik; batas atas untuk perubahan yang tidak lewat hub maupun edit manual
@@ -505,7 +506,7 @@ function response(data) {
 // Kunci rahasia dibuat otomatis sekali di Script Properties (MOONA_SESSION_SECRET).
 var MX_SESSION_DAYS = 30;
 // Penanda versi backend (tampil di <URL web app> tanpa parameter) — untuk cek deploy sudah masuk
-var MX_VERSI = '2026-12-04 perbaikan-2-6';
+var MX_VERSI = '2026-12-04 proyek-baru';
 
 // Aksi → modul yang boleh memakainya. Baca = punya akses modul (Lihat/Kelola).
 // Tulis = level Kelola. '*' = semua akun yang login. Owner selalu boleh.
@@ -518,7 +519,7 @@ var MX_PERM = {
   getRAB: 'projects,finance,laporan-build',
   getLaporanDesign: 'laporan-design,projects', getLaporanBuild: 'laporan-build,projects',
   getMeetings: 'meetings,crm,dashboard', getActionItems: 'meetings,dashboard',
-  getInvoices: 'finance', getCashflows: 'finance',
+  getInvoices: 'finance', getCashflows: 'finance', getKesehatanProyek: 'finance',
   getKwitansi: 'finance', getPengaturanKeuangan: 'finance', getDokumenKeuangan: 'finance', getBuktiBayar: 'finance',
   getContentPlan: 'content,dashboard', getSosmedMetrics: 'content',
   getClientAccess: 'client-portal', getClientFiles: 'client-portal', getClientChat: 'client-portal',
@@ -1562,6 +1563,65 @@ function mxProgresProyek_(pr, rab, lapDesain) {
   out.progres = out.tahap === 'Build' ? out.build : out.desain;
   return out;
 }
+// ── KESEHATAN PROYEK (Project Management, hanya akses Finance) ──
+// nilai = nilai kontrak (kosong → total RAB jual); anggaran biaya sementara = nilai × (1 − target margin);
+// biaya = jumlah catatan pengeluaran proyek; ditagih = invoice terbit (tanpa draft & batal);
+// diterima = pembayaran nyata (kwitansi aktif; invoice lama berstatus Lunas). Build: selisih = % biaya terpakai
+// − % progres fisik → ≥ 15 poin Boncos, ≥ 5 Waspada, selain itu Sehat. Desain saja: kesehatan dari jadwal (di halaman).
+var MX_SELISIH_WASPADA = 5, MX_SELISIH_BONCOS = 15;
+function getKesehatanProyek() {
+  var set = mxSetelan_(), margin = mxTargetMargin_(set);
+  var pr = norm(sheet('Projects').getDataRange().getValues());
+  var rab = norm(sheet('RAB').getDataRange().getValues());
+  var ld = norm(sheet('LaporanDesign').getDataRange().getValues());
+  var cfSh = sheet('Cashflow'), cf = cfSh ? norm(cfSh.getDataRange().getValues()) : [];
+  var inv = mxInvTabel_().rows, kwi = mxKwiTabel_().rows;
+  var per = {};
+  pr.forEach(function (p) { if (p.ID) per[p.ID] = { rabJual: 0, biaya: 0, biayaJenis: {}, ditagih: 0, diterima: 0, piutang: 0, bayarTerakhir: '' }; });
+  rab.forEach(function (r) { var o = per[r.Project_ID]; if (o) o.rabJual += mxNum_(r.Total); });
+  cf.forEach(function (c) {
+    var o = per[c.Project_ID], v = mxNum_(c.Keluar);
+    if (!o || !(v > 0)) return;
+    var k = String(c.Kategori || '').trim() || 'Tanpa jenis';
+    o.biaya += v; o.biayaJenis[k] = (o.biayaJenis[k] || 0) + v;
+  });
+  inv.forEach(function (i) {
+    var o = per[String(i.Project_ID)];
+    if (!o || ['Draft', 'Batal'].indexOf(String(i.StatusDok || '').trim()) >= 0) return;
+    var b = mxBayarInvoice_(i, kwi);
+    o.ditagih += b.total; o.diterima += b.dibayar; o.piutang += b.sisa;
+    if (b.akhir > o.bayarTerakhir) o.bayarTerakhir = b.akhir;
+  });
+  var out = {};
+  pr.forEach(function (p) {
+    if (!p.ID) return;
+    var o = per[p.ID], prog = mxProgresProyek_(p, rab, ld);
+    var nilai = mxNum_(p.NilaiKontrak) || o.rabJual, anggaran = Math.round(nilai * (1 - margin / 100));
+    var x = {
+      nilai: nilai, nilaiDariRab: !mxNum_(p.NilaiKontrak) && o.rabJual > 0, rabJual: o.rabJual, anggaran: anggaran,
+      biaya: o.biaya, biayaJenis: o.biayaJenis, ditagih: o.ditagih, diterima: o.diterima, piutang: o.piutang,
+      belumDitagih: Math.max(0, nilai - o.ditagih), saldoKas: o.diterima - o.biaya, bayarTerakhir: o.bayarTerakhir,
+      biayaPct: anggaran > 0 ? Math.round(o.biaya / anggaran * 1000) / 10 : null,
+      diterimaPct: nilai > 0 ? Math.round(o.diterima / nilai * 1000) / 10 : null,
+      kesehatan: '', selisih: null, proyeksiBiaya: null, proyeksiMargin: null
+    };
+    if (prog.build !== null) {
+      if (o.biaya <= 0 && !(prog.build > 0)) x.kesehatan = 'Belum mulai';
+      else if (x.biayaPct === null) x.kesehatan = 'Tanpa nilai';
+      else {
+        x.selisih = Math.round((x.biayaPct - prog.build) * 10) / 10;
+        x.kesehatan = x.selisih >= MX_SELISIH_BONCOS ? 'Boncos' : x.selisih >= MX_SELISIH_WASPADA ? 'Waspada' : 'Sehat';
+      }
+      if (prog.build >= 10 && o.biaya > 0) {
+        x.proyeksiBiaya = Math.round(o.biaya / (prog.build / 100));
+        if (nilai > 0) x.proyeksiMargin = Math.round((nilai - x.proyeksiBiaya) / nilai * 1000) / 10;
+      }
+    }
+    out[p.ID] = x;
+  });
+  return response({ status: 'ok', data: { targetMargin: margin, batas: { waspada: MX_SELISIH_WASPADA, boncos: MX_SELISIH_BONCOS }, proyek: out } });
+}
+
 function getProgresProyek() {
   var pr = norm(sheet('Projects').getDataRange().getValues());
   var rab = norm(sheet('RAB').getDataRange().getValues());
@@ -2479,7 +2539,12 @@ function mxRekening_(set) {
   try { var a = JSON.parse(set.rekening || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; }
 }
 function mxSetelPublik_(set) {
-  return { penyetujuNama: set.penyetuju_nama || '', rekening: mxRekening_(set), kodeFile: set.kode_file || 'MG_KFI' };
+  return { penyetujuNama: set.penyetuju_nama || '', rekening: mxRekening_(set), kodeFile: set.kode_file || 'MG_KFI', targetMargin: mxTargetMargin_(set) };
+}
+// Target margin proyek (%) untuk anggaran biaya sementara = nilai kontrak × (1 − target margin). Bawaan 25%.
+function mxTargetMargin_(set) {
+  var n = Number(String((set || {}).target_margin == null ? '' : set.target_margin).replace(',', '.'));
+  return (String((set || {}).target_margin || '').trim() !== '' && n >= 0 && n <= 60) ? n : 25;
 }
 
 // ── Penomoran ──
@@ -2793,6 +2858,11 @@ function simpanPengaturanKeuangan(data) {
   var kodeFile = String(data.kodeFile || '').toUpperCase().replace(/[^A-Z0-9_]/g, '').slice(0, 20) || 'MG_KFI';
   var th = mxToday_().slice(0, 4);
   var pairs = { penyetuju_nama: nama, rekening: JSON.stringify(rek), kode_file: kodeFile };
+  if (data.targetMargin !== undefined && data.targetMargin !== null && String(data.targetMargin).trim() !== '') {
+    var tm = Number(String(data.targetMargin).replace(',', '.'));
+    if (!(tm >= 0 && tm <= 60)) return mxGagal_('Target margin harus 0–60%');
+    pairs.target_margin = tm;
+  }
   var jenis = [['Inv', 'INV'], ['Kwi', 'KWI']];
   for (var j = 0; j < jenis.length; j++) {
     var v = data['nomorTerakhir' + jenis[j][0]];
