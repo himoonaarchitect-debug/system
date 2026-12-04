@@ -82,6 +82,20 @@ body{background:var(--bg);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI
 .col-body{padding:6px;min-height:120px;max-height:600px;overflow-y:auto}
 .cn-card{background:var(--bg);border:0.5px solid var(--border);border-radius:var(--radius-sm);padding:8px 10px;margin-bottom:5px;cursor:pointer;transition:border-color .1s}
 .cn-card:hover{border-color:var(--border2);background:var(--card)}
+.cn-card:focus-visible{outline:2px solid var(--brand);outline-offset:1px}
+.cn-card.geser{cursor:grab}
+.cn-card.geser:active{cursor:grabbing}
+.cn-card.dragging{opacity:.4}
+.board.sedang-geser .col{transition:border-color .1s,box-shadow .1s}
+.col.drop-on{border-color:var(--brand);box-shadow:0 0 0 2px rgba(64,110,182,.2)}
+.col.drop-on .col-body{background:var(--brand-bg)}
+.cn-nolink{display:inline-block;font-size:9.5px;color:var(--amber);background:var(--amber-bg);padding:1px 6px;border-radius:8px;margin-top:4px}
+.board-hint{font-size:11px;color:var(--text3);margin:-4px 0 10px}
+.pindah-ke{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:14px;padding-top:12px;border-top:0.5px solid var(--border)}
+.pindah-ke span{font-size:11px;color:var(--text3);margin-right:2px}
+.pindah-ke button{padding:5px 11px;border-radius:20px;font-size:11.5px;font-weight:500;border:0.5px solid var(--border2);background:var(--card);color:var(--text2);cursor:pointer;font-family:inherit}
+.pindah-ke button:hover{border-color:var(--brand);color:var(--brand)}
+.pindah-ke button[aria-current="true"]{background:var(--brand);border-color:var(--brand);color:#fff;cursor:default}
 .cn-title{font-size:11px;font-weight:500;line-height:1.3;margin-bottom:4px;color:var(--text)}
 .cn-meta{display:flex;gap:4px;flex-wrap:wrap;font-size:9px;color:var(--text3)}
 .cn-pill{display:inline-block;padding:1px 5px;border-radius:5px;font-size:9px;font-weight:500}
@@ -254,6 +268,7 @@ textarea.form-input{resize:vertical;min-height:50px;line-height:1.5}
       <div class="fpill" onclick="setPlat('Facebook',this)">Facebook</div>
       <div class="fpill" onclick="setPlat('Threads',this)">Threads</div>
     </div>
+    <div class="board-hint" id="board-hint" hidden>Geser kartu ke kolom lain untuk mengubah statusnya. Di HP: buka kartu, lalu pilih "Pindah ke".</div>
     <div class="board" id="board"></div>
   </div>
 
@@ -387,6 +402,23 @@ textarea.form-input{resize:vertical;min-height:50px;line-height:1.5}
     <div class="modal-footer">
       <button class="btn" onclick="closeModal('modal-detail')">Tutup</button>
       <button class="btn btn-primary" onclick="editCurrentContent()">Edit</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL LINK POSTINGAN (wajib sebelum Posted) -->
+<div class="modal-overlay" id="modal-link">
+  <div class="modal">
+    <div class="modal-header"><span class="modal-title">Link postingan</span><button class="modal-close" onclick="closeModal('modal-link')" aria-label="Tutup">✕</button></div>
+    <div class="modal-body">
+      <p style="font-size:12.5px;color:var(--text2);margin-bottom:10px">Konten <strong id="ml-judul">–</strong> baru bisa masuk <strong>Posted</strong> kalau link postingannya sudah ada. Link ini dipakai untuk mencocokkan data performa dari TikTok Studio.</p>
+      <label class="form-label" for="ml-link">Link postingan</label>
+      <input class="form-input" id="ml-link" type="url" inputmode="url" placeholder="https://www.tiktok.com/@moona__architect/video/…" autocomplete="off">
+      <div id="ml-err" style="font-size:12px;color:var(--red);margin-top:6px" hidden></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn" onclick="closeModal('modal-link')">Batal</button>
+      <button class="btn btn-primary" id="ml-simpan" onclick="simpanLinkPosted()">Simpan &amp; pindah ke Posted</button>
     </div>
   </div>
 </div>
@@ -648,8 +680,11 @@ function updateStats() {
   document.getElementById('s-posted').textContent = postedMonth;
 }
 
+var STATUS_KONTEN = ['Idea','On Progress','Review','Approved','Posted'];
+var KELOLA_KONTEN = moonaCanManage('content');
+function escH(v) { return moonaEsc(v == null ? '' : v); }
+function cariKonten(id) { for (var i = 0; i < contents.length; i++) if (p(contents[i],'ID') === String(id)) return contents[i]; return null; }
 function renderBoard() {
-  var stages = ['Idea','On Progress','Review','Approved','Posted'];
   var classes = ['c-idea','c-onprogress','c-review','c-approved','c-posted'];
   var grouped = { 'Idea':[], 'On Progress':[], 'Review':[], 'Approved':[], 'Posted':[] };
   for (var i = 0; i < contents.length; i++) {
@@ -661,7 +696,6 @@ function renderBoard() {
     var st = p(contents[i],'StatusKonten') || 'Idea';
     if (grouped[st]) grouped[st].push(contents[i]);
   }
-  // Sort each group by date
   for (var s in grouped) {
     grouped[s].sort(function(a,b){
       var da = toDate(p(a,'Tanggal')) || new Date(0);
@@ -670,34 +704,139 @@ function renderBoard() {
     });
   }
   var html = '';
-  for (var j = 0; j < stages.length; j++) {
-    var stage = stages[j];
-    html += '<div class="col"><div class="col-head">';
-    html += '<span class="col-title ' + classes[j] + '">' + stage + '</span>';
+  for (var j = 0; j < STATUS_KONTEN.length; j++) {
+    var stage = STATUS_KONTEN[j];
+    html += '<div class="col" data-status="' + escH(stage) + '"><div class="col-head">';
+    html += '<span class="col-title ' + classes[j] + '">' + escH(stage) + '</span>';
     html += '<span class="col-count">' + grouped[stage].length + '</span>';
     html += '</div><div class="col-body">';
     if (!grouped[stage].length) {
-      html += '<div style="text-align:center;padding:16px 8px;color:var(--text3);font-size:10px">Kosong</div>';
+      html += '<div class="col-kosong" style="text-align:center;padding:16px 8px;color:var(--text3);font-size:10px">' + (KELOLA_KONTEN ? 'Kosong · taruh kartu di sini' : 'Kosong') + '</div>';
     } else {
       for (var k = 0; k < grouped[stage].length; k++) {
         var c = grouped[stage][k];
         var plat = p(c,'Platform') || '';
-        html += '<div class="cn-card" onclick="openDetail(\'' + p(c,'ID') + '\')">';
-        html += '<div class="cn-title">' + (p(c,'Judul') || '-') + '</div>';
+        html += '<div class="cn-card' + (KELOLA_KONTEN ? ' geser' : '') + '" data-id="' + escH(p(c,'ID')) + '"' + (KELOLA_KONTEN ? ' draggable="true"' : '') + ' tabindex="0" role="button">';
+        html += '<div class="cn-title">' + escH(p(c,'Judul') || '-') + '</div>';
         html += '<div class="cn-meta">';
         if (plat) {
           var platArr = plat.split(',').map(function(x){return x.trim();});
-          for (var pa = 0; pa < platArr.length; pa++) html += '<span class="cn-pill p-' + slug(platArr[pa]) + '">' + platArr[pa] + '</span>';
+          for (var pa = 0; pa < platArr.length; pa++) html += '<span class="cn-pill p-' + slug(platArr[pa]) + '">' + escH(platArr[pa]) + '</span>';
         }
-        if (p(c,'JenisKonten')) html += '<span>' + p(c,'JenisKonten') + '</span>';
-        html += '<span>' + fmtShort(p(c,'Tanggal')) + '</span>';
-        html += '</div></div>';
+        if (p(c,'JenisKonten')) html += '<span>' + escH(p(c,'JenisKonten')) + '</span>';
+        html += '<span>' + escH(fmtShort(p(c,'Tanggal'))) + '</span>';
+        html += '</div>';
+        if (stage === 'Posted' && !p(c,'LinkPost')) html += '<span class="cn-nolink">Belum ada link</span>';
+        html += '</div>';
       }
     }
     html += '</div></div>';
   }
   document.getElementById('board').innerHTML = html;
+  document.getElementById('board-hint').hidden = !KELOLA_KONTEN;
 }
+
+// ── Geser kartu (drag & drop di desktop; di HP lewat tombol "Pindah ke" di detail) ──
+var GESER = null;
+function bersihGeser() {
+  var b = document.getElementById('board');
+  b.classList.remove('sedang-geser');
+  b.querySelectorAll('.drop-on').forEach(function (x) { x.classList.remove('drop-on'); });
+  b.querySelectorAll('.dragging').forEach(function (x) { x.classList.remove('dragging'); });
+  GESER = null;
+}
+(function () {
+  var b = document.getElementById('board');
+  b.addEventListener('click', function (e) {
+    var c = e.target.closest('.cn-card'); if (c) openDetail(c.getAttribute('data-id'));
+  });
+  b.addEventListener('keydown', function (e) {
+    var c = e.target.closest('.cn-card'); if (!c) return;
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openDetail(c.getAttribute('data-id')); }
+  });
+  b.addEventListener('dragstart', function (e) {
+    var c = e.target.closest && e.target.closest('.cn-card');
+    if (!c || !KELOLA_KONTEN) return;
+    GESER = { id: c.getAttribute('data-id'), dari: c.closest('.col').getAttribute('data-status') };
+    e.dataTransfer.effectAllowed = 'move';
+    try { e.dataTransfer.setData('text/plain', GESER.id); } catch (x) {}
+    c.classList.add('dragging');
+    b.classList.add('sedang-geser');
+  });
+  b.addEventListener('dragend', bersihGeser);
+  b.addEventListener('dragover', function (e) {
+    if (!GESER) return;
+    var col = e.target.closest('.col'); if (!col) return;
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'move';
+    if (!col.classList.contains('drop-on')) {
+      b.querySelectorAll('.col.drop-on').forEach(function (x) { x.classList.remove('drop-on'); });
+      if (col.getAttribute('data-status') !== GESER.dari) col.classList.add('drop-on');
+    }
+  });
+  b.addEventListener('dragleave', function (e) {
+    var col = e.target.closest('.col');
+    if (col && !col.contains(e.relatedTarget)) col.classList.remove('drop-on');
+  });
+  b.addEventListener('drop', function (e) {
+    if (!GESER) return;
+    var col = e.target.closest('.col'); if (!col) return;
+    e.preventDefault();
+    var g = GESER; bersihGeser();
+    pindahKonten(g.id, col.getAttribute('data-status'));
+  });
+})();
+
+function pindahKonten(id, ke, link) {
+  var c = cariKonten(id); if (!c) return Promise.resolve(false);
+  var dari = p(c,'StatusKonten') || 'Idea';
+  if (dari === ke && link === undefined) return Promise.resolve(false);
+  if (ke === 'Posted' && dari !== 'Posted' && !p(c,'LinkPost') && !link) { mintaLink(id); return Promise.resolve(false); }
+  var lama = { st: c.StatusKonten, link: c.LinkPost };
+  var balik = function () { c.StatusKonten = lama.st; c.LinkPost = lama.link; renderBoard(); updateStats(); };
+  c.StatusKonten = ke; if (link !== undefined) c.LinkPost = link;
+  renderBoard(); updateStats();
+  var body = { action: 'pindahStatusKonten', id: id, status: ke };
+  if (link !== undefined) body.linkPost = link;
+  return fetch(API, { method: 'POST', body: JSON.stringify(body) }).then(function (r) { return r.json(); }).then(function (d) {
+    if (d.status === 'ok') { showToast('Dipindah ke ' + ke); return true; }
+    // server belum versi geser kartu → simpan lewat jalur form yang sudah ada
+    if (d.code === 'FORBIDDEN' || /tidak dikenal/i.test(d.message || '')) return pindahLewatForm(c, ke, balik);
+    balik();
+    if (d.code === 'PERLU_LINK') { mintaLink(id); return false; }
+    showToast('Gagal: ' + (d.message || 'coba lagi')); return false;
+  }).catch(function () { balik(); showToast('Koneksi terputus. Kartu dikembalikan.'); return false; });
+}
+function pindahLewatForm(c, ke, balik) {
+  var tgl = ''; try { tgl = moonaISODate(p(c,'Tanggal')); } catch (e) {}
+  var body = { action: 'updateContentStatus', id: p(c,'ID'), judul: p(c,'Judul'), tanggal: tgl || p(c,'Tanggal'), platform: p(c,'Platform'),
+    jenisKonten: p(c,'JenisKonten'), tipeKonten: p(c,'TipeKonten'), brief: p(c,'Brief'), copywriting: p(c,'Copywriting'), caption: p(c,'Caption'),
+    referensi: p(c,'Referensi'), linkFile: p(c,'LinkFile'), linkPost: p(c,'LinkPost'), pic: p(c,'PIC'), catatan: p(c,'Catatan'), status: ke };
+  return fetch(API, { method: 'POST', body: JSON.stringify(body) }).then(function (r) { return r.json(); }).then(function (d) {
+    if (d.status === 'ok') { showToast('Dipindah ke ' + ke); return true; }
+    balik(); showToast('Gagal: ' + (d.message || 'coba lagi')); return false;
+  }).catch(function () { balik(); showToast('Koneksi terputus. Kartu dikembalikan.'); return false; });
+}
+var LINK_UNTUK = null;
+function mintaLink(id) {
+  var c = cariKonten(id); if (!c) return;
+  LINK_UNTUK = id;
+  document.getElementById('ml-judul').textContent = p(c,'Judul') || '-';
+  document.getElementById('ml-link').value = p(c,'LinkPost');
+  document.getElementById('ml-err').hidden = true;
+  document.getElementById('modal-link').classList.add('open');
+  setTimeout(function () { document.getElementById('ml-link').focus(); }, 50);
+}
+function simpanLinkPosted() {
+  var link = document.getElementById('ml-link').value.trim(), err = document.getElementById('ml-err');
+  if (!/^https?:\/\/\S+$/i.test(link)) { err.textContent = link ? 'Tulis alamat lengkap, diawali https://' : 'Isi link postingannya dulu.'; err.hidden = false; return; }
+  err.hidden = true;
+  var btn = document.getElementById('ml-simpan'); btn.disabled = true;
+  closeModal('modal-link');
+  pindahKonten(LINK_UNTUK, 'Posted', link).then(function () { btn.disabled = false; });
+}
+document.getElementById('ml-link').addEventListener('input', function () { document.getElementById('ml-err').hidden = true; });
+document.getElementById('ml-link').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); simpanLinkPosted(); } });
 
 // CALENDAR
 var MONTHS_ID = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
@@ -949,9 +1088,22 @@ function openDetail(id) {
   if (p(c,'LinkFile')) html += '<div class="detail-row"><div class="detail-label">File aset</div><div class="detail-val"><a href="' + p(c,'LinkFile') + '" target="_blank" style="color:var(--blue)">' + p(c,'LinkFile') + '</a></div></div>';
   if (p(c,'LinkPost')) html += '<div class="detail-row"><div class="detail-label">Link post</div><div class="detail-val"><a href="' + p(c,'LinkPost') + '" target="_blank" style="color:var(--blue)">' + p(c,'LinkPost') + '</a></div></div>';
   if (p(c,'Catatan')) html += '<div class="detail-row"><div class="detail-label">Catatan</div><div class="detail-val">' + p(c,'Catatan') + '</div></div>';
+  if (KELOLA_KONTEN) {
+    var now = p(c,'StatusKonten') || 'Idea';
+    html += '<div class="pindah-ke" role="group" aria-label="Pindah status"><span>Pindah ke</span>' + STATUS_KONTEN.map(function (st) {
+      return '<button type="button" data-ke="' + escH(st) + '"' + (st === now ? ' aria-current="true"' : '') + '>' + escH(st) + '</button>';
+    }).join('') + '</div>';
+  }
   document.getElementById('det-body').innerHTML = html;
   document.getElementById('modal-detail').classList.add('open');
 }
+
+document.getElementById('det-body').addEventListener('click', function (e) {
+  var b = e.target.closest('.pindah-ke button'); if (!b || b.getAttribute('aria-current') === 'true') return;
+  var ke = b.getAttribute('data-ke'), id = editingId;
+  closeModal('modal-detail');
+  pindahKonten(id, ke);
+});
 
 function editCurrentContent() {
   closeModal('modal-detail');
@@ -1016,6 +1168,10 @@ function saveContent() {
   for (var pc = 0; pc < platChks.length; pc++) platforms.push(platChks[pc].value);
   var platform = platforms.join(', ');
   if (!judul || !tanggal || !platform) { showToast('Lengkapi field wajib (platform wajib dipilih)'); return; }
+  var lamaK = editingId ? cariKonten(editingId) : null;
+  if (currentStatus === 'Posted' && !document.getElementById('cf-linkpost').value.trim() && (!lamaK || (p(lamaK,'StatusKonten') || 'Idea') !== 'Posted')) {
+    showToast('Isi link postingan dulu sebelum status Posted'); document.getElementById('cf-linkpost').focus(); return;
+  }
   var btn = document.getElementById('save-content-btn');
   btn.textContent = 'Menyimpan...'; btn.disabled = true;
   var payload = {

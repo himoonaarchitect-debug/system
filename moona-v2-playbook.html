@@ -66,6 +66,8 @@ body{background:var(--bg);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI
 .meta-bar{display:flex;gap:14px;padding:9px 14px;background:var(--card);border:0.5px solid var(--border);border-radius:var(--radius);margin-bottom:18px;flex-wrap:wrap;font-size:11px;color:var(--text2)}
 .meta-bar strong{color:var(--text)}
 .status-locked{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:10px;background:var(--green-bg);color:var(--green);font-weight:600;font-size:10px}
+.status-draf{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:10px;background:var(--amber-bg);color:var(--amber);font-weight:600;font-size:10px}
+.sop-desk{font-size:10.5px;color:var(--text3);margin-top:2px;line-height:1.45}
 
 /* TWO-COL LAYOUT */
 .layout{display:grid;grid-template-columns:200px 1fr;gap:28px;align-items:flex-start}
@@ -342,7 +344,7 @@ function renderDetail() {
   html += '<span><strong>' + esc(pb.NamaPlaybook) + '</strong></span>';
   html += '<span>Versi <strong>' + esc(pb.Versi) + '</strong></span>';
   html += '<span>Terbit <strong>' + esc(pb.TanggalTerbit) + '</strong></span>';
-  html += '<span><span class="status-locked">🔒 ' + esc(pb.Status) + '</span></span>';
+  html += /lock/i.test(pb.Status) ? '<span><span class="status-locked">🔒 ' + esc(pb.Status) + '</span></span>' : '<span><span class="status-draf">Draf · menunggu review tim</span></span>';
   html += '<span style="margin-left:auto;color:var(--text3);font-size:10px">Read-only · edit via Google Sheets</span>';
   html += '</div>';
 
@@ -383,7 +385,7 @@ function renderDetail() {
   html += '<section id="kebijakan">';
   html += '<div class="eyebrow">Kebijakan</div>';
   html += '<h2>Kebijakan kunci yang sudah disepakati</h2>';
-  html += '<p class="lede">Sepuluh keputusan yang sudah dikunci tim. Diberlakukan di semua project layanan ini — bukan saran, tapi aturan.</p>';
+  html += '<p class="lede">' + detail.kebijakan.length + ' keputusan yang sudah dikunci tim. Diberlakukan di semua project layanan ini — bukan saran, tapi aturan.</p>';
   html += '<div class="kebijakan-grid">';
   detail.kebijakan.forEach(function(k){
     html += '<div class="kebijakan-item">';
@@ -403,7 +405,7 @@ function renderDetail() {
     html += '<div class="swimlane-wrap">' + (f.SVG || '') + '</div>';
     html += '<div class="swimlane-caption">Swimlane Fase ' + f.Nomor + ' — kolom = peran, kotak biru = aktivitas, kotak kuning = SOP pendukung, kotak gelap = titik keputusan</div>';
     // Aktivitas table for this fase
-    var aktInFase = detail.aktivitas.filter(function(a){ return String(a.Fase_ID) === 'FASE-INT-' + f.Nomor; });
+    var aktInFase = detail.aktivitas.filter(function(a){ return String(a.Fase_ID) === String(f.ID); });
     if (aktInFase.length) {
       html += '<h3>Aktivitas di fase ini</h3>';
       html += '<table class="tbl">';
@@ -420,6 +422,7 @@ function renderDetail() {
       });
       html += '</tbody></table>';
     }
+    if (f.Catatan) html += '<div class="note">' + esc(f.Catatan) + '</div>';
     html += '</section>';
   });
 
@@ -450,7 +453,7 @@ function renderDetail() {
   html += '<section id="sop">';
   html += '<div class="eyebrow">Master list</div>';
   html += '<h2>Master SOP — spine &amp; pendukung</h2>';
-  html += '<p class="lede">Daftar SOP yang dirujuk peta. <strong>Spine</strong> = SOP yang lahir dari fase (interior-specific). <strong>Pendukung</strong> = SOP lintas-project milik departemen, dipanggil dari alur utama via kotak kuning.</p>';
+  html += '<p class="lede">Daftar SOP yang dirujuk peta. <strong>Spine</strong> = SOP yang lahir dari fase (khas layanan ini). <strong>Pendukung</strong> = SOP lintas-project milik departemen, dipanggil dari alur utama via kotak kuning.</p>';
   html += '<div class="filter-bar">';
   html += '<span style="font-size:11px;color:var(--text3);margin-right:4px">Filter:</span>';
   html += '<div class="fpill ' + (filterSOP==='all'?'active':'') + '" onclick="setFilterSOP(\'all\')">Semua</div>';
@@ -529,7 +532,7 @@ function renderSOPTable() {
     var jenisClass = String(s.Jenis).toLowerCase() === 'spine' ? 'sop' : 'gold';
     html += '<tr>';
     html += '<td><span class="code ' + jenisClass + '">' + esc(s.Kode) + '</span></td>';
-    html += '<td>' + esc(s.Nama) + '</td>';
+    html += '<td>' + esc(s.Nama) + (s.Deskripsi ? '<div class="sop-desk">' + esc(s.Deskripsi) + '</div>' : '') + '</td>';
     html += '<td>' + esc(s.Jenis) + '</td>';
     html += '<td>' + esc(s.Pemilik) + '</td>';
     html += '<td style="font-size:10.5px;color:var(--text2)">' + esc(s.DipanggilDi) + '</td>';

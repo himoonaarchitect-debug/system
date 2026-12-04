@@ -188,6 +188,33 @@ textarea.form-input{resize:vertical;min-height:64px;line-height:1.5}
 .cr-seg button{padding:6px 11px;border-radius:8px;border:1px solid var(--border2);background:#fff;font-size:12.5px;font-weight:600;color:var(--text2);cursor:pointer;font-family:inherit}
 .cr-seg button.on{background:#406EB6;border-color:#406EB6;color:#fff}
 .cr-seg button:disabled{opacity:.45;cursor:not-allowed}
+.cr-periode{display:flex;gap:10px 14px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.cr-periode .cr-seg button{padding:5px 10px;font-size:12px}
+.cr-geser{display:flex;gap:6px;align-items:center}
+.cr-geser .btn{min-width:32px}
+.cr-per-l{font-size:13px;font-weight:700;color:var(--text);white-space:nowrap}
+.cr-per-l small{font-weight:500;color:var(--text3);margin-left:4px;font-size:12px}
+.cr-gerak{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));background:#fff;border:1px solid var(--border);border-radius:12px;margin-bottom:14px;overflow:hidden}
+.cr-gerak.n5{grid-template-columns:repeat(5,minmax(0,1fr))}
+.cr-gerak>div{padding:10px 12px;border-left:1px solid var(--border);min-width:0}
+.cr-gerak>div:first-child{border-left:0}
+.cr-gerak .gl{font-size:11px;color:var(--text3);font-weight:600}
+.cr-gerak .gv{font-size:20px;font-weight:750;color:var(--text);line-height:1.25;margin-top:2px}
+.cr-gerak .gd{font-size:11px;color:var(--text3);margin-top:1px}
+.cr-gerak .gd.naik{color:var(--green)}.cr-gerak .gd.turun{color:var(--red)}
+.cr-kartu.gerak{box-shadow:inset 3px 0 0 #406EB6}
+.cr-kartu.gerak:hover{box-shadow:inset 3px 0 0 #406EB6,0 2px 10px rgba(10,29,58,.06)}
+.cr-minggu{display:flex;gap:6px;align-items:flex-end;height:150px;padding-top:6px;position:relative}
+.cr-minggu>div{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0;height:100%;justify-content:flex-end}
+.cr-minggu .tumpuk{width:100%;max-width:30px;display:flex;flex-direction:column-reverse;border-radius:4px;overflow:hidden}
+.cr-minggu .tumpuk i{display:block;width:100%}
+.cr-minggu .lb{font-size:10px;color:var(--text3);white-space:nowrap}
+.cr-minggu .jm{font-size:10.5px;color:var(--text2);font-weight:600}
+.cr-minggu>div.pilih .lb{color:#406EB6;font-weight:700}
+.cr-target{position:absolute;left:0;right:0;border-top:1px dashed #C79A3A}
+.cr-target span{position:absolute;right:0;top:-15px;font-size:10px;color:#9A6F14;background:#fff;padding:0 3px}
+@media (max-width:960px){.cr-gerak,.cr-gerak.n5{grid-template-columns:repeat(3,minmax(0,1fr))}.cr-gerak>div:nth-child(4){border-left:0}.cr-gerak>div:nth-child(n+4){border-top:1px solid var(--border)}}
+@media (max-width:520px){.cr-gerak,.cr-gerak.n5{grid-template-columns:repeat(2,minmax(0,1fr))}.cr-gerak>div{border-left:1px solid var(--border)!important;border-top:1px solid var(--border)}.cr-gerak>div:nth-child(odd){border-left:0!important}.cr-gerak>div:nth-child(-n+2){border-top:0}.cr-minggu .lb{font-size:9px}}
 .cr-alasan{display:flex;flex-direction:column;gap:6px}
 .cr-alasan label{display:flex;gap:8px;align-items:center;font-size:13px;cursor:pointer}
 .cr-cepat{display:flex;gap:5px;flex-wrap:wrap;margin-top:5px}
@@ -279,8 +306,8 @@ var MENANG_ARTI = { 'Interior': 'kontrak ditandatangani dan DP tercatat', 'Ekste
 var KOLOM_MAKS = 5;
 
 var D = null, IX = {}, MEET = null, MODAL = null;
-var UI = { tab: 'pipeline', klien: '', peluang: '', cari: '', am: '', kota: '', hasil: 'bulan', buka: {},
-  daftar: { cari: '', jalur: '', status: '', sumber: '', urut: 'masuk', n: 60 }, analisa: { bulan: 6, jalur: '' }, cal: null };
+var UI = { tab: 'pipeline', klien: '', peluang: '', cari: '', am: '', kota: '', per: { jenis: 'minggu', geser: 0 }, hanyaGerak: false, gerakIds: null, buka: {},
+  daftar: { cari: '', jalur: '', status: '', sumber: '', urut: 'masuk', n: 60 }, analisa: { jalur: '' }, cal: null };
 
 // ── Utilitas ──
 function $(id) { return document.getElementById(id); }
@@ -415,6 +442,7 @@ function render() {
   $('cr-judul').textContent = judul;
   $('cr-crumb').textContent = 'Sales · CRM' + (UI.tab === 'klien' ? ' · detail klien' : UI.tab === 'pipeline' ? ' · tahap dari Playbook: Peta Interior v2.2 dan Peta Eksterior v0.2' : '');
   $('cr-sub').textContent = UI.tab === 'pipeline' ? (LIHAT ? 'Mode lihat saja' : 'Klik kartu untuk membuka klien, mencatat follow-up, atau memindah tahap') : UI.tab === 'klien' && k ? 'Dipegang ' + (namaOrang(k.Pemegang_ID) || '–') + (k.LeadLama ? ' · dari CRM lama' : '') : '';
+  UI.gerakIds = null;
   ({ pipeline: renderPipeline, klien: renderKlien, daftar: renderDaftar, analisa: renderAnalisa, kalender: renderKalender })[UI.tab]();
   simpanUrl();
 }
@@ -422,6 +450,7 @@ function simpanUrl() {
   var p = new URLSearchParams();
   if (UI.tab !== 'pipeline') p.set('tab', UI.tab);
   if (UI.tab === 'klien' && UI.klien) { p.set('klien', UI.klien); if (UI.peluang) p.set('peluang', UI.peluang); }
+  if ((UI.tab === 'pipeline' || UI.tab === 'analisa') && (UI.per.jenis !== 'minggu' || UI.per.geser)) p.set('periode', UI.per.jenis + (UI.per.geser ? ':' + UI.per.geser : ''));
   var u = location.pathname + (p.toString() ? '?' + p.toString() : '');
   if (u !== location.pathname + location.search) history.replaceState(null, '', u);
 }
@@ -474,7 +503,7 @@ function kartu(p, opsi) {
   if (st === 'Design-only') chips += '<span class="cr-chip ungu">Design-only</span>';
   if (opsi.sumber !== false && k.Sumber) chips += '<span class="cr-chip">' + esc(k.Sumber) + '</span>';
   if (opsi.jalur) chips = '<span class="cr-chip biru">' + esc(jalurLabel(p.Jalur)) + '</span>' + chips;
-  return '<button type="button" class="cr-kartu' + (UI.peluang === p.ID && UI.tab === 'klien' ? ' pilih' : '') + '" data-aksi="buka-klien" data-id="' + attr(p.Klien_ID) + '" data-pid="' + attr(p.ID) + '">' +
+  return '<button type="button" class="cr-kartu' + (UI.peluang === p.ID && UI.tab === 'klien' ? ' pilih' : '') + (UI.gerakIds && UI.gerakIds[p.ID] ? ' gerak" title="Bergerak ' + attr(labelHasil()) : '') + '" data-aksi="buka-klien" data-id="' + attr(p.Klien_ID) + '" data-pid="' + attr(p.ID) + '">' +
     '<span class="cr-kartu-n">' + esc(k.Nama || '(klien terhapus)') + '</span>' +
     (meta ? '<span class="cr-kartu-m">' + esc(meta) + '</span>' : '') +
     (chips ? '<span class="cr-chips">' + chips + '</span>' : '') +
@@ -502,17 +531,109 @@ function lolosFilter(p) {
   }
   return true;
 }
-function dalamHasil(p, periode) {
+function dalamHasil(p, periode) {   // dipakai jalur build: hasilnya selalu dilihat 12 bulan
   var t = String(p.TanggalTutup || '').slice(0, 10); if (!t) return false;
-  var hari = hariIni(), h = periode || UI.hasil;
-  if (h === 'bulan') return t.slice(0, 7) === hari.slice(0, 7);
-  var n = h === '30' ? 30 : h === '90' ? 90 : 365;
-  return t >= tambahHari(hari, -n);
+  return t >= tambahHari(hariIni(), periode === '365' ? -365 : -30);
 }
-function labelHasil() { return { bulan: 'bulan ini', '30': '30 hari', '90': '90 hari', '365': '12 bulan' }[UI.hasil]; }
+// ── Periode (dipakai Pipeline sampai Penawaran & analisa). Minggu = Senin–Minggu. ──
+var PER_PILIHAN = [['minggu', 'Per minggu'], ['bulan', 'Per bulan'], ['3', '3 bulan'], ['6', '6 bulan'], ['12', '12 bulan'], ['semua', 'Semua']];
+var TARGET_LEAD_BULAN = 60;
+function seninDari(iso) { var d = keDate(iso); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return moonaISODate(d); }
+function awalBulanGeser(iso, n) { var d = keDate(String(iso).slice(0, 7) + '-01'); d.setMonth(d.getMonth() + n); return moonaISODate(d); }
+function akhirBulan(iso) { var d = keDate(String(iso).slice(0, 7) + '-01'); d.setMonth(d.getMonth() + 1); d.setDate(0); return moonaISODate(d); }
+function tglRentang(a, z) {
+  var da = keDate(a), dz = keDate(z);
+  return da.getDate() + (da.getMonth() !== dz.getMonth() ? ' ' + BULAN[da.getMonth()] : '') + '–' + dz.getDate() + ' ' + BULAN[dz.getMonth()] + (dz.getFullYear() !== new Date().getFullYear() ? ' ' + dz.getFullYear() : '');
+}
+function rentang(per) {
+  per = per || UI.per;
+  var hari = hariIni();
+  if (per.jenis === 'minggu') {
+    var a = tambahHari(seninDari(hari), 7 * per.geser), z = tambahHari(a, 6);
+    return { awal: a, akhir: z, judul: tglRentang(a, z), label: per.geser === 0 ? 'minggu ini' : per.geser === -1 ? 'minggu lalu' : 'minggu ' + tglRentang(a, z),
+      banding: { awal: tambahHari(a, -7), akhir: tambahHari(z, -7), label: 'minggu sebelumnya' } };
+  }
+  if (per.jenis === 'bulan') {
+    var b = awalBulanGeser(hari, per.geser), nama = BULAN_PANJANG[keDate(b).getMonth()] + ' ' + b.slice(0, 4), bb = awalBulanGeser(b, -1);
+    return { awal: b, akhir: akhirBulan(b), judul: nama, label: per.geser === 0 ? 'bulan ini' : per.geser === -1 ? 'bulan lalu' : nama,
+      banding: { awal: bb, akhir: akhirBulan(bb), label: 'bulan sebelumnya' } };
+  }
+  if (per.jenis === 'semua') return { awal: '0000-00-00', akhir: '9999-12-31', judul: 'Semua data', label: 'semua data', banding: null };
+  var n = +per.jenis, hariN = Math.round(n * 30.4), aw = tambahHari(hari, -hariN);
+  return { awal: aw, akhir: hari, judul: n + ' bulan terakhir', label: n + ' bulan terakhir', banding: { awal: tambahHari(aw, -hariN), akhir: tambahHari(aw, -1), label: n + ' bulan sebelumnya' } };
+}
+function dalamR(tgl, r) { var t = String(tgl || '').slice(0, 10); return !!t && t >= r.awal && t <= r.akhir; }
+function labelHasil() { return rentang().label; }
+function periodeBar() {
+  var r = rentang(), j = UI.per.jenis, nav = j === 'minggu' || j === 'bulan', kini = j === 'minggu' ? 'minggu ini' : 'bulan ini';
+  var h = '<div class="cr-periode">' + segHtml('f-per', PER_PILIHAN, j);
+  if (nav) h += '<div class="cr-geser"><button type="button" class="btn btn-sm" data-aksi="per-geser" data-n="-1" aria-label="Periode sebelumnya">‹</button>' +
+    '<span class="cr-per-l" id="per-label">' + esc(r.judul) + (UI.per.geser === 0 ? '<small>' + kini + '</small>' : '') + '</span>' +
+    '<button type="button" class="btn btn-sm" data-aksi="per-geser" data-n="1" aria-label="Periode berikutnya"' + (UI.per.geser >= 0 ? ' disabled' : '') + '>›</button>' +
+    (UI.per.geser !== 0 ? '<button type="button" class="btn btn-sm" data-aksi="per-kini">Ke ' + kini + '</button>' : '') + '</div>';
+  else h += '<span class="cr-per-l" id="per-label">' + esc(r.judul) + '</span>';
+  return h + '</div>';
+}
+// Lolos filter pemegang/wilayah/cari untuk catatan aktivitas (aktivitas melekat ke klien, kadang ke peluang)
+function lolosFilterAkt(a) {
+  var p = IX.pel[a.Peluang_ID];
+  if (p) return lolosFilter(p);
+  if (UI.am && a.Oleh_ID !== UI.am) return false;
+  var ps = IX.pelKlien[a.Klien_ID] || [];
+  return !ps.length || ps.some(function (x) { return lolosFilter(Object.assign({}, x, { Pemegang_ID: UI.am || x.Pemegang_ID })); });
+}
+// Apa yang terjadi di rentang r: lead masuk, pindah tahap (dari PeluangRiwayat), penawaran terkirim, menang, kalah, aktivitas
+function gerak(r, opsi) {
+  opsi = opsi || {};
+  var jalurOk = function (p) { return !opsi.jalur || p.Jalur === opsi.jalur; };
+  var g = { lead: 0, pindah: 0, tawar: 0, menang: 0, nilaiMenang: 0, kalah: 0, akt: 0, ids: {} };
+  if (!r) return g;
+  D.peluang.forEach(function (p) {
+    if (!lolosFilter(p) || !jalurOk(p)) return;
+    if (p.Jalur !== 'Eksterior build' && dalamR(p.TanggalMasuk, r)) { g.lead++; g.ids[p.ID] = 1; }
+    if (dalamR(p.TanggalTutup, r)) {
+      var st = statusOf(p);
+      if (st === 'Menang') { g.menang++; g.nilaiMenang += angka(p.Nilai) || 0; g.ids[p.ID] = 1; }
+      else if (st === 'Kalah') { g.kalah++; g.ids[p.ID] = 1; }
+    }
+  });
+  D.riwayat.forEach(function (x) {
+    if (!x.Dari || x.Dari === x.Ke || !dalamR(x.Waktu, r)) return;
+    var p = IX.pel[x.Peluang_ID];
+    if (!p || !lolosFilter(p) || !jalurOk(p)) return;
+    g.pindah++; g.ids[p.ID] = 1;
+    if (/^Penawaran/.test(x.Ke)) g.tawar++;
+  });
+  D.aktivitas.forEach(function (a) {
+    if (!dalamR(a.Waktu, r) || !lolosFilterAkt(a)) return;
+    if (opsi.jalur) { var p = IX.pel[a.Peluang_ID]; if (!p || p.Jalur !== opsi.jalur) return; }
+    g.akt++;
+  });
+  return g;
+}
+function gerakHtml(opsi) {
+  var r = rentang(), g = gerak(r, opsi), b = r.banding ? gerak(r.banding, opsi) : null;
+  var sel = function (label, v, vb, teks, turunBaik) {
+    var d = '';
+    if (b) {
+      var x = v - vb, kelas = !x ? '' : ((x > 0) !== !!turunBaik ? 'naik' : 'turun');
+      d = '<div class="gd ' + kelas + '">' + (x > 0 ? '▲ ' + x : x < 0 ? '▼ ' + (-x) : 'sama') + ' dari ' + esc(r.banding.label) + '</div>';
+    }
+    return '<div><div class="gl">' + label + '</div><div class="gv">' + (teks || v) + '</div>' + d + '</div>';
+  };
+  return '<div class="cr-gerak' + (opsi && opsi.tanpaLead ? ' n5' : '') + '" aria-label="Yang terjadi ' + attr(r.label) + '">' +
+    (opsi && opsi.tanpaLead ? '' : sel('Lead masuk', g.lead, b && b.lead)) +
+    sel('Pindah tahap', g.pindah, b && b.pindah) +
+    sel('Penawaran terkirim', g.tawar, b && b.tawar) +
+    sel('Menang', g.menang, b && b.menang, g.menang + (g.nilaiMenang ? '<span style="font-size:12px;font-weight:600;color:var(--text3)"> · ' + esc(rp(g.nilaiMenang)) + '</span>' : '')) +
+    sel('Kalah', g.kalah, b && b.kalah, null, true) +
+    sel('Aktivitas dicatat', g.akt, b && b.akt) + '</div>';
+}
 function kpi() {
-  var hari = hariIni(), awal30 = tambahHari(hari, -30), awal90 = tambahHari(hari, -90), awal365 = tambahHari(hari, -365);
-  var lead30 = D.peluang.filter(function (p) { return p.Jalur !== 'Eksterior build' && String(p.TanggalMasuk).slice(0, 10) >= awal30; });
+  var hari = hariIni(), r = rentang(), awal365 = tambahHari(hari, -365);
+  var lead30 = D.peluang.filter(function (p) { return p.Jalur !== 'Eksterior build' && dalamR(p.TanggalMasuk, r); });
+  var leadB = r.banding ? D.peluang.filter(function (p) { return p.Jalur !== 'Eksterior build' && dalamR(p.TanggalMasuk, r.banding); }).length : null;
+  var dLead = leadB === null ? '' : (lead30.length - leadB > 0 ? '▲ ' + (lead30.length - leadB) : lead30.length - leadB < 0 ? '▼ ' + (leadB - lead30.length) : 'sama') + ' dari ' + r.banding.label;
   var perSumber = {};
   lead30.forEach(function (p) { var s = (IX.klien[p.Klien_ID] || {}).Sumber || 'Tanpa sumber'; perSumber[s] = (perSumber[s] || 0) + 1; });
   var sumberTeks = Object.keys(perSumber).sort(function (a, b) { return perSumber[b] - perSumber[a]; }).slice(0, 3).map(function (s) { return perSumber[s] + ' ' + s; }).join(' · ');
@@ -521,17 +642,17 @@ function kpi() {
   var telat = baru.length - cepat.length;
   var siklus = [];
   D.peluang.forEach(function (p) {
-    var r = (IX.rw[p.ID] || []).filter(function (x) { return x.Ke === 'Biaya survey dibayar' && x.Dari !== x.Ke; }).sort(function (a, b) { return String(a.Waktu).localeCompare(String(b.Waktu)); })[0];
-    if (r && String(r.Waktu).slice(0, 10) >= awal90) { var h = selisihHari(p.TanggalMasuk, r.Waktu); if (h !== null && h >= 0) siklus.push(h); }
+    var x = (IX.rw[p.ID] || []).filter(function (y) { return y.Ke === 'Biaya survey dibayar' && y.Dari !== y.Ke; }).sort(function (a, b) { return String(a.Waktu).localeCompare(String(b.Waktu)); })[0];
+    if (x && dalamR(x.Waktu, r)) { var h = selisihHari(p.TanggalMasuk, x.Waktu); if (h !== null && h >= 0) siklus.push(h); }
   });
   var rata = siklus.length ? siklus.reduce(function (a, b) { return a + b; }, 0) / siklus.length : null;
   var build = D.peluang.filter(function (p) { return p.Jalur === 'Eksterior build'; });
   var selesai = build.filter(function (p) { return (statusOf(p) === 'Menang' || statusOf(p) === 'Design-only') && String(p.TanggalTutup).slice(0, 10) >= awal365; });
   var lanjut = selesai.filter(function (p) { return statusOf(p) === 'Menang'; }).length, jalan = build.filter(function (p) { return buka(p); }).length;
   return '<div class="stats cr-kpi">' +
-    '<div class="stat"><div class="stat-label">Lead masuk, 30 hari</div><div class="stat-val">' + lead30.length + '</div><div class="stat-note">' + esc(sumberTeks || 'Belum ada lead') + '</div></div>' +
+    '<div class="stat"><div class="stat-label">Lead masuk, ' + esc(r.label) + '</div><div class="stat-val">' + lead30.length + '</div><div class="stat-note">' + esc([sumberTeks || 'Belum ada lead', dLead].filter(Boolean).join(' · ')) + '</div></div>' +
     '<div class="stat"><div class="stat-label">Direspons &lt; 2 jam</div><div class="stat-val">' + (baru.length ? Math.round(cepat.length / baru.length * 100) + '%' : '–') + '</div><div class="stat-note ' + (baru.length ? (telat ? 'warn' : 'ok') : '') + '">' + (baru.length ? 'Target 100% · ' + (telat ? telat + ' lead terlambat' : 'semua tepat waktu') : 'Terisi dari lead baru yang dicatat dengan jam') + '</div></div>' +
-    '<div class="stat"><div class="stat-label">Lead sampai biaya survey</div><div class="stat-val">' + (rata === null ? '–' : (Math.round(rata * 10) / 10).toLocaleString('id-ID') + ' hari') + '</div><div class="stat-note ' + (rata === null ? '' : rata <= 7 ? 'ok' : 'warn') + '">' + (rata === null ? 'Belum ada yang sampai biaya survey (90 hari)' : 'Rata-rata ' + siklus.length + ' lead · target siklus 7 hari') + '</div></div>' +
+    '<div class="stat"><div class="stat-label">Lead sampai biaya survey</div><div class="stat-val">' + (rata === null ? '–' : (Math.round(rata * 10) / 10).toLocaleString('id-ID') + ' hari') + '</div><div class="stat-note ' + (rata === null ? '' : rata <= 7 ? 'ok' : 'warn') + '">' + (rata === null ? 'Belum ada yang sampai biaya survey ' + esc(r.label) : 'Rata-rata ' + siklus.length + ' lead · target siklus 7 hari') + '</div></div>' +
     '<div class="stat"><div class="stat-label">Desain lanjut build</div><div class="stat-val">' + (selesai.length ? lanjut + ' dari ' + selesai.length : '–') + '</div><div class="stat-note">Desain eksterior yang selesai, 12 bulan' + (jalan ? ' · ' + jalan + ' masih berjalan' : '') + '</div></div>' +
     '</div>';
 }
@@ -549,16 +670,19 @@ function daftarKartu(kunci, arr, opsi) {
 }
 function totalNilai(arr) { var t = 0; arr.forEach(function (p) { var v = angka(p.Nilai); if (v) t += v; }); return rp(t); }
 function renderPipeline() {
-  var semua = D.peluang.filter(lolosFilter), hari = hariIni();
+  var hari = hariIni(), rr = rentang();
+  UI.gerakIds = gerak(rr).ids;
+  var semua = D.peluang.filter(function (p) { return lolosFilter(p) && (!UI.hanyaGerak || UI.gerakIds[p.ID]); });
   var kota = {}; D.klien.forEach(function (k) { if (k.Kota) kota[k.Kota] = (kota[k.Kota] || 0) + 1; });
   var pemegang = {}; D.peluang.forEach(function (p) { if (p.Pemegang_ID && buka(p)) pemegang[p.Pemegang_ID] = 1; });
-  var h = kpi();
+  var h = periodeBar() + gerakHtml({ tanpaLead: true }) + kpi();
   h += '<div class="cr-filter">' +
     '<input class="form-input" type="search" id="f-cari" placeholder="Cari nama, kota, kebutuhan, nomor WA" value="' + attr(UI.cari) + '" aria-label="Cari klien">' +
     '<select class="form-input" id="f-am" aria-label="Pemegang peluang"><option value="">Semua pemegang (AM)</option>' + Object.keys(pemegang).map(function (id) { return '<option value="' + attr(id) + '"' + (UI.am === id ? ' selected' : '') + '>' + esc(namaOrang(id) || id) + '</option>'; }).join('') + '</select>' +
     '<select class="form-input" id="f-kota" aria-label="Wilayah"><option value="">Semua wilayah</option>' + Object.keys(kota).sort(function (a, b) { return kota[b] - kota[a]; }).map(function (k) { return '<option' + (UI.kota === k ? ' selected' : '') + '>' + esc(k) + '</option>'; }).join('') + '</select>' +
-    '<select class="form-input" id="f-hasil" aria-label="Periode hasil"><option value="bulan">Hasil bulan ini</option><option value="30">Hasil 30 hari</option><option value="90">Hasil 90 hari</option><option value="365">Hasil 12 bulan</option></select>' +
+    segHtml('f-gerak', [['semua', 'Semua kartu'], ['gerak', 'Hanya yang bergerak ' + labelHasil()]], UI.hanyaGerak ? 'gerak' : 'semua') +
     '</div>';
+  if (UI.hanyaGerak && !semua.length) h += '<div class="cr-info">Tidak ada peluang yang bergerak ' + esc(rr.label) + ' dengan filter ini.</div>';
   if (!D.baru) h += '<div class="cr-info">CRM per layanan belum berisi data. Data lama (sheet Leads) dipindah sekali oleh admin sistem; setelah itu lead lama muncul di sini.</div>';
   // belum dipilah
   var belum = semua.filter(function (p) { return p.Jalur === 'Belum dipilah' && statusOf(p) === 'Terbuka'; }).sort(urutKartu);
@@ -586,7 +710,7 @@ function renderPipeline() {
       kol += kolomHtml('Menang', men.length + ' dalam 12 bulan', daftarKartu(j + '|menang', men), 'hasil');
       kol += kolomHtml('Design-only', dOnly.length + ' dalam 12 bulan · bukan kalah, termasuk yang ditunda', daftarKartu(j + '|donly', dOnly), 'hasil');
     } else {
-      var hasil = pj.filter(function (p) { var s = statusOf(p); return (s === 'Menang' || s === 'Kalah') && dalamHasil(p); }).sort(function (a, b) { return statusOf(b).localeCompare(statusOf(a)) || String(b.TanggalTutup).localeCompare(String(a.TanggalTutup)); });
+      var hasil = pj.filter(function (p) { var s = statusOf(p); return (s === 'Menang' || s === 'Kalah') && dalamR(p.TanggalTutup, rr); }).sort(function (a, b) { return statusOf(b).localeCompare(statusOf(a)) || String(b.TanggalTutup).localeCompare(String(a.TanggalTutup)); });
       var tunda = pj.filter(function (p) { return statusOf(p) === 'Ditunda'; }).sort(urutKartu);
       var nM = hasil.filter(function (p) { return statusOf(p) === 'Menang'; }).length;
       var isi = daftarKartu(j + '|hasil', hasil);
@@ -597,7 +721,6 @@ function renderPipeline() {
     h += '<section class="cr-jalur"><div class="cr-jalur-h"><span class="cr-jalur-t">' + esc(info.judul) + ' · ' + nBuka + ' terbuka</span><span class="cr-jalur-n">' + esc(info.catatan) + '</span></div><div class="cr-kolom-wrap">' + kol + '</div></section>';
   });
   $('cr-isi').innerHTML = h;
-  $('f-hasil').value = UI.hasil;
 }
 
 // ── Tab: detail klien ──
@@ -816,13 +939,13 @@ function barRow(label, nilai, total, teks, warna) {
   return '<div class="cr-bar-row"><span class="l" title="' + attr(label) + '">' + esc(label) + '</span><div class="cr-bar"><i style="width:' + pct + '%;background:' + (warna || '#7096CF') + '"></i></div><span class="v">' + teks + '</span></div>';
 }
 function renderAnalisa() {
-  var a = UI.analisa, hari = hariIni(), awal = a.bulan ? tambahHari(hari, -Math.round(a.bulan * 30.4)) : '0000';
-  var dalam = function (p) { return String(p.TanggalMasuk).slice(0, 10) >= awal; };
-  var tutupDalam = function (p) { return String(p.TanggalTutup).slice(0, 10) >= awal; };
+  var a = UI.analisa, hari = hariIni(), rr = rentang();
+  var dalam = function (p) { return dalamR(p.TanggalMasuk, rr); };
+  var tutupDalam = function (p) { return dalamR(p.TanggalTutup, rr); };
   var jalurList = a.jalur ? [a.jalur] : ['Interior', 'Eksterior desain'];
-  var h = '<div class="cr-filter"><select class="form-input" id="a-bulan" aria-label="Periode"><option value="3">3 bulan terakhir</option><option value="6">6 bulan terakhir</option><option value="12">12 bulan terakhir</option><option value="0">Semua data</option></select>' +
+  var h = periodeBar() + gerakHtml({ jalur: a.jalur }) + '<div class="cr-filter">' +
     '<select class="form-input" id="a-jalur" aria-label="Jalur"><option value="">Interior + eksterior desain</option><option value="Interior">Interior</option><option value="Eksterior desain">Eksterior desain</option></select>' +
-    '<span style="font-size:12px;color:var(--text3)">Corong & sumber dihitung dari lead yang masuk di periode ini; hasil penawaran dari peluang yang ditutup di periode ini.</span></div>';
+    '<span style="font-size:12px;color:var(--text3)">Corong & sumber dihitung dari lead yang masuk ' + esc(rr.label) + '; hasil penawaran dari peluang yang ditutup ' + esc(rr.label) + '.</span></div>';
   h += '<div class="cr-an-grid">';
   // corong
   jalurList.forEach(function (j) {
@@ -880,6 +1003,24 @@ function renderAnalisa() {
     (sb.length ? '<table class="cr-mtabel"><thead><tr><th>Sumber</th><th>Lead</th><th>Sampai survey</th><th>Menang</th></tr></thead><tbody>' + sb.map(function (s) {
       var x = sumber[s]; return '<tr><td>' + esc(s) + '</td><td>' + x.n + '</td><td>' + x.survey + ' · ' + Math.round(x.survey / x.n * 100) + '%</td><td>' + x.menang + ' · ' + Math.round(x.menang / x.n * 100) + '%</td></tr>';
     }).join('') + '</tbody></table>' : '<div class="empty">Belum ada lead di periode ini.</div>') + '</div>';
+  if (UI.per.jenis === 'minggu') {
+    // per minggu: 12 minggu sampai minggu yang dipilih, dengan garis target
+    var mg = [], awalMg = rr.awal;
+    for (var w = 11; w >= 0; w--) mg.push(tambahHari(awalMg, -7 * w));
+    var perM = {}; mg.forEach(function (m) { perM[m] = { Menang: 0, Kalah: 0, Terbuka: 0, Ditunda: 0, 'Design-only': 0, n: 0 }; });
+    D.peluang.forEach(function (p) {
+      if (p.Jalur === 'Eksterior build' || (a.jalur && p.Jalur !== a.jalur) || !p.TanggalMasuk) return;
+      var m = seninDari(String(p.TanggalMasuk).slice(0, 10)); if (!perM[m]) return; perM[m][statusOf(p)]++; perM[m].n++;
+    });
+    var targetM = Math.round(TARGET_LEAD_BULAN * 12 / 52), maxM = Math.max.apply(null, mg.map(function (m) { return perM[m].n; }).concat([targetM + 2]));
+    h += '<div class="cr-box lebar"><div class="cr-box-h"><span class="cr-box-t">Lead masuk per minggu dan nasibnya</span><span class="cr-box-s">12 minggu sampai ' + esc(rr.judul) + ' · target ' + TARGET_LEAD_BULAN + ' lead/bulan ≈ ' + targetM + '/minggu</span></div><div class="cr-minggu">' +
+      '<div class="cr-target" style="bottom:' + (Math.round(targetM / maxM * 118) + 21) + 'px"><span>target ' + targetM + '</span></div>' +
+      mg.map(function (m) {
+        var x = perM[m], seg = ['Menang', 'Terbuka', 'Ditunda', 'Kalah'].map(function (st) { return x[st] ? '<i style="height:' + Math.round(x[st] / maxM * 118) + 'px;background:' + WARNA[st] + '" title="' + attr(st + ': ' + x[st]) + '"></i>' : ''; }).join('');
+        var d = keDate(m);
+        return '<div' + (m === rr.awal ? ' class="pilih"' : '') + ' title="' + attr('Minggu ' + tglRentang(m, tambahHari(m, 6)) + ': ' + x.n + ' lead') + '"><span class="jm">' + (x.n || '') + '</span><div class="tumpuk">' + seg + '</div><span class="lb">' + d.getDate() + ' ' + BULAN[d.getMonth()] + '</span></div>';
+      }).join('') + '</div><div class="cr-legend">' + ['Menang', 'Terbuka', 'Ditunda', 'Kalah'].map(function (st) { return '<span><i style="background:' + WARNA[st] + '"></i>' + st + '</span>'; }).join('') + '<span>Tanggal = Senin awal minggu</span></div></div>';
+  }
   // per bulan
   var bulan = [];
   for (var i = 11; i >= 0; i--) { var d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - i); bulan.push(d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2)); }
@@ -898,7 +1039,7 @@ function renderAnalisa() {
     (bd.length ? barRow('Lanjut build', bm, bd.length, bm + ' · ' + Math.round(bm / bd.length * 100) + '%', WARNA.Menang) + barRow('Design-only', bd.length - bm, bd.length, (bd.length - bm) + ' · ' + Math.round((bd.length - bm) / bd.length * 100) + '%', WARNA['Design-only']) : '<div class="empty">Belum ada desain eksterior yang selesai di periode ini.</div>') + '</div>';
   h += '</div>';
   $('cr-isi').innerHTML = h;
-  $('a-bulan').value = String(a.bulan); $('a-jalur').value = a.jalur;
+  $('a-jalur').value = a.jalur;
 }
 
 // ── Tab: kalender ──
@@ -1294,6 +1435,8 @@ document.addEventListener('click', async function (e) {
     seg.parentNode.querySelectorAll('button').forEach(function (x) { x.classList.toggle('on', x === seg); x.setAttribute('aria-checked', x === seg ? 'true' : 'false'); });
     var sid = seg.parentNode.id;
     if (sid === 'p-tahap') aturPindah(); else if (sid === 't-status') aturTutup(); else if (sid === 'n-jalur') aturPeluangBaru();
+    else if (sid === 'f-per') { UI.per = { jenis: seg.getAttribute('data-v'), geser: 0 }; render(); }
+    else if (sid === 'f-gerak') { UI.hanyaGerak = seg.getAttribute('data-v') === 'gerak'; renderPipeline(); }
     return;
   }
   var el = e.target.closest('[data-aksi]');
@@ -1302,6 +1445,8 @@ document.addEventListener('click', async function (e) {
   if (a === 'tutup-modal') return batalModal();
   if ((a === 'catat' || a === 'tutup') && MODAL && MODAL.jenis === 'perlu') KEMBALI = { y: $('cr-modal-isi').scrollTop };
   if (a === 'muat-ulang') return muat(true);
+  if (a === 'per-geser') { UI.per.geser = Math.min(0, UI.per.geser + (+el.getAttribute('data-n'))); render(); return; }
+  if (a === 'per-kini') { UI.per.geser = 0; render(); return; }
   if (a === 'buka-klien') { KEMBALI = null; if ($('cr-modal').classList.contains('open')) tutupModal(); return bukaKlien(id, pid); }
   if (a === 'buka-klien-meeting') { var kid = MODAL.klienId; tutupModal(); return bukaKlien(kid); }
   if (a === 'ke-pipeline') return keTab('pipeline');
@@ -1371,9 +1516,7 @@ document.addEventListener('change', function (e) {
   var id = e.target.id;
   if (id === 'f-am') { UI.am = e.target.value; render(); }
   if (id === 'f-kota') { UI.kota = e.target.value; renderPipeline(); }
-  if (id === 'f-hasil') { UI.hasil = e.target.value; renderPipeline(); }
   if (/^d-(jalur|status|sumber|urut)$/.test(id)) { UI.daftar[id.slice(2)] = e.target.value; UI.daftar.n = 60; renderDaftar(); }
-  if (id === 'a-bulan') { UI.analisa.bulan = +e.target.value; renderAnalisa(); }
   if (id === 'a-jalur') { UI.analisa.jalur = e.target.value; renderAnalisa(); }
   if (id === 'l-sudah') $('l-respon').disabled = !e.target.checked;
   if (id === 'a-pel') aturCatat();
@@ -1385,6 +1528,8 @@ document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && $(
 (function () {
   var t = qs('tab'); if (['pipeline', 'klien', 'daftar', 'analisa', 'kalender'].indexOf(t) >= 0) UI.tab = t;
   if (qs('klien')) { UI.klien = qs('klien'); UI.peluang = qs('peluang'); UI.tab = 'klien'; }
+  var per = /^(minggu|bulan|3|6|12|semua)(?::(-\d+))?$/.exec(qs('periode'));
+  if (per) UI.per = { jenis: per[1], geser: (per[1] === 'minggu' || per[1] === 'bulan') ? Math.min(0, +(per[2] || 0)) : 0 };
   muat();
   moonaSaatDataBaru(function () { return muat(); });
 })();
