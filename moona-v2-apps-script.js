@@ -90,6 +90,12 @@ function dispatchPost(action, data) {
     if (action === 'updateInvoiceLunas') return updateInvoiceLunas(data);
     if (action === 'addCashflow') return addCashflow(data);
     if (action === 'updateCashflow') return updateCashflow(data);
+    if (action === 'addCashflowBatch') return addCashflowBatch(data);
+    if (action === 'pecahCashflow') return pecahCashflow(data);
+    if (action === 'simpanOpex') return simpanOpex(data);
+    if (action === 'hapusOpex') return hapusOpex(data);
+    if (action === 'simpanCoa') return simpanCoa(data);
+    if (action === 'simpanRapProyek') return simpanRapProyek(data);
     if (action === 'deleteCashflow') return deleteCashflow(data);
     if (action === 'deleteInvoice') return deleteInvoice(data);
     if (action === 'simpanInvoice') return simpanInvoice(data);
@@ -121,6 +127,9 @@ function dispatchPost(action, data) {
     if (action === 'pindahStatusKonten') return pindahStatusKonten(data);
     if (action === 'simpanLaporanLive') return simpanLaporanLive(data);
     if (action === 'hapusLaporanLive') return hapusLaporanLive(data);
+    if (action === 'imporTikTok') return imporTikTok(data);
+    if (action === 'simpanGoogleReview') return simpanGoogleReview(data);
+    if (action === 'hapusGoogleReview') return hapusGoogleReview(data);
     if (action === 'deleteContent') return deleteContent(data);
     if (action === 'addSosmedMetrics') return addSosmedMetrics(data);
     if (action === 'updateSosmedMetric') return updateSosmedMetric(data);
@@ -150,6 +159,7 @@ function dispatchPost(action, data) {
 
     if (action === 'addAsset') return addAsset(data);
     if (action === 'updateAsset') return updateAsset(data);
+    if (action === 'pindahAsset') return pindahAsset(data);
     if (action === 'deleteAsset') return deleteAsset(data);
     if (action === 'addAgenda') return addAgenda(data);
     if (action === 'updateAgenda') return updateAgenda(data);
@@ -214,6 +224,12 @@ function routeGet_(e, u) {
   if (action === 'getTaskAssign') return getTaskAssign(e.parameter);
   if (action === 'getAssets') return getAssets();
   if (action === 'getAssetAgenda') return getAssetAgenda();
+  if (action === 'getAssetMutasi') return getAssetMutasi();
+  if (action === 'getTikTok') return getTikTok();
+  if (action === 'getGoogleReview') return getGoogleReview();
+  if (action === 'getKeuanganProyek') return getKeuanganProyek();
+  if (action === 'getOpex') return getOpex();
+  if (action === 'getRap') return getRap(e.parameter);
   if (action === 'getActivityLog') return getActivityLog(e.parameter);
   if (action === 'getActivityRecap') return getActivityRecap(e.parameter);
   if (action === 'getAccessMap') return getAccessMap();
@@ -243,6 +259,7 @@ var MX_CACHE_GET = {
   getClientAccess: 1, getSosmedMetrics: 1, getSOP: 1, getLaporanLive: 1, getClientFiles: 1, getTaskAssign: 1, getAssets: 1,
   getAssetAgenda: 1, getActivityRecap: 1, getAccessMap: 1, getAllUsers: 1, getPlaybooks: 1, getPlaybookDetail: 1,
   getRapatDaftar: 1, getRapat: 1, getRapatAngka: 1, getCrm: 1, getCrmRingkas: 1, getProgresProyek: 1, getKesehatanProyek: 1, getStudio: 1,
+  getAssetMutasi: 1, getTikTok: 1, getGoogleReview: 1, getKeuanganProyek: 1, getOpex: 1, getRap: 1,
   getContentPlan: 2, getMyAccess: 2, getTodoSaya: 2
 };
 var MX_CACHE_TTL = 1200;          // detik; batas atas untuk perubahan yang tidak lewat hub maupun edit manual
@@ -515,7 +532,7 @@ function response(data) {
 // Kunci rahasia dibuat otomatis sekali di Script Properties (MOONA_SESSION_SECRET).
 var MX_SESSION_DAYS = 30;
 // Penanda versi backend (tampil di <URL web app> tanpa parameter) — untuk cek deploy sudah masuk
-var MX_VERSI = '2026-12-04 live-tiktok';
+var MX_VERSI = '2026-12-10 finance-split';
 
 // Aksi → modul yang boleh memakainya. Baca = punya akses modul (Lihat/Kelola).
 // Tulis = level Kelola. '*' = semua akun yang login. Owner selalu boleh.
@@ -530,10 +547,12 @@ var MX_PERM = {
   getRAB: 'projects,finance,laporan-build',
   getLaporanDesign: 'laporan-design,projects', getLaporanBuild: 'laporan-build,projects',
   getMeetings: 'meetings,crm,dashboard', getActionItems: 'meetings,dashboard',
-  getInvoices: 'finance', getCashflows: 'finance', getKesehatanProyek: 'finance',
+  getInvoices: 'finance', getCashflows: 'finance,keuangan', getKesehatanProyek: 'finance',
   getKwitansi: 'finance', getPengaturanKeuangan: 'finance', getDokumenKeuangan: 'finance', getBuktiBayar: 'finance',
   getContentPlan: 'content,dashboard', getSosmedMetrics: 'content',
   getClientAccess: 'client-portal', getClientFiles: 'client-portal', getClientChat: 'client-portal',
+  getKeuanganProyek: 'finance,keuangan', getOpex: 'keuangan', getRap: 'projects,finance,keuangan',
+  getTikTok: 'content', getGoogleReview: 'content', getAssetMutasi: 'aset',
   getSOP: 'sop', getLaporanLive: 'content', getTaskAssign: 'projects,dashboard,laporan-design',
   getAssets: 'aset', getAssetAgenda: 'aset',
   getActivityLog: 'activity', getActivityRecap: 'activity',
@@ -555,18 +574,19 @@ var MX_PERM = {
   uploadFoto: 'laporan-design,laporan-build',
   addMeeting: 'meetings,crm', deleteMeeting: 'meetings', updateMeeting: 'meetings',
   addActionItem: 'meetings', updateActionStatus: 'meetings',
-  addInvoice: 'finance', updateInvoiceLunas: 'finance', addCashflow: 'finance', updateCashflow: 'finance', deleteCashflow: 'finance', deleteInvoice: 'finance',
+  addInvoice: 'finance', updateInvoiceLunas: 'finance', addCashflow: 'finance,keuangan', updateCashflow: 'finance,keuangan', deleteCashflow: 'finance,keuangan', deleteInvoice: 'finance',
+  addCashflowBatch: 'finance,keuangan', pecahCashflow: 'finance,keuangan', simpanOpex: 'keuangan', hapusOpex: 'keuangan', simpanCoa: 'finance,keuangan', simpanRapProyek: 'projects,finance',
   simpanInvoice: 'finance', terbitkanInvoice: 'finance', batalInvoice: 'finance', uploadBuktiBayar: 'finance',
   catatPembayaran: 'finance', batalKwitansi: 'finance', simpanPengaturanKeuangan: 'finance',
   addContentPlan: 'content', updateContentStatus: 'content', pindahStatusKonten: 'content', deleteContent: 'content',
-  simpanLaporanLive: 'content', hapusLaporanLive: 'content',
+  simpanLaporanLive: 'content', hapusLaporanLive: 'content', imporTikTok: 'content', simpanGoogleReview: 'content', hapusGoogleReview: 'content',
   addSosmedMetrics: 'content', updateSosmedMetric: 'content', deleteSosmedMetric: 'content',
   addClientFile: 'client-portal', generateClientToken: 'client-portal', revokeClientAccess: 'client-portal',
   activateClientAccess: 'client-portal', deleteClientAccess: 'client-portal', markChatRead: 'client-portal', balasChatKlien: 'client-portal',
   addSOP: 'sop', updateSOP: 'sop', approvalSOP: 'sop', deleteSOP: 'sop',
   addTaskAssign: 'projects', updateTaskAssign: 'projects', updateTaskStatus: 'projects,dashboard',
   pauseTaskAssign: 'projects', deleteTaskAssign: 'projects',
-  addAsset: 'aset', updateAsset: 'aset', deleteAsset: 'aset', addAgenda: 'aset', updateAgenda: 'aset', deleteAgenda: 'aset',
+  addAsset: 'aset', updateAsset: 'aset', pindahAsset: 'aset', deleteAsset: 'aset', addAgenda: 'aset', updateAgenda: 'aset', deleteAgenda: 'aset',
   // Rapat Manager: modul 'rapat' hanya terbuka untuk Owner & peserta (lihat getAccessForUser)
   siapkanRapat: 'rapat', simpanRapatPengaturan: 'rapat', simpanMetrik: 'rapat', hapusMetrik: 'rapat', isiNilaiMetrik: 'rapat',
   ubahRapat: 'rapat', mulaiRapat: 'rapat', pindahSegmen: 'rapat', simpanRapatTeks: 'rapat', tutupRapat: 'rapat',
@@ -584,6 +604,9 @@ var MX_ROLE_ONLY = {
   simpanPengaturanKeuangan: ['Finance'],
   batalInvoice: ['Finance'],
   batalKwitansi: ['Finance'],
+  // Opex & daftar akun: hanya Finance (dan Owner). RAP (harga pokok) tidak untuk semua yang bisa membuka proyek.
+  simpanOpex: ['Finance'], hapusOpex: ['Finance'], simpanCoa: ['Finance'],
+  getRap: ['OperasionalManager', 'Finance', 'Estimator'], simpanRapProyek: ['OperasionalManager', 'Finance', 'Estimator'],
   // Peserta, jadwal & daftar metrik Rapat Manager: hanya Owner
   simpanRapatPengaturan: [], simpanMetrik: [], hapusMetrik: [],
   // Pemegang peluang default CRM: hanya Owner
@@ -828,12 +851,12 @@ var CRM_HEAD = {
     'TanggalMasuk', 'Pemegang_ID', 'LeadLama', 'DibuatOleh', 'CreatedAt', 'Diubah'],
   peluang: ['ID', 'Klien_ID', 'Jalur', 'Tahap', 'TahapSejak', 'Status', 'Nilai', 'Paket', 'LuasM2', 'DesainKe', 'DesainDari',
     'CostCheck', 'Alasan', 'TanggalTutup', 'Induk_ID', 'Proyek_ID', 'FollowUp', 'AksiBerikutnya', 'Pemegang_ID', 'TanggalMasuk',
-    'ResponPertama', 'Catatan', 'LeadLama', 'DibuatOleh', 'CreatedAt', 'Diubah'],
+    'ResponPertama', 'Catatan', 'LeadLama', 'DibuatOleh', 'CreatedAt', 'Diubah', 'NilaiDesain'],
   riwayat: ['ID', 'Peluang_ID', 'Klien_ID', 'Dari', 'Ke', 'Status', 'Waktu', 'Oleh', 'Sumber', 'Catatan'],
   aktivitas: ['ID', 'Klien_ID', 'Peluang_ID', 'Jenis', 'Catatan', 'Waktu', 'Oleh', 'Oleh_ID', 'Sumber', 'CreatedAt']
 };
 var CRM_JALUR = {
-  'Interior': ['Lead & konsultasi', 'Biaya survey dibayar', 'Survey & brief', 'Desain bertahap', 'Penawaran & nego'],
+  'Interior': ['Lead & konsultasi', 'Biaya survey dibayar', 'Survey & brief', 'Penawaran desain', 'Desain bertahap', 'Penawaran & nego'],
   'Eksterior desain': ['Lead & konsultasi', 'Biaya survey dibayar', 'Survey, brief & budget', 'Penawaran desain'],
   'Eksterior build': ['Menunggu desain', 'Penawaran build'],
   'Belum dipilah': ['Lead & konsultasi']
@@ -1125,11 +1148,12 @@ function crmPindahTahap(data) {
     if (tahap !== dari) { ubah.Tahap = tahap; ubah.TahapSejak = now; }
     if (st === 'Ditunda') { ubah.Status = 'Terbuka'; ubah.Alasan = ''; ubah.TanggalTutup = ''; cat.push('Dilanjutkan dari ditunda'); }
     var n = function (k) { return data[k] === undefined || data[k] === null ? undefined : crmAngka_(data[k]); };
-    var dKe = n('desainKe'), dDari = n('desainDari'), cc = n('costCheck'), nilai = n('nilai'), luas = n('luas');
+    var dKe = n('desainKe'), dDari = n('desainDari'), cc = n('costCheck'), nilai = n('nilai'), luas = n('luas'), nd = n('nilaiDesain');
     if (dKe !== undefined && String(dKe) !== String(p.DesainKe)) ubah.DesainKe = dKe;
     if (dDari !== undefined && String(dDari) !== String(p.DesainDari)) ubah.DesainDari = dDari;
     if (cc !== undefined && String(cc) !== String(p.CostCheck)) ubah.CostCheck = cc;
     if (nilai !== undefined && String(nilai) !== String(p.Nilai)) ubah.Nilai = nilai;
+    if (nd !== undefined && String(nd) !== String(p.NilaiDesain || '')) ubah.NilaiDesain = nd;
     if (luas !== undefined && String(luas) !== String(p.LuasM2)) ubah.LuasM2 = luas;
     if (data.paket !== undefined && crmTeks_(data.paket, 30) !== String(p.Paket || '')) ubah.Paket = crmTeks_(data.paket, 30);
     if (data.followUp !== undefined) ubah.FollowUp = crmTgl_(data.followUp);
@@ -1138,6 +1162,7 @@ function crmPindahTahap(data) {
     if (ubah.DesainKe !== undefined || ubah.DesainDari !== undefined) if (ke !== '') cat.push('Tahap desain ' + ke + (dr !== '' && dr !== undefined ? ' dari ' + dr : '') + ' disetujui');
     if (ubah.CostCheck !== undefined && ubah.CostCheck !== '') cat.push('cost-check ' + (ubah.CostCheck > 0 ? '+' : '') + ubah.CostCheck + '%');
     if (ubah.Nilai !== undefined && ubah.Nilai !== '') cat.push('nilai ' + mxRpTeks_(ubah.Nilai));
+    if (ubah.NilaiDesain !== undefined && ubah.NilaiDesain !== '') cat.push('penawaran desain ' + mxRpTeks_(ubah.NilaiDesain));
     var catatan = crmTeks_(data.catatan, 300); if (catatan) cat.push(catatan);
     if (!Object.keys(ubah).length && !catatan) return crmGagal_('Tidak ada yang diubah');
     ubah.Diubah = now;
@@ -1194,7 +1219,7 @@ function crmBukaLagi(data) {
 }
 var CRM_PELUANG_KOLOM = { nilai: 'Nilai', paket: 'Paket', luas: 'LuasM2', desainKe: 'DesainKe', desainDari: 'DesainDari', costCheck: 'CostCheck',
   followUp: 'FollowUp', aksiBerikutnya: 'AksiBerikutnya', pemegang: 'Pemegang_ID', proyekId: 'Proyek_ID', catatan: 'Catatan',
-  responPertama: 'ResponPertama', tanggalMasuk: 'TanggalMasuk', alasan: 'Alasan' };
+  responPertama: 'ResponPertama', tanggalMasuk: 'TanggalMasuk', alasan: 'Alasan', nilaiDesain: 'NilaiDesain' };
 function crmUbahPeluang(data) {
   return mxRpKunci_(function () {
     crmMulai_();
@@ -1204,7 +1229,7 @@ function crmUbahPeluang(data) {
     Object.keys(CRM_PELUANG_KOLOM).forEach(function (k) {
       if (data[k] === undefined || data[k] === null) return;
       var v = data[k];
-      if (/^(nilai|luas|desainKe|desainDari|costCheck)$/.test(k)) v = crmAngka_(v);
+      if (/^(nilai|nilaiDesain|luas|desainKe|desainDari|costCheck)$/.test(k)) v = crmAngka_(v);
       else if (k === 'followUp') v = crmTgl_(v);
       else if (k === 'responPertama' || k === 'tanggalMasuk') v = crmWaktuInput_(v, '');
       else v = crmTeks_(v, k === 'catatan' ? 2000 : 200);
@@ -1317,7 +1342,7 @@ function crmSimpanSetelan(data) {
 // ── Migrasi dari CRM lama (Leads + FollowUpLog) ──
 // Jalankan dari editor Apps Script (akun hi.moonaarchitect): crmMigrasiCoba() dulu (tidak menulis apa pun, hanya ringkasan
 // di log), lalu crmMigrasiJalankan() sekali. Sheet Leads & FollowUpLog tidak diubah; sesudah migrasi jadi arsip baca saja.
-var CRM_MIG_INTERIOR = { 'Consultation': 0, 'Proposal Sent': 0, 'Site visit': 2, 'Design': 3, 'Kontrak build': 4 };
+var CRM_MIG_INTERIOR = { 'Consultation': 0, 'Proposal Sent': 0, 'Site visit': 2, 'Design': 4, 'Kontrak build': 5 };
 var CRM_MIG_EKSEKUSI = { 'Eksekusi': 1, 'Eksekusi build': 1, 'Handover': 1, 'After sales': 1 };
 // Eksterior lama → ['d', indeks tahap peluang desain] atau ['b', indeks tahap build | 'm' = build sudah jalan] (desain sudah menang)
 var CRM_MIG_EKSTERIOR = { 'Consultation': ['d', 0], 'Proposal Sent': ['d', 0], 'Site visit': ['d', 2], 'Design moodboard': ['d', 3],
@@ -1618,12 +1643,15 @@ function getKesehatanProyek() {
   var cfSh = sheet('Cashflow'), cf = cfSh ? norm(cfSh.getDataRange().getValues()) : [];
   var inv = mxInvTabel_().rows, kwi = mxKwiTabel_().rows;
   var per = {};
-  pr.forEach(function (p) { if (p.ID) per[p.ID] = { rabJual: 0, biaya: 0, biayaJenis: {}, ditagih: 0, diterima: 0, piutang: 0, bayarTerakhir: '' }; });
-  rab.forEach(function (r) { var o = per[r.Project_ID]; if (o) o.rabJual += mxNum_(r.Total); });
+  pr.forEach(function (p) { if (p.ID) per[p.ID] = { rabJual: 0, biaya: 0, setoranHO: 0, biayaJenis: {}, ditagih: 0, diterima: 0, piutang: 0, bayarTerakhir: '', items: [] }; });
+  rab.forEach(function (r) { var o = per[r.Project_ID]; if (o) { o.rabJual += mxNum_(r.Total); o.items.push(r); } });
+  var petaRap = mxRapPeta_();
   cf.forEach(function (c) {
     var o = per[c.Project_ID], v = mxNum_(c.Keluar);
     if (!o || !(v > 0)) return;
-    var k = String(c.Kategori || '').trim() || 'Tanpa jenis';
+    var k = mxAkunCf_(c);
+    if (k === MX_AKUN_HO) { o.setoranHO += v; return; }          // uang klien yang dioper ke Kas HO: bukan biaya
+    if (k === MX_AKUN_KOSONG) k = 'Tanpa jenis';
     o.biaya += v; o.biayaJenis[k] = (o.biayaJenis[k] || 0) + v;
   });
   inv.forEach(function (i) {
@@ -1637,11 +1665,14 @@ function getKesehatanProyek() {
   pr.forEach(function (p) {
     if (!p.ID) return;
     var o = per[p.ID], prog = mxProgresProyek_(p, rab, ld, sctx);
-    var nilai = mxNum_(p.NilaiKontrak) || o.rabJual, anggaran = Math.round(nilai * (1 - margin / 100));
+    var nilai = mxNum_(p.NilaiKontrak) || o.rabJual, rk = mxRapRingkas_(o.items, petaRap, margin), pakaiRap = rk.terisi > 0;
+    var anggaran = Math.round(pakaiRap ? rk.rap : nilai * (1 - margin / 100));
     var x = {
       nilai: nilai, nilaiDariRab: !mxNum_(p.NilaiKontrak) && o.rabJual > 0, rabJual: o.rabJual, anggaran: anggaran,
       biaya: o.biaya, biayaJenis: o.biayaJenis, ditagih: o.ditagih, diterima: o.diterima, piutang: o.piutang,
-      belumDitagih: Math.max(0, nilai - o.ditagih), saldoKas: o.diterima - o.biaya, bayarTerakhir: o.bayarTerakhir,
+      belumDitagih: Math.max(0, nilai - o.ditagih), saldoKas: o.diterima - o.biaya - o.setoranHO, setoranHO: o.setoranHO, bayarTerakhir: o.bayarTerakhir,
+      // RAB (harga jual) vs RAP (harga pokok): terpasang = RAB × progres, hppProgres = RAP yang semestinya terpakai sampai progres ini
+      rap: pakaiRap ? Math.round(rk.rap) : null, rapItem: rk.item, rapTerisi: rk.terisi, hppProgres: pakaiRap ? Math.round(rk.hppProgres) : null, terpasang: Math.round(rk.terpasang), anggaranDari: pakaiRap ? 'RAP' : 'margin',
       biayaPct: anggaran > 0 ? Math.round(o.biaya / anggaran * 1000) / 10 : null,
       diterimaPct: nilai > 0 ? Math.round(o.diterima / nilai * 1000) / 10 : null,
       kesehatan: '', selisih: null, proyeksiBiaya: null, proyeksiMargin: null
@@ -1650,11 +1681,13 @@ function getKesehatanProyek() {
       if (o.biaya <= 0 && !(prog.build > 0)) x.kesehatan = 'Belum mulai';
       else if (x.biayaPct === null) x.kesehatan = 'Tanpa nilai';
       else {
-        x.selisih = Math.round((x.biayaPct - prog.build) * 10) / 10;
+        // dengan RAP, pembandingnya porsi RAP yang semestinya sudah terpakai; tanpa RAP, persen progres fisik
+        var patokan = pakaiRap && rk.rap > 0 ? rk.hppProgres / rk.rap * 100 : prog.build;
+        x.selisih = Math.round((x.biayaPct - patokan) * 10) / 10;
         x.kesehatan = x.selisih >= MX_SELISIH_BONCOS ? 'Boncos' : x.selisih >= MX_SELISIH_WASPADA ? 'Waspada' : 'Sehat';
       }
       if (prog.build >= 10 && o.biaya > 0) {
-        x.proyeksiBiaya = Math.round(o.biaya / (prog.build / 100));
+        x.proyeksiBiaya = Math.round(pakaiRap && rk.hppProgres > 0 ? o.biaya / rk.hppProgres * rk.rap : o.biaya / (prog.build / 100));
         if (nilai > 0) x.proyeksiMargin = Math.round((nilai - x.proyeksiBiaya) / nilai * 1000) / 10;
       }
     }
@@ -3373,6 +3406,477 @@ function getSosmedMetrics() {
   return response({ status: 'ok', data: norm(sheet('SosmedMetrics').getDataRange().getValues()) });
 }
 
+// ════════════════════════════════════════════════════
+// ANALISA TIKTOK (V49) — impor CSV/ZIP ekspor TikTok Studio
+// ════════════════════════════════════════════════════
+// Browser membaca file ekspor (Overview, Content, Viewers, Followers), server hanya menyimpan hasilnya:
+//   TikTokVideo   satu baris per video (angka terbaru)          kunci: ID video
+//   TikTokRiwayat angka per video per tanggal data (kenaikan)    kunci: Video_ID + Tanggal
+//   TikTokHarian  angka akun per hari                            kunci: Tanggal
+//   TikTokAudiens jam aktif, gender, wilayah follower (JSON)     kunci: Jenis
+// Impor ulang file yang sama tidak membuat data dobel.
+var MX_TT_VIDEO = ['ID', 'Judul', 'Link', 'TanggalPost', 'JamPost', 'Views', 'Likes', 'Comments', 'Shares', 'TanggalData', 'Diubah', 'DiubahOleh'];
+var MX_TT_RIWAYAT = ['Kunci', 'Video_ID', 'Tanggal', 'Views', 'Likes', 'Comments', 'Shares'];
+var MX_TT_HARIAN = ['Tanggal', 'Views', 'ProfileViews', 'Likes', 'Comments', 'Shares', 'Followers', 'FollowerBaru', 'Penonton', 'PenontonBaru', 'PenontonLama', 'Diubah'];
+var MX_TT_AUDIENS = ['Jenis', 'Tanggal', 'Data', 'Diubah', 'DiubahOleh'];
+// Tulis ulang seluruh isi tabel sekaligus (satu kali setValues) — untuk impor banyak baris
+function mxTulisSemua_(tb) {
+  var sh = tb.sh, n = tb.rows.length, w = tb.h.length, lama = sh.getLastRow() - 1;
+  if (n) sh.getRange(2, 1, n, w).setValues(tb.rows.map(function (r) { return tb.h.map(function (k) { return mxSel_(k && r[k] !== undefined && r[k] !== null ? r[k] : ''); }); }));
+  for (var i = lama + 1; i > n + 1; i--) sh.deleteRow(i);
+}
+// Gabungkan baris baru ke tabel menurut kolom kunci. kolomIsi kosong/undefined pada baris baru tidak menimpa yang lama.
+function mxGabung_(tb, kunci, baris) {
+  var ix = {}, baru = 0, ubah = 0;
+  tb.rows.forEach(function (r) { ix[mxLiveTeks_(r[kunci] instanceof Date ? mxTglIso_(r[kunci]) : r[kunci])] = r; });
+  baris.forEach(function (b) {
+    var r = ix[String(b[kunci])];
+    if (!r) { r = {}; tb.rows.push(r); ix[String(b[kunci])] = r; baru++; } else ubah++;
+    for (var k in b) if (b[k] !== undefined && b[k] !== null && b[k] !== '') r[k] = b[k];
+  });
+  return { baru: baru, ubah: ubah };
+}
+function mxTtAngka_(v) { if (v === undefined || v === null || String(v).trim() === '') return ''; var n = Math.round(Number(v)); return isFinite(n) && n >= -1e9 && n <= 1e10 ? n : ''; }
+function imporTikTok(data) {
+  var a = data.actor || {}, now = crmSekarang_(), hariIni = mxToday_(), tglData = mxIsoDate_(data.tanggalData) || hariIni;
+  if (tglData > hariIni) tglData = hariIni;
+  var video = Array.isArray(data.video) ? data.video.slice(0, 500) : [], harian = Array.isArray(data.harian) ? data.harian.slice(0, 800) : [];
+  var aud = data.audiens && typeof data.audiens === 'object' ? data.audiens : {};
+  var barisV = [], barisH = [], barisA = [];
+  video.forEach(function (v) {
+    var id = String((v && v.id) || '').trim();
+    if (!/^\d{10,25}$/.test(id)) return;
+    barisV.push({ ID: id, Judul: String(v.judul || '').trim().slice(0, 400), Link: /^https:\/\//.test(String(v.link || '')) ? String(v.link).slice(0, 200) : '',
+      TanggalPost: mxIsoDate_(v.tanggal), JamPost: mxJam_(v.jam), Views: mxTtAngka_(v.views), Likes: mxTtAngka_(v.likes), Comments: mxTtAngka_(v.comments), Shares: mxTtAngka_(v.shares) });
+  });
+  harian.forEach(function (h) {
+    var t = mxIsoDate_(h && h.tanggal);
+    if (!t || t > hariIni) return;
+    barisH.push({ Tanggal: t, Views: mxTtAngka_(h.views), ProfileViews: mxTtAngka_(h.profileViews), Likes: mxTtAngka_(h.likes), Comments: mxTtAngka_(h.comments), Shares: mxTtAngka_(h.shares),
+      Followers: mxTtAngka_(h.followers), FollowerBaru: mxTtAngka_(h.followerBaru), Penonton: mxTtAngka_(h.penonton), PenontonBaru: mxTtAngka_(h.penontonBaru), PenontonLama: mxTtAngka_(h.penontonLama), Diubah: now });
+  });
+  ['jam', 'gender', 'wilayah'].forEach(function (j) {
+    if (!aud[j] || typeof aud[j] !== 'object') return;
+    var teks = JSON.stringify(aud[j]);
+    if (teks.length < 5000) barisA.push({ Jenis: j, Tanggal: tglData, Data: teks, Diubah: now, DiubahOleh: String(a.nama || '') });
+  });
+  if (!barisV.length && !barisH.length && !barisA.length) return mxGagal_('Tidak ada data TikTok yang bisa disimpan dari file itu');
+  return mxRpKunci_(function () {
+    var out = { video: { baru: 0, ubah: 0 }, harian: { baru: 0, ubah: 0 } };
+    if (barisV.length) {
+      var tbV = mxTabel_(mxSheet_('TikTokVideo', MX_TT_VIDEO)), lama = {};
+      tbV.rows.forEach(function (r) { lama[mxLiveTeks_(r.ID)] = mxLiveTeks_(r.TanggalData instanceof Date ? mxTglIso_(r.TanggalData) : r.TanggalData); });
+      // data yang lebih lama dari yang tersimpan tidak menurunkan angka terbaru, tapi tetap masuk riwayat
+      var pakai = barisV.filter(function (b) { return !lama[b.ID] || lama[b.ID] <= tglData; });
+      pakai.forEach(function (b) { b.TanggalData = tglData; b.Diubah = now; b.DiubahOleh = String(a.nama || ''); });
+      out.video = mxGabung_(tbV, 'ID', pakai);
+      mxTulisSemua_(tbV);
+      var tbR = mxTabel_(mxSheet_('TikTokRiwayat', MX_TT_RIWAYAT));
+      mxGabung_(tbR, 'Kunci', barisV.map(function (b) { return { Kunci: b.ID + '|' + tglData, Video_ID: b.ID, Tanggal: tglData, Views: b.Views, Likes: b.Likes, Comments: b.Comments, Shares: b.Shares }; }));
+      mxTulisSemua_(tbR);
+    }
+    if (barisH.length) {
+      var tbH = mxTabel_(mxSheet_('TikTokHarian', MX_TT_HARIAN));
+      out.harian = mxGabung_(tbH, 'Tanggal', barisH);
+      tbH.rows.sort(function (x, y) { return mxTglIso_(x.Tanggal) < mxTglIso_(y.Tanggal) ? -1 : 1; });
+      mxTulisSemua_(tbH);
+    }
+    if (barisA.length) { var tbA = mxTabel_(mxSheet_('TikTokAudiens', MX_TT_AUDIENS)); mxGabung_(tbA, 'Jenis', barisA); mxTulisSemua_(tbA); }
+    return response({ status: 'ok', data: out });
+  });
+}
+function getTikTok() {
+  var baca = function (n) { var sh = sheet(n); return sh ? mxTabel_(sh).rows : []; };
+  var ang = function (v) { return mxLiveAngka_(v); }, tgl = function (v) { return mxTglIso_(v instanceof Date ? v : mxLiveTeks_(v)); };
+  var aud = {};
+  baca('TikTokAudiens').forEach(function (r) { try { aud[String(r.Jenis)] = JSON.parse(mxLiveTeks_(r.Data)); } catch (e) {} });
+  var diubah = '', oleh = '';
+  var video = baca('TikTokVideo').map(function (r) {
+    if (mxLiveTeks_(r.Diubah) > diubah) { diubah = mxLiveTeks_(r.Diubah); oleh = mxLiveTeks_(r.DiubahOleh); }
+    return { id: mxLiveTeks_(r.ID), judul: mxLiveTeks_(r.Judul), link: mxLiveTeks_(r.Link), tanggal: tgl(r.TanggalPost), jam: mxJam_(r.JamPost),
+      views: ang(r.Views) || 0, likes: ang(r.Likes) || 0, comments: ang(r.Comments) || 0, shares: ang(r.Shares) || 0, data: tgl(r.TanggalData) };
+  }).filter(function (x) { return x.id; });
+  var riwayat = baca('TikTokRiwayat').map(function (r) { return { id: mxLiveTeks_(r.Video_ID), t: tgl(r.Tanggal), v: ang(r.Views) || 0, l: ang(r.Likes) || 0, c: ang(r.Comments) || 0, s: ang(r.Shares) || 0 }; });
+  var harian = baca('TikTokHarian').map(function (r) {
+    if (mxLiveTeks_(r.Diubah) > diubah) diubah = mxLiveTeks_(r.Diubah);
+    return { t: tgl(r.Tanggal), views: ang(r.Views), profil: ang(r.ProfileViews), likes: ang(r.Likes), comments: ang(r.Comments), shares: ang(r.Shares),
+      followers: ang(r.Followers), fBaru: ang(r.FollowerBaru), penonton: ang(r.Penonton), pBaru: ang(r.PenontonBaru), pLama: ang(r.PenontonLama) };
+  }).filter(function (x) { return x.t; }).sort(function (x, y) { return x.t < y.t ? -1 : 1; });
+  return response({ status: 'ok', data: { video: video, riwayat: riwayat, harian: harian, audiens: aud, diubah: diubah, oleh: oleh } });
+}
+
+// ── GOOGLE REVIEW (V49): dicatat manual, satu catatan per tanggal ──
+var MX_GR_HEAD = ['ID', 'Tanggal', 'Rating', 'Jumlah', 'Catatan', 'DicatatOleh', 'DicatatOleh_ID', 'DicatatPada', 'Diubah', 'DiubahOleh'];
+function mxGrBaris_(r) {
+  return { id: mxLiveTeks_(r.ID), tanggal: mxTglIso_(r.Tanggal instanceof Date ? r.Tanggal : mxLiveTeks_(r.Tanggal)), rating: Number(String(mxLiveTeks_(r.Rating)).replace(',', '.')) || 0,
+    jumlah: mxLiveAngka_(r.Jumlah) || 0, catatan: mxLiveTeks_(r.Catatan), oleh: mxLiveTeks_(r.DicatatOleh), olehId: mxLiveTeks_(r.DicatatOleh_ID), pada: mxLiveTeks_(r.DicatatPada) };
+}
+function getGoogleReview() {
+  var sh = sheet('GoogleReview'), rows = sh ? mxTabel_(sh).rows.map(mxGrBaris_).filter(function (x) { return x.id && x.tanggal; }) : [];
+  rows.sort(function (a, b) { return a.tanggal < b.tanggal ? -1 : 1; });
+  return response({ status: 'ok', data: rows });
+}
+function simpanGoogleReview(data) {
+  var tgl = mxIsoDate_(data.tanggal), rating = Number(String(data.rating == null ? '' : data.rating).replace(',', '.')), jml = Number(String(data.jumlah == null ? '' : data.jumlah).replace(/[.\s]/g, ''));
+  if (!tgl) return mxGagal_('Isi tanggal pengecekan');
+  if (tgl > mxToday_()) return mxGagal_('Tanggal tidak boleh lewat dari hari ini');
+  if (!(rating >= 1 && rating <= 5)) return mxGagal_('Rating harus 1,0 sampai 5,0 (lihat di Google Maps)');
+  if (String(data.jumlah == null ? '' : data.jumlah).trim() === '' || !(jml >= 0) || Math.floor(jml) !== jml || jml > 100000) return mxGagal_('Jumlah ulasan harus angka bulat');
+  rating = Math.round(rating * 10) / 10;
+  var a = data.actor || {}, now = crmSekarang_(), cat = String(data.catatan || '').trim().slice(0, 300), id = String(data.id || '').trim();
+  return mxRpKunci_(function () {
+    var tb = mxTabel_(mxSheet_('GoogleReview', MX_GR_HEAD)), row = id ? mxCari_(tb, id) : null;
+    if (id && !row) return mxGagal_('Catatan tidak ditemukan. Muat ulang halaman.');
+    var sama = tb.rows.filter(function (r) { return r !== row && mxGrBaris_(r).tanggal === tgl; })[0];
+    if (sama && row) return mxGagal_('Tanggal itu sudah punya catatan. Ubah catatan yang itu saja.');
+    if (sama) row = sama;                       // tanggal sama → catatan tanggal itu diperbarui, tidak dobel
+    var isi = { Tanggal: tgl, Rating: String(rating), Jumlah: jml, Catatan: cat };
+    if (row) { isi.Diubah = now; isi.DiubahOleh = String(a.nama || ''); mxTulis_(tb, row, isi); }
+    else { isi.ID = mxRpId_('GRV'); isi.DicatatOleh = String(a.nama || ''); isi.DicatatOleh_ID = String(a.id || ''); isi.DicatatPada = now; row = mxTambah_(tb, isi); }
+    return response({ status: 'ok', data: mxGrBaris_(row) });
+  });
+}
+function hapusGoogleReview(data) {
+  var sh = sheet('GoogleReview'); if (!sh) return mxGagal_('Catatan tidak ditemukan');
+  var tb = mxTabel_(sh), r = mxCari_(tb, data.id);
+  if (!r) return mxGagal_('Catatan tidak ditemukan. Muat ulang halaman.');
+  sh.deleteRow(r._row);
+  return response({ status: 'ok' });
+}
+
+// ════════════════════════════════════════════════════
+// ASET — pindah lokasi + riwayat (V49). Kode aset & kategori tidak pernah disentuh di sini.
+// ════════════════════════════════════════════════════
+var MX_MUTASI_HEAD = ['ID', 'Asset_ID', 'Tanggal', 'DariLokasi', 'DariProyek_ID', 'KeLokasi', 'KeProyek_ID', 'PJ_ID', 'Catatan', 'Oleh', 'Oleh_ID', 'DicatatPada'];
+var MX_LOKASI_ASET = ['Kantor Situbondo', 'Kantor Malang', 'Workshop', 'Proyek'];
+function mxCatatMutasi_(baris) {
+  if (!baris.length) return;
+  var sh = mxSheet_('AssetMutasi', MX_MUTASI_HEAD), tb = mxTabel_(sh);
+  var nilai = baris.map(function (b) { return tb.h.map(function (k) { return mxSel_(b[k] === undefined ? '' : b[k]); }); });
+  sh.getRange(sh.getLastRow() + 1, 1, nilai.length, tb.h.length).setValues(nilai);
+}
+function mxBarisMutasi_(r, lokasi, proyekId, data, i) {
+  var a = data.actor || {};
+  return { ID: mxRpId_('MTA') + (i ? '-' + i : ''), Asset_ID: String(r.ID), Tanggal: mxIsoDate_(data.tanggal) || mxToday_(), DariLokasi: String(r.Lokasi || ''), DariProyek_ID: String(r.LokasiProyek_ID || ''),
+    KeLokasi: lokasi, KeProyek_ID: proyekId, PJ_ID: String(data.pjId || ''), Catatan: String(data.catatanPindah || '').trim().slice(0, 300), Oleh: String(a.nama || ''), Oleh_ID: String(a.id || ''), DicatatPada: crmSekarang_() };
+}
+function pindahAsset(data) {
+  var ids = (Array.isArray(data.ids) ? data.ids : []).map(String).filter(function (x) { return x; }), lokasi = String(data.lokasi || ''), pid = lokasi === 'Proyek' ? String(data.lokasiProyekId || '') : '';
+  if (!ids.length) return mxGagal_('Pilih aset yang mau dipindah');
+  if (ids.length > 300) return mxGagal_('Maksimal 300 aset sekali pindah');
+  if (MX_LOKASI_ASET.indexOf(lokasi) < 0) return mxGagal_('Pilih lokasi tujuan');
+  if (lokasi === 'Proyek' && !mxCari_(mxTabel_(sheet('Projects')), pid)) return mxGagal_('Pilih proyek tujuan');
+  if (data.tanggal && mxIsoDate_(data.tanggal) > mxToday_()) return mxGagal_('Tanggal pindah tidak boleh lewat dari hari ini');
+  return mxRpKunci_(function () {
+    var sh = sheet('Assets'), tb = mxTabel_(sh), mau = {}, catat = [], n = 0;
+    ids.forEach(function (x) { mau[x] = 1; });
+    var cL = tb.h.indexOf('Lokasi'), cP = tb.h.indexOf('LokasiProyek_ID'), cJ = tb.h.indexOf('PenanggungJawab_ID');
+    if (cL < 0 || cP < 0) return mxGagal_('Kolom lokasi tidak ada di sheet Assets');
+    tb.rows.forEach(function (r) {
+      if (!mau[String(r.ID)]) return;
+      var samaLok = String(r.Lokasi || '') === lokasi && String(r.LokasiProyek_ID || '') === pid;
+      if (samaLok && !(data.pjId && String(r.PenanggungJawab_ID || '') !== String(data.pjId))) return;
+      catat.push(mxBarisMutasi_(r, lokasi, pid, data, ++n));
+      // hanya sel lokasi & penanggung jawab yang ditulis; kode, nama, kategori tidak disentuh
+      sh.getRange(r._row, cL + 1).setValue(lokasi);
+      sh.getRange(r._row, cP + 1).setValue(pid);
+      if (data.pjId && cJ >= 0) sh.getRange(r._row, cJ + 1).setValue(String(data.pjId));
+    });
+    if (!n) return mxGagal_('Aset yang dipilih sudah ada di lokasi itu');
+    mxCatatMutasi_(catat);
+    data.id = ids.slice(0, 20).join(',');
+    return response({ status: 'ok', pindah: n });
+  });
+}
+function getAssetMutasi() {
+  var sh = sheet('AssetMutasi');
+  return response({ status: 'ok', data: sh ? mxTabel_(sh).rows.map(mxObjTeks_).reverse().slice(0, 1500) : [] });
+}
+
+// ════════════════════════════════════════════════════
+// KEUANGAN (V49) — COA, pengeluaran proyek per akun, opex, RAP, laba rugi
+// ════════════════════════════════════════════════════
+// Finance proyek  (modul 'finance')  : laba rugi per proyek, invoice, kwitansi, pengeluaran proyek.
+// Finance perusahaan (modul 'keuangan'): laba rugi perusahaan per minggu/bulan/kuartal/tahun, opex, COA.
+// Pengeluaran proyek tetap di sheet Cashflow (kolom Kategori = nama akun HPP); opex di sheet Opex.
+// "Setoran ke HO" (uang klien yang dioper ke Kas HO) dulu ikut dicatat sebagai pengeluaran proyek → bukan biaya:
+// dikenali dari teksnya dan tidak dihitung di laba rugi maupun kesehatan proyek.
+var MX_COA_HEAD = ['Kode', 'Nama', 'Kelompok', 'Urutan', 'Aktif', 'Diubah', 'DiubahOleh'];
+var MX_COA_DEFAULT = [
+  ['5-101', 'Material', 'HPP'], ['5-102', 'Jasa tukang harian', 'HPP'], ['5-103', 'Jasa tukang borongan', 'HPP'], ['5-104', 'Subkon', 'HPP'],
+  ['5-105', 'Sewa alat', 'HPP'], ['5-106', 'Transport & pengiriman', 'HPP'], ['5-107', 'Operasional lapangan', 'HPP'], ['5-108', 'Survey & cetak', 'HPP'], ['5-199', 'Lain-lain proyek', 'HPP'],
+  ['6-101', 'Gaji & tunjangan', 'OPEX'], ['6-102', 'Uang makan & transport tim', 'OPEX'], ['6-103', 'Bonus & THR', 'OPEX'], ['6-104', 'Sewa kantor & workshop', 'OPEX'],
+  ['6-105', 'Listrik, air & internet', 'OPEX'], ['6-106', 'ATK & perlengkapan kantor', 'OPEX'], ['6-107', 'Software & langganan', 'OPEX'], ['6-108', 'Marketing & iklan', 'OPEX'],
+  ['6-109', 'Perjalanan dinas', 'OPEX'], ['6-110', 'Perawatan aset & kendaraan', 'OPEX'], ['6-111', 'Pajak, legal & perizinan', 'OPEX'], ['6-112', 'Biaya bank & admin', 'OPEX'], ['6-199', 'Lain-lain kantor', 'OPEX']
+];
+var MX_AKUN_HO = 'Setoran ke HO', MX_AKUN_KOSONG = 'Belum dikategorikan';
+var MX_AKUN_LAMA = { 'Upah tukang harian': 'Jasa tukang harian', 'Borongan': 'Jasa tukang borongan', 'Operasional': 'Operasional lapangan', 'Lainnya': 'Lain-lain proyek' };
+function mxCoa_() {
+  var sh = sheet('COA'), rows = sh ? mxTabel_(sh).rows : [];
+  if (!rows.length) return MX_COA_DEFAULT.map(function (x, i) { return { kode: x[0], nama: x[1], kelompok: x[2], urutan: i + 1, aktif: true }; });
+  return rows.map(function (r) { return { kode: mxLiveTeks_(r.Kode), nama: mxLiveTeks_(r.Nama), kelompok: mxLiveTeks_(r.Kelompok), urutan: mxNum_(r.Urutan), aktif: String(r.Aktif).toUpperCase() !== 'FALSE' }; })
+    .filter(function (x) { return x.kode && x.nama; }).sort(function (a, b) { return a.urutan - b.urutan; });
+}
+function mxAkunSah_(nama, kelompok) { return mxCoa_().some(function (x) { return x.nama === nama && x.kelompok === kelompok; }); }
+function mxAkunCf_(c) {
+  var k = mxLiveTeks_(c.Kategori);
+  if (k) return MX_AKUN_LAMA[k] || k;
+  if (/^\s*HO\b/i.test(mxLiveTeks_(c.Minggu)) || /pembayaran ke HO/i.test(mxLiveTeks_(c.Keterangan))) return MX_AKUN_HO;
+  return MX_AKUN_KOSONG;
+}
+// Tanggal biaya: catatan lama menulis periode sebagai teks ("19-24 Oktober 2026") dan Tanggal = kapan diinput.
+// Dipakai hari terakhir periode itu; kalau teksnya bukan tanggal → kolom Tanggal.
+var MX_BULAN_ID = { jan: 1, feb: 2, mar: 3, apr: 4, mei: 5, may: 5, jun: 6, jul: 7, agu: 8, agt: 8, aug: 8, sep: 9, okt: 10, oct: 10, nov: 11, des: 12, dec: 12 };
+function mxTglPeriode_(teks, catat) {
+  var iso = mxTglIso_(catat), re = /(\d{1,2})\s+([A-Za-z]{3,})\.?(?:\s*(\d{4})|\s+(\d{2})(?!\d|\s+[A-Za-z]))?/g, m, akhir = null;
+  teks = String(teks == null ? '' : teks).replace(/[-–—\/]/g, ' ');
+  while ((m = re.exec(teks))) { var b = MX_BULAN_ID[m[2].slice(0, 3).toLowerCase()]; if (b && +m[1] >= 1 && +m[1] <= 31) akhir = { d: +m[1], b: b, y: m[3] ? +m[3] : m[4] ? 2000 + +m[4] : 0 }; }
+  if (!akhir) return iso;
+  var th = akhir.y || +(iso || mxToday_()).slice(0, 4), t = th + '-' + ('0' + akhir.b).slice(-2) + '-' + ('0' + akhir.d).slice(-2);
+  if (!akhir.y && iso && t > mxRpTambahHari_(iso, 45)) t = (th - 1) + t.slice(4);
+  return t;
+}
+// RAP (HPP per item) disimpan terpisah dari sheet RAB, supaya harga pokok tidak ikut terkirim ke portal klien.
+var MX_RAP_HEAD = ['RAB_ID', 'Project_ID', 'HargaSatuan', 'Diubah', 'DiubahOleh'];
+function mxRapPeta_() {
+  var sh = sheet('RAP'), o = {};
+  if (sh) mxTabel_(sh).rows.forEach(function (r) { var v = mxLiveTeks_(r.HargaSatuan); if (v !== '') o[mxLiveTeks_(r.RAB_ID)] = mxNum_(v); });
+  return o;
+}
+// Ringkasan RAB vs RAP satu proyek. Item tanpa RAP diperkirakan dari target margin supaya totalnya tetap bisa dibaca.
+function mxRapRingkas_(items, peta, margin) {
+  var o = { rab: 0, rap: 0, rapTerisi: 0, item: 0, terisi: 0, hppProgres: 0, terpasang: 0 };
+  items.forEach(function (r) {
+    var jual = mxNum_(r.Total), re = Math.max(0, Math.min(100, mxNum_(r.Realisasi))) / 100, ada = peta.hasOwnProperty(String(r.ID));
+    var pokok = ada ? mxNum_(r.Volume) * peta[String(r.ID)] : jual * (1 - margin / 100);
+    o.item++; o.rab += jual; o.rap += pokok; if (ada) { o.terisi++; o.rapTerisi += pokok; }
+    o.hppProgres += pokok * re; o.terpasang += jual * re;
+  });
+  return o;
+}
+function getRap(params) {
+  var peta = mxRapPeta_(), pid = params && params.projectId ? String(params.projectId) : '', out = {};
+  if (!pid) return response({ status: 'ok', data: peta });
+  norm(sheet('RAB').getDataRange().getValues()).forEach(function (r) { if (String(r.Project_ID) === pid && peta.hasOwnProperty(String(r.ID))) out[r.ID] = peta[r.ID]; });
+  return response({ status: 'ok', data: out });
+}
+function simpanRapProyek(data) {
+  var pid = String(data.projectId || ''), items = Array.isArray(data.items) ? data.items.slice(0, 1000) : [];
+  if (!pid || !items.length) return mxGagal_('Tidak ada harga RAP yang dikirim');
+  var punya = {}, err = '', ubah = {};
+  norm(sheet('RAB').getDataRange().getValues()).forEach(function (r) { if (String(r.Project_ID) === pid) punya[String(r.ID)] = 1; });
+  items.forEach(function (x) {
+    var id = String((x && x.rabId) || ''), v = x && x.harga;
+    if (!punya[id]) { err = 'Item RAB tidak ditemukan di proyek ini. Muat ulang halaman.'; return; }
+    if (v === '' || v === null || v === undefined) { ubah[id] = ''; return; }
+    var n = mxNum_(v); if (!(n >= 0 && n <= 1e11)) { err = 'Harga RAP harus angka 0 atau lebih'; return; }
+    ubah[id] = n;
+  });
+  if (err) return mxGagal_(err);
+  return mxRpKunci_(function () {
+    var tb = mxTabel_(mxSheet_('RAP', MX_RAP_HEAD)), now = crmSekarang_(), oleh = String((data.actor || {}).nama || '');
+    var baris = Object.keys(ubah).map(function (id) { return { RAB_ID: id, Project_ID: pid, HargaSatuan: ubah[id], Diubah: now, DiubahOleh: oleh }; });
+    var ix = {}; tb.rows.forEach(function (r) { ix[mxLiveTeks_(r.RAB_ID)] = r; });
+    baris.forEach(function (b) { var r = ix[b.RAB_ID]; if (r) { for (var k in b) r[k] = b[k]; } else tb.rows.push(b); });
+    tb.rows = tb.rows.filter(function (r) { return mxLiveTeks_(r.HargaSatuan) !== ''; });
+    mxTulisSemua_(tb);
+    data.id = pid;
+    return response({ status: 'ok', data: ubah });
+  });
+}
+
+// Nilai proyek: nilai kontrak → total RAB jual → paket × luas → invoice yang sudah terbit
+function mxNilaiProyek_(p, rabJual, ditagih, sctx) {
+  var n = mxNum_(p.NilaiKontrak); if (n > 0) return { nilai: n, dari: 'kontrak' };
+  if (rabJual > 0) return { nilai: rabJual, dari: 'RAB' };
+  var d = sctx.desain[String(p.ID)], pk = d && sctx.paket[String(d.Paket_ID || '')], v = pk ? mxNum_(pk.HargaM2) * mxNum_(d.LuasM2) : 0;
+  if (v > 0) return { nilai: v, dari: 'paket' };
+  return ditagih > 0 ? { nilai: ditagih, dari: 'invoice' } : { nilai: 0, dari: '' };
+}
+// Progres proyek dari waktu ke waktu: [[tanggal, persen], …] dari laporan yang disetujui (build: bobot RAB; desain: fase tertinggi)
+function mxDeretProgres_(p, prog, rabP, lapB, lapD, sctx) {
+  var out = [], mulai = mxTglIso_(p.TanggalMulai) || '2026-01-01', akhir = 0;
+  function titik(t, v) { v = Math.round(v * 10) / 10; if (v === akhir) return; if (out.length && out[out.length - 1][0] === t) out[out.length - 1][1] = v; else out.push([t, v]); akhir = v; }
+  if (prog.tahap === 'Build') {
+    var bobot = {}, sb = 0, nyata = {}, pernah = {};
+    rabP.forEach(function (r) { var b = mxNum_(r.Bobot) || 0; bobot[r.ID] = b; sb += b; });
+    if (!(sb > 0)) { sb = 0; rabP.forEach(function (r) { bobot[r.ID] = mxNum_(r.Total); sb += bobot[r.ID]; }); }
+    if (!(sb > 0)) return out;
+    var rows = lapB.filter(function (l) { return String(l.StatusApproval) === 'Approved' && bobot.hasOwnProperty(l.RAB_ID) && !isNaN(parseFloat(l.ProgressItem)); })
+      .map(function (l, i) { return { t: mxTglIso_(l.TanggalLaporan || l.Tanggal), id: l.RAB_ID, v: Math.max(0, Math.min(100, parseFloat(l.ProgressItem))), i: i }; })
+      .filter(function (x) { return x.t; }).sort(function (a, b) { return a.t < b.t ? -1 : a.t > b.t ? 1 : a.i - b.i; });
+    rows.forEach(function (x) { pernah[x.id] = 1; });
+    // realisasi yang diisi langsung tanpa laporan → dianggap sudah ada sejak proyek mulai
+    rabP.forEach(function (r) { if (!pernah[r.ID]) { var v = Math.max(0, Math.min(100, mxNum_(r.Realisasi))); if (v > 0) nyata[r.ID] = v; } });
+    var hitung = function () { var s = 0; for (var k in nyata) s += bobot[k] * nyata[k] / 100; return s / sb * 100; };
+    if (Object.keys(nyata).length) titik(mulai, hitung());
+    rows.forEach(function (x, i) { nyata[x.id] = x.v; if (i === rows.length - 1 || rows[i + 1].t !== x.t) titik(x.t, hitung()); });
+    return out;
+  }
+  var bf = mxBobotProyek_(String(p.ID), sctx), fase = {};
+  lapD.filter(function (l) { return String(l.StatusApproval) === 'Approved'; }).map(function (l, i) { return { t: mxTglIso_(l.Tanggal), f: mxFaseDesain_(l.FaseDesign), v: Math.max(0, Math.min(100, mxNum_(l.Persentase))), i: i }; })
+    .filter(function (x) { return x.t && bf.hasOwnProperty(x.f); }).sort(function (a, b) { return a.t < b.t ? -1 : a.t > b.t ? 1 : a.i - b.i; })
+    .forEach(function (x) { if (x.v > (fase[x.f] || 0)) fase[x.f] = x.v; var s = 0; for (var k in fase) s += bf[k] * fase[k] / 100; titik(x.t, s); });
+  return out;
+}
+// Semua bahan laba rugi proyek; pengelompokan per minggu/bulan/kuartal/tahun dihitung di halaman.
+function getKeuanganProyek() {
+  var baca = function (n) { var sh = sheet(n); return sh ? norm(sh.getDataRange().getValues()) : []; };
+  var grup = function (rows, k) { var o = {}; rows.forEach(function (r) { var x = String(r[k] || ''); (o[x] = o[x] || []).push(r); }); return o; };
+  var set = mxSetelan_(), margin = mxTargetMargin_(set), sctx = mxStudioKonteks_(), peta = mxRapPeta_();
+  var pr = baca('Projects'), rab = grup(baca('RAB'), 'Project_ID'), lb = grup(baca('LaporanBuild'), 'Project_ID'), ld = grup(baca('LaporanDesign'), 'Project_ID');
+  var inv = mxInvTabel_().rows, kwi = mxKwiTabel_().rows, masuk = [], tagih = {}, piutang = {};
+  var kwiInv = {}; kwi.forEach(function (k) { if (String(k.Status || 'Aktif') !== 'Batal') (kwiInv[String(k.Invoice_ID)] = kwiInv[String(k.Invoice_ID)] || []).push(k); });
+  inv.forEach(function (i) {
+    if (['Draft', 'Batal'].indexOf(String(i.StatusDok || '').trim()) >= 0) return;
+    var pid = String(i.Project_ID), b = mxBayarInvoice_(i, kwi), ket = String(i.Termin || '');
+    tagih[pid] = (tagih[pid] || 0) + b.total; piutang[pid] = (piutang[pid] || 0) + b.sisa;
+    if (kwiInv[String(i.ID)]) kwiInv[String(i.ID)].forEach(function (k) { masuk.push({ pid: pid, t: mxTglIso_(k.TanggalBayar), n: mxNum_(k.Jumlah), ket: ket }); });
+    else if (b.dibayar > 0) masuk.push({ pid: pid, t: b.akhir || mxTglIso_(i.TanggalKirim), n: b.dibayar, ket: ket });
+  });
+  var biaya = baca('Cashflow').filter(function (c) { return mxNum_(c.Keluar) > 0; }).map(function (c) {
+    return { id: String(c.ID), pid: String(c.Project_ID || ''), t: mxTglPeriode_(c.Minggu, c.Tanggal), akun: mxAkunCf_(c), n: mxNum_(c.Keluar), ket: String(c.Keterangan || ''), per: String(c.Minggu || ''), catat: mxTglIso_(c.Tanggal) };
+  });
+  var proyek = pr.filter(function (p) { return p.ID; }).map(function (p) {
+    var id = String(p.ID), rp = rab[id] || [], prog = mxProgresProyek_(p, rp, ld[id] || [], sctx), rk = mxRapRingkas_(rp, peta, margin), nl = mxNilaiProyek_(p, rk.rab, tagih[id] || 0, sctx);
+    return { id: id, nama: String(p.NamaProyek || ''), klien: String(p.NamaKlien || ''), tipe: String(p.TipeProyek || ''), layanan: String(p.TipeLayanan || ''), status: String(p.StatusProyek || 'Aktif'), mulai: mxTglIso_(p.TanggalMulai),
+      nilai: nl.nilai, nilaiDari: nl.dari, rab: rk.rab, rap: Math.round(rk.rap), rapItem: rk.item, rapTerisi: rk.terisi, hppProgres: Math.round(rk.hppProgres),
+      tahap: prog.tahap, progres: prog.progres || 0, ditagih: tagih[id] || 0, piutang: piutang[id] || 0, deret: mxDeretProgres_(p, prog, rp, lb[id] || [], ld[id] || [], sctx) };
+  });
+  return response({ status: 'ok', data: { hariIni: mxToday_(), targetMargin: margin, proyek: proyek, biaya: biaya, masuk: masuk, akunHO: MX_AKUN_HO, akunKosong: MX_AKUN_KOSONG,
+    coa: mxCoa_().filter(function (x) { return x.kelompok === 'HPP'; }) } });
+}
+
+// ── Pengeluaran proyek per akun ──
+function mxBarisBiaya_(list, kelompok) {
+  var out = [], err = '', akun = {};
+  mxCoa_().forEach(function (x) { if (x.kelompok === kelompok && x.aktif) akun[x.nama] = 1; });
+  if (kelompok === 'HPP') akun[MX_AKUN_HO] = 1;
+  (Array.isArray(list) ? list : []).slice(0, 40).forEach(function (b, i) {
+    if (err) return;
+    var nm = String((b && b.akun) || '').trim(), n = Math.round(mxNum_(b && b.jumlah)), ket = String((b && b.ket) || '').trim().slice(0, 500);
+    if (!nm && !n && !ket) return;
+    if (!akun[nm]) { err = 'Baris ' + (i + 1) + ': pilih akun biayanya'; return; }
+    if (!(n > 0)) { err = 'Baris ' + (i + 1) + ' (' + nm + '): nominal harus lebih dari 0'; return; }
+    out.push({ akun: nm, n: n, ket: ket, sebar: String((b && b.sebar) || '') === 'bulan' ? 'bulan' : '' });
+  });
+  if (!err && !out.length) err = 'Isi minimal satu baris biaya';
+  return { baris: out, err: err };
+}
+function addCashflowBatch(data) {
+  var tgl = mxIsoDate_(data.tgl), pid = String(data.projectId || ''), x = mxBarisBiaya_(data.baris, 'HPP'), ref = String(data.ref || '').replace(/[^\w-]/g, '').slice(0, 40);
+  if (!tgl) return mxGagal_('Tanggal wajib diisi');
+  if (tgl > mxToday_()) return mxGagal_('Tanggal tidak boleh lewat dari hari ini');
+  if (!pid || !mxCari_(mxTabel_(sheet('Projects')), pid)) return mxGagal_('Pilih proyeknya dulu');
+  if (x.err) return mxGagal_(x.err);
+  return mxRpKunci_(function () {
+    var sh = sheet('Cashflow'), h = mxEnsureCols_(sh, ['Oleh', 'Ref']);
+    if (ref) { var cR = h.indexOf('Ref'), ada = sh.getDataRange().getValues().some(function (r, i) { return i > 0 && String(r[cR] || '') === ref; }); if (ada) return response({ status: 'ok', duplikat: true }); }
+    var base = nowId(), oleh = String((data.actor || {}).nama || '');
+    var nilai = x.baris.map(function (b, i) {
+      var o = { ID: 'CF-' + base + '-' + i, Project_ID: pid, Minggu: '', Tanggal: tgl, Masuk: '0', Keluar: b.n, Kategori: b.akun, Keterangan: b.ket, Oleh: oleh, Ref: ref };
+      return h.map(function (k) { return mxSel_(o[k] === undefined ? '' : o[k]); });
+    });
+    sh.getRange(sh.getLastRow() + 1, 1, nilai.length, h.length).setValues(nilai);
+    data.id = 'CF-' + base;
+    return response({ status: 'ok', jumlah: nilai.length });
+  });
+}
+// Catatan lama yang campur (mis. "bahan material + upah tukang") dipecah per akun; totalnya harus sama.
+function pecahCashflow(data) {
+  var x = mxBarisBiaya_(data.baris, 'HPP');
+  if (x.err) return mxGagal_(x.err);
+  return mxRpKunci_(function () {
+    var sh = sheet('Cashflow'), h = mxEnsureCols_(sh, ['Oleh', 'Ref']), tb = mxTabel_(sh), r = mxCari_(tb, data.id);
+    if (!r) return mxGagal_('Catatan tidak ditemukan. Muat ulang halaman.');
+    var total = x.baris.reduce(function (t, b) { return t + b.n; }, 0), asal = Math.round(mxNum_(r.Keluar));
+    if (total !== asal) return mxGagal_('Jumlah pecahan ' + mxRpTeks_(total) + ' belum sama dengan catatan asal ' + mxRpTeks_(asal));
+    var base = nowId(), ketAsal = String(r.Keterangan || '');
+    var tambahan = x.baris.slice(1).map(function (b, i) {
+      var o = { ID: 'CF-' + base + '-' + i, Project_ID: r.Project_ID, Minggu: r.Minggu, Tanggal: r.Tanggal, Masuk: '0', Keluar: b.n, Kategori: b.akun, Keterangan: b.ket || ketAsal, Oleh: String((data.actor || {}).nama || '') };
+      return h.map(function (k) { return mxSel_(o[k] === undefined ? '' : o[k]); });
+    });
+    mxTulis_(tb, r, { Keluar: x.baris[0].n, Kategori: x.baris[0].akun, Keterangan: x.baris[0].ket || ketAsal });
+    if (tambahan.length) sh.getRange(sh.getLastRow() + 1, 1, tambahan.length, h.length).setValues(tambahan);
+    return response({ status: 'ok', jumlah: x.baris.length });
+  });
+}
+
+// ── Opex perusahaan ──
+var MX_OPEX_HEAD = ['ID', 'Tanggal', 'Akun', 'Jumlah', 'Keterangan', 'Sebar', 'Oleh', 'Oleh_ID', 'DicatatPada', 'Diubah', 'DiubahOleh', 'Ref'];
+function mxOpexBaris_(r) {
+  return { id: mxLiveTeks_(r.ID), t: mxTglIso_(r.Tanggal instanceof Date ? r.Tanggal : mxLiveTeks_(r.Tanggal)), akun: mxLiveTeks_(r.Akun), n: mxNum_(r.Jumlah), ket: mxLiveTeks_(r.Keterangan), sebar: mxLiveTeks_(r.Sebar), oleh: mxLiveTeks_(r.Oleh) };
+}
+function getOpex() {
+  var sh = sheet('Opex');
+  return response({ status: 'ok', data: { opex: sh ? mxTabel_(sh).rows.map(mxOpexBaris_).filter(function (x) { return x.id && x.t; }) : [], coa: mxCoa_() } });
+}
+function simpanOpex(data) {
+  var tgl = mxIsoDate_(data.tgl), x = mxBarisBiaya_(data.baris, 'OPEX'), ref = String(data.ref || '').replace(/[^\w-]/g, '').slice(0, 40), id = String(data.id || '').trim(), a = data.actor || {};
+  if (!tgl) return mxGagal_('Tanggal wajib diisi');
+  if (tgl > mxRpTambahHari_(mxToday_(), 31)) return mxGagal_('Tanggal terlalu jauh ke depan');
+  if (x.err) return mxGagal_(x.err);
+  return mxRpKunci_(function () {
+    var sh = mxSheet_('Opex', MX_OPEX_HEAD), tb = mxTabel_(sh);
+    if (id) {
+      var r = mxCari_(tb, id); if (!r) return mxGagal_('Catatan opex tidak ditemukan. Muat ulang halaman.');
+      mxTulis_(tb, r, { Tanggal: tgl, Akun: x.baris[0].akun, Jumlah: x.baris[0].n, Keterangan: x.baris[0].ket, Sebar: x.baris[0].sebar, Diubah: crmSekarang_(), DiubahOleh: String(a.nama || '') });
+      return response({ status: 'ok', jumlah: 1 });
+    }
+    if (ref && tb.rows.some(function (r2) { return mxLiveTeks_(r2.Ref) === ref; })) return response({ status: 'ok', duplikat: true });
+    var base = nowId(), now = crmSekarang_();
+    var nilai = x.baris.map(function (b, i) {
+      var o = { ID: 'OPX-' + base + '-' + i, Tanggal: tgl, Akun: b.akun, Jumlah: b.n, Keterangan: b.ket, Sebar: b.sebar, Oleh: String(a.nama || ''), Oleh_ID: String(a.id || ''), DicatatPada: now, Ref: ref };
+      return tb.h.map(function (k) { return mxSel_(o[k] === undefined ? '' : o[k]); });
+    });
+    sh.getRange(sh.getLastRow() + 1, 1, nilai.length, tb.h.length).setValues(nilai);
+    data.id = 'OPX-' + base;
+    return response({ status: 'ok', jumlah: nilai.length });
+  });
+}
+function hapusOpex(data) {
+  var sh = sheet('Opex'); if (!sh) return mxGagal_('Catatan opex tidak ditemukan');
+  var tb = mxTabel_(sh), r = mxCari_(tb, data.id);
+  if (!r) return mxGagal_('Catatan opex tidak ditemukan. Muat ulang halaman.');
+  sh.deleteRow(r._row);
+  return response({ status: 'ok' });
+}
+// ── COA (daftar akun) ──
+function simpanCoa(data) {
+  var list = Array.isArray(data.akun) ? data.akun : [], bersih = [], kd = {}, nm = {}, err = '';
+  if (!list.length || list.length > 80) return mxGagal_('Daftar akun kosong atau terlalu banyak');
+  list.forEach(function (x, i) {
+    if (err) return;
+    var kode = String(x.kode || '').trim().slice(0, 12), nama = String(x.nama || '').replace(/\s+/g, ' ').trim().slice(0, 50), kel = String(x.kelompok || '');
+    if (!kode || !nama) { err = 'Baris ' + (i + 1) + ': kode dan nama akun wajib diisi'; return; }
+    if (['HPP', 'OPEX'].indexOf(kel) < 0) { err = 'Kelompok akun ' + nama + ' harus HPP atau OPEX'; return; }
+    if (kd[kode]) { err = 'Kode ' + kode + ' dipakai dua kali'; return; }
+    if (nm[nama.toLowerCase()] || nama === MX_AKUN_HO || nama === MX_AKUN_KOSONG) { err = 'Nama akun "' + nama + '" sudah dipakai'; return; }
+    kd[kode] = 1; nm[nama.toLowerCase()] = 1;
+    bersih.push({ kode: kode, nama: nama, kelompok: kel, aktif: !(x.aktif === false || String(x.aktif).toUpperCase() === 'FALSE') });
+  });
+  if (err) return mxGagal_(err);
+  return mxRpKunci_(function () {
+    var lama = {}, ganti = {}, adaKode = {};
+    mxCoa_().forEach(function (x) { lama[x.kode] = x; });
+    bersih.forEach(function (b) { adaKode[b.kode] = 1; if (lama[b.kode] && lama[b.kode].nama !== b.nama) ganti[lama[b.kode].nama] = b.nama; });
+    var cf = mxTabel_(sheet('Cashflow')), opSh = sheet('Opex'), op = opSh ? mxTabel_(opSh) : { rows: [], h: [] }, dipakai = {};
+    cf.rows.forEach(function (r) { dipakai[mxAkunCf_(r)] = 1; }); op.rows.forEach(function (r) { dipakai[mxLiveTeks_(r.Akun)] = 1; });
+    var hilang = Object.keys(lama).filter(function (k) { return !adaKode[k] && dipakai[lama[k].nama]; });
+    if (hilang.length) return mxGagal_('Akun ' + hilang.map(function (k) { return lama[k].nama; }).join(', ') + ' sudah dipakai catatan biaya. Nonaktifkan saja, jangan dihapus.');
+    // ganti nama akun → catatan lama ikut memakai nama baru
+    if (Object.keys(ganti).length) {
+      var cK = cf.h.indexOf('Kategori'), cA = op.h.indexOf('Akun');
+      cf.rows.forEach(function (r) { var k = mxLiveTeks_(r.Kategori); k = MX_AKUN_LAMA[k] || k; if (k && ganti[k] && cK >= 0) cf.sh.getRange(r._row, cK + 1).setValue(mxSel_(ganti[k])); });
+      op.rows.forEach(function (r) { var k = mxLiveTeks_(r.Akun); if (ganti[k] && cA >= 0) op.sh.getRange(r._row, cA + 1).setValue(mxSel_(ganti[k])); });
+    }
+    var tb = mxTabel_(mxSheet_('COA', MX_COA_HEAD)), now = crmSekarang_(), oleh = String((data.actor || {}).nama || '');
+    tb.rows = bersih.map(function (b, i) { return { Kode: b.kode, Nama: b.nama, Kelompok: b.kelompok, Urutan: i + 1, Aktif: b.aktif ? 'TRUE' : 'FALSE', Diubah: now, DiubahOleh: oleh }; });
+    mxTulisSemua_(tb);
+    return response({ status: 'ok', data: mxCoa_() });
+  });
+}
+
 // ── CLIENT FILES ──
 function addClientFile(data) {
   const id = 'CLF-' + nowId();
@@ -3834,6 +4338,11 @@ function updateAsset(data) {
   };
   const updates = {};
   Object.keys(map).forEach(k => { if (data[k] !== undefined) updates[map[k]] = data[k]; });
+  if (data.lokasi !== undefined) {
+    const lama = mxCari_(mxTabel_(sheet('Assets')), data.id), pidBaru = String(data.lokasi) === 'Proyek' ? String(data.lokasiProyekId || '') : '';
+    if (lama && (String(lama.Lokasi || '') !== String(data.lokasi) || String(lama.LokasiProyek_ID || '') !== pidBaru))
+      mxCatatMutasi_([mxBarisMutasi_(lama, String(data.lokasi), pidBaru, { actor: data.actor, catatanPindah: 'Lewat form Edit' })]);
+  }
   updateCols('Assets', data.id, updates);
   return response({ status: 'ok' });
 }
@@ -3943,6 +4452,8 @@ function moduleOf(action) {
   var a = String(action || '');
   if (a === 'login') return 'Auth';
   if (a === 'backupHarian') return 'Sistem';
+  if (/Opex$|Coa$|^simpanRapProyek$/.test(a)) return 'Finance';
+  if (/TikTok|GoogleReview/.test(a)) return 'Content';
   if (a.indexOf('Lead') >= 0 || a.indexOf('FollowUp') >= 0 || /^crm/.test(a)) return 'CRM';
   if (a.indexOf('Project') >= 0 || a.indexOf('RAB') >= 0) return 'Projects';
   if (a.indexOf('LaporanDesign') >= 0) return 'Laporan Design';
@@ -4049,6 +4560,14 @@ function setupRoleAccess() {
   return 'Sheet RoleAccess siap.';
 }
 
+// Modul baru 'keuangan' (Finance perusahaan): sebelum diatur di User Management, terbuka untuk Owner dan role Finance saja
+// (mengikuti level modul finance-nya). Role yang sengaja ditutup tersimpan sebagai 'keuangan:none'.
+function mxAksesKeuangan_(role, mods, levels) {
+  if (levels['keuangan'] === 'none') { delete levels['keuangan']; mods.splice(mods.indexOf('keuangan'), 1); return; }
+  if (levels['keuangan']) return;
+  if (String(role).trim() === 'Owner') { mods.push('keuangan'); levels['keuangan'] = 'manage'; }
+  else if (String(role).trim() === 'Finance' && levels['finance']) { mods.push('keuangan'); levels['keuangan'] = levels['finance']; }
+}
 // Akses 1 role → {modules:[...], default:'file'} ; null kalau tak ada.
 function getAccessForRole(role) {
   try {
@@ -4061,6 +4580,7 @@ function getAccessForRole(role) {
         var toks = String(vals[i][2] || '').split(',').map(function (x) { return x.trim(); }).filter(function (x) { return x; });
         var mods = [], levels = {};
         toks.forEach(function (t) { var p = t.split(':'); var k = p[0].trim(); if (k) { mods.push(k); levels[k] = (p[1] || 'manage').trim(); } });
+        mxAksesKeuangan_(role, mods, levels);
         return { modules: mods, levels: levels, default: String(vals[i][1] || 'moona-v2-dashboard.html') };
       }
     }
@@ -4079,6 +4599,7 @@ function getAccessMap() {
     var toks = String(vals[i][2] || '').split(',').map(function (x) { return x.trim(); }).filter(function (x) { return x; });
     var mods = [], levels = {};
     toks.forEach(function (t) { var p = t.split(':'); var k = p[0].trim(); if (k) { mods.push(k); levels[k] = (p[1] || 'manage').trim(); } });
+    mxAksesKeuangan_(String(vals[i][0]), mods, levels);
     out.push({
       role: String(vals[i][0]),
       defaultModule: String(vals[i][1] || ''),
@@ -4219,7 +4740,7 @@ var MODULE_FILES_ = {
   'dashboard': 'moona-v2-dashboard.html', 'crm': 'moona-v2-crm.html', 'client-portal': 'moona-v2-client-portal.html',
   'projects': 'moona-v2-projects.html', 'laporan-design': 'moona-v2-laporan-design-v4.html',
   'laporan-build': 'moona-v2-laporan-build-v4.html', 'aset': 'moona-v2-assets.html', 'meetings': 'moona-v2-meetings.html',
-  'finance': 'moona-v2-finance.html', 'content': 'moona-v2-content.html', 'playbook': 'moona-v2-playbook.html',
+  'finance': 'moona-v2-finance.html', 'keuangan': 'moona-v2-keuangan.html', 'content': 'moona-v2-content.html', 'playbook': 'moona-v2-playbook.html',
   'sop': 'moona-v2-sop.html', 'activity': 'moona-v2-activity.html', 'usermgmt': 'moona-v2-usermgmt.html',
   'rapat': 'moona-v2-rapat.html'
 };
