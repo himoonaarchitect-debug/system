@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Moona v2 — Finance</title>
+<title>Moona v2 — Finance proyek</title>
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <link rel="manifest" href="/manifest.webmanifest">
 <meta name="theme-color" content="#0F2A4F">
@@ -106,17 +106,6 @@ tr:hover td{background:var(--bg)}
 .cat-dp{background:var(--green-bg);color:var(--green)}
 .cat-termin{background:var(--blue-bg);color:var(--blue)}
 
-.proj-budget{padding:10px 14px;border-bottom:0.5px solid var(--border)}
-.proj-budget:last-child{border-bottom:none}
-.pb-head{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:6px}
-.pb-name{font-size:12px;font-weight:500}
-.pb-client{font-size:10px;color:var(--text3);margin-top:1px}
-.pb-bars{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:8px}
-.pb-section{font-size:10px}
-.pb-sec-label{color:var(--text3);margin-bottom:2px;display:flex;justify-content:space-between}
-.pb-bar{height:5px;border-radius:3px;background:var(--border)}
-.pb-bar-fill{height:100%;border-radius:3px}
-.pb-values{display:flex;justify-content:space-between;font-size:11px;margin-top:3px;font-variant-numeric:tabular-nums}
 
 .modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:100;align-items:flex-start;justify-content:center;padding:28px 14px;overflow-y:auto}
 .modal-overlay.open{display:flex}
@@ -142,15 +131,12 @@ textarea.form-input{resize:vertical;min-height:50px;line-height:1.5}
 
 @media(max-width:768px){
   .sidebar{display:none}.main{margin-left:0;padding:12px}
-  .stats{grid-template-columns:1fr 1fr}.pb-bars{grid-template-columns:1fr}
+  .stats{grid-template-columns:1fr 1fr}
   .form-row{grid-template-columns:1fr}
   table{font-size:10px}th,td{padding:6px 8px}
 }
 .sub{font-size:10px;color:var(--text3)}
 .notice{background:var(--amber-bg);color:var(--amber);border-radius:var(--radius-sm);padding:9px 12px;font-size:12px;margin-bottom:14px;line-height:1.5}
-.cf-info{background:var(--bg);border-radius:var(--radius-sm);padding:8px 10px;font-size:11px;color:var(--text2);line-height:1.5;margin:-4px 0 12px}
-.cf-warn{margin-top:6px;padding:7px 9px;border-radius:var(--radius-sm);background:var(--amber-bg);color:var(--amber)}
-.cf-warn a{color:inherit;font-weight:600;text-decoration:underline;cursor:pointer}
 .s-draft{background:var(--gray-bg);color:var(--gray)}
 .s-sebagian{background:var(--blue-bg);color:var(--blue)}
 .s-batal{background:var(--gray-bg);color:var(--text3);text-decoration:line-through}
@@ -205,7 +191,8 @@ textarea.form-input#if-alamat{min-height:58px}
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="moona-ui.css?v=15">
+<link rel="stylesheet" href="moona-ui.css?v=16">
+<link rel="stylesheet" href="moona-keuangan.css?v=16">
 </head>
 <body>
 <div class="app">
@@ -241,32 +228,38 @@ textarea.form-input#if-alamat{min-height:58px}
 
 <div class="main" id="main-content">
   <div class="topbar">
-    <div><div class="page-title">Finance</div><div class="page-sub">Invoice, kwitansi, pengeluaran &middot; budget vs realisasi per proyek</div></div>
+    <div><div class="page-title">Finance proyek</div><div class="page-sub" id="fp-sub">Laba rugi per proyek, invoice, kwitansi, dan pengeluaran</div></div>
     <div style="display:flex;gap:6px;flex-wrap:wrap">
       <button class="btn" id="btn-setel" onclick="bukaPengaturan()" style="display:none">Pengaturan</button>
       <button class="btn btn-teal kelola" onclick="openInvoiceForm()">+ Invoice</button>
-      <button class="btn btn-primary kelola" onclick="openCashflowForm()">+ Pengeluaran</button>
+      <button class="btn btn-primary kelola" data-mk="biaya" id="btn-biaya">+ Pengeluaran</button>
     </div>
   </div>
 
   <div class="notice" id="notice-backend" style="display:none">Fitur invoice bernomor dan kwitansi belum aktif di server. Backend perlu diperbarui dulu.</div>
 
-  <div class="stats">
+  <div class="tabs" id="fp-tabs">
+    <div class="tab active" data-tab="labarugi" onclick="switchTab('labarugi')">Laba rugi proyek</div>
+    <div class="tab" data-tab="pengeluaran" onclick="switchTab('pengeluaran')">Pengeluaran</div>
+    <div class="tab" data-tab="invoice" onclick="switchTab('invoice')">Invoice</div>
+    <div class="tab" data-tab="kwitansi" onclick="switchTab('kwitansi')">Kwitansi</div>
+  </div>
+
+  <!-- LABA RUGI PROYEK -->
+  <div id="tab-labarugi"><div class="mk-card"><div class="empty">Memuat laba rugi…</div></div></div>
+
+  <!-- PENGELUARAN -->
+  <div id="tab-pengeluaran" style="display:none"></div>
+
+  <div class="stats" id="stats-inv" style="display:none">
     <div class="stat"><div class="stat-label">Total ditagih</div><div class="stat-val" id="s-total-inv">–</div><div class="stat-note" id="s-total-inv-note"></div></div>
     <div class="stat"><div class="stat-label">Piutang</div><div class="stat-val" id="s-piutang" style="color:var(--amber)">–</div><div class="stat-note">Invoice terbit yang belum dibayar</div></div>
-    <div class="stat"><div class="stat-label">Pengeluaran bulan ini</div><div class="stat-val" id="s-keluar" style="color:var(--red)">–</div></div>
+    <div class="stat"><div class="stat-label">Uang masuk bulan ini</div><div class="stat-val" id="s-masuk">–</div><div class="stat-note">Dari kwitansi dan invoice lunas</div></div>
     <div class="stat"><div class="stat-label">Invoice terlambat</div><div class="stat-val" id="s-late" style="color:var(--red)">–</div></div>
   </div>
 
-  <div class="tabs">
-    <div class="tab active" onclick="switchTab('invoice',this)">Invoice</div>
-    <div class="tab" onclick="switchTab('kwitansi',this)">Kwitansi</div>
-    <div class="tab" onclick="switchTab('cashflow',this)">Pengeluaran</div>
-    <div class="tab" onclick="switchTab('proyek',this)">Budget per Proyek</div>
-  </div>
-
   <!-- INVOICE TAB -->
-  <div id="tab-invoice">
+  <div id="tab-invoice" style="display:none">
     <div class="daterange" id="dr-inv">
       <label>Tanggal</label>
       <input type="date" id="inv-from" onchange="setRange('inv')">
@@ -307,38 +300,6 @@ textarea.form-input#if-alamat{min-height:58px}
           <tbody id="kwi-rows"><tr><td colspan="9" class="empty">Memuat...</td></tr></tbody>
         </table>
       </div>
-    </div>
-  </div>
-
-  <!-- CASHFLOW TAB -->
-  <div id="tab-cashflow" style="display:none">
-    <div class="daterange" id="dr-cf">
-      <label>Tanggal</label>
-      <input type="date" id="cf-from" onchange="setRange('cf')">
-      <label>s/d</label>
-      <input type="date" id="cf-to" onchange="setRange('cf')">
-      <span class="fsep"></span>
-      <span class="dr-chip" data-p="bulan" onclick="presetRange('cf','bulan')">Bulan ini</span>
-      <span class="dr-chip" data-p="bulanlalu" onclick="presetRange('cf','bulanlalu')">Bulan lalu</span>
-      <span class="dr-chip" data-p="tahun" onclick="presetRange('cf','tahun')">Tahun ini</span>
-      <span class="dr-chip on" data-p="semua" onclick="presetRange('cf','semua')">Semua</span>
-    </div>
-    <div class="card">
-      <div class="card-header"><span class="card-title">Daftar pengeluaran</span><span class="card-sum" id="cf-sum"></span></div>
-      <div style="overflow-x:auto">
-        <table id="cf-table">
-          <thead><tr><th>Tanggal</th><th>Proyek</th><th>Periode</th><th class="td-right">Total</th><th></th></tr></thead>
-          <tbody id="cf-rows"><tr><td colspan="6" class="empty">Memuat...</td></tr></tbody>
-        </table>
-      </div>
-    </div>
-  </div>
-
-  <!-- PROYEK TAB -->
-  <div id="tab-proyek" style="display:none">
-    <div class="card">
-      <div class="card-header"><span class="card-title">Budget vs Realisasi per proyek</span></div>
-      <div id="proyek-rows"><div class="loading">Memuat...</div></div>
     </div>
   </div>
 </div>
@@ -500,50 +461,16 @@ textarea.form-input#if-alamat{min-height:58px}
   </div>
 </div>
 
-<!-- MODAL CASHFLOW -->
-<div class="modal-overlay" id="modal-cf">
-  <div class="modal">
-    <div class="modal-header"><span class="modal-title" id="cf-judul">Catat pengeluaran</span><button class="modal-close" onclick="closeModal('modal-cf')" aria-label="Tutup">✕</button></div>
-    <div class="modal-body">
-      <div class="form-hint" id="cf-hint" style="background:var(--bg);padding:8px 10px;border-radius:var(--radius-sm);margin-bottom:12px;font-size:11px;color:var(--text2);line-height:1.5">
-        <strong>Setiap simpan menambah 1 catatan.</strong> Biaya proyek = jumlah semua catatan proyek itu, jadi jangan catat ulang angka yang sudah ada. Salah angka? Ubah catatannya lewat tombol ✎ di daftar. Rincian item tetap di Accurate.
-      </div>
-      <div class="form-row">
-        <div class="form-group"><label class="form-label" for="cf-tgl">Tanggal catat <span class="req">*</span></label>
-          <input id="cf-tgl" class="form-input" type="date"></div>
-        <div class="form-group"><label class="form-label" for="cf-periode">Periode</label>
-          <input id="cf-periode" class="form-input" placeholder="Contoh: Nov 2026" oninput="cfCekDobel()"></div>
-      </div>
-      <div class="form-group"><label class="form-label" for="cf-project">Proyek</label>
-        <select id="cf-project" class="form-input" onchange="cfCekDobel()"><option value="">Umum (tidak terkait proyek)</option></select>
-      </div>
-      <div class="cf-info" id="cf-info" style="display:none"></div>
-      <div class="form-row">
-        <div class="form-group"><label class="form-label" for="cf-kategori">Jenis biaya</label>
-          <select id="cf-kategori" class="form-input"><option value="">Pilih (opsional)</option><option>Material</option><option>Upah tukang harian</option><option>Borongan</option><option>Subkon</option><option>Operasional</option><option>Lainnya</option></select></div>
-        <div class="form-group"><label class="form-label" for="cf-keluar">Nominal (Rp) <span class="req">*</span></label>
-          <input id="cf-keluar" class="form-input" type="number" min="1" inputmode="numeric" placeholder="Contoh: 15000000" oninput="cfCekDobel()">
-          <div class="form-hint" id="cf-keluar-teks"></div></div>
-      </div>
-      <div class="form-group"><label class="form-label" for="cf-ket">Catatan (opsional)</label>
-        <textarea id="cf-ket" class="form-input" style="min-height:40px" placeholder="Misal: nota toko bangunan, referensi Accurate"></textarea></div>
-    </div>
-    <div class="modal-footer">
-      <button class="btn" onclick="closeModal('modal-cf')">Batal</button>
-      <button class="btn btn-primary" id="save-cf-btn" onclick="saveCashflow()">Simpan</button>
-    </div>
-  </div>
-</div>
-
 <div class="toast" id="toast"></div>
-<script src="moona-core.js?v=15"></script>
+<script src="moona-core.js?v=16"></script>
+<script src="moona-keuangan.js?v=16"></script>
 <script>
 var API = MOONA_API;
-var invoices = [], kwitansi = [], cashflows = [], projects = [], rabAll = [];
+var invoices = [], kwitansi = [], projects = [];
 var KWI_OK = null, SETEL = null;
 var invFilter = '';
-// Filter rentang tanggal: { inv: {from,to}, cf: {from,to} } — format YYYY-MM-DD, kosong = tanpa batas
-var RANGE = { inv: { from: '', to: '' }, cf: { from: '', to: '' } };
+// Filter rentang tanggal invoice: format YYYY-MM-DD, kosong = tanpa batas
+var RANGE = { inv: { from: '', to: '' } };
 function inRange(v, k) {
   var r = RANGE[k]; if (!r.from && !r.to) return true;
   var d = moonaISODate(v); if (!d) return false;
@@ -554,7 +481,7 @@ function setRange(k) {
   RANGE[k].to = document.getElementById(k + '-to').value;
   if (RANGE[k].from && RANGE[k].to && RANGE[k].from > RANGE[k].to) { var t = RANGE[k].from; RANGE[k].from = RANGE[k].to; RANGE[k].to = t; }
   syncRangeUI(k, '');
-  k === 'inv' ? renderInvoices() : renderCashflows();
+  renderInvoices();
 }
 function presetRange(k, p) {
   var n = new Date(), y = n.getFullYear(), m = n.getMonth(), f = '', t = '';
@@ -563,7 +490,7 @@ function presetRange(k, p) {
   if (p === 'tahun') { f = y + '-01-01'; t = y + '-12-31'; }
   RANGE[k] = { from: f, to: t };
   syncRangeUI(k, p);
-  k === 'inv' ? renderInvoices() : renderCashflows();
+  renderInvoices();
 }
 function syncRangeUI(k, p) {
   document.getElementById(k + '-from').value = RANGE[k].from;
@@ -625,32 +552,37 @@ function postApi(body) {
     });
 }
 
-function switchTab(t, el) {
-  var tabs = document.querySelectorAll('.tab');
-  for (var i = 0; i < tabs.length; i++) tabs[i].classList.remove('active');
-  el.classList.add('active');
-  ['invoice','kwitansi','cashflow','proyek'].forEach(function(id){
-    document.getElementById('tab-' + id).style.display = (id === t) ? 'block' : 'none';
-  });
-  if (t === 'proyek') renderProyek();
+var TAB = 'labarugi';
+function switchTab(t, tanpaUrl) {
+  TAB = t;
+  document.querySelectorAll('#fp-tabs .tab').forEach(function (x) { x.classList.toggle('active', x.getAttribute('data-tab') === t); });
+  ['labarugi', 'pengeluaran', 'invoice', 'kwitansi'].forEach(function (id) { document.getElementById('tab-' + id).style.display = id === t ? 'block' : 'none'; });
+  document.getElementById('stats-inv').style.display = t === 'invoice' || t === 'kwitansi' ? '' : 'none';
+  if (!tanpaUrl) { if (LR.proyek && t !== 'labarugi') LR.proyek = ''; history.replaceState(null, '', t === 'labarugi' ? location.pathname : location.pathname + '?tab=' + t); }
+  gambarKeuangan();
 }
 function setInvFilter(v, el) { invFilter = v; var pills = el.parentNode.querySelectorAll('.fpill'); for (var i = 0; i < pills.length; i++) pills[i].classList.remove('active'); el.classList.add('active'); renderInvoices(); }
 
 window.onload = function() {
   if (!S) return;
-  document.getElementById('cf-tgl').value = moonaToday();
   if (BOLEH_SETEL && KELOLA) document.getElementById('btn-setel').style.display = '';
   if (!KELOLA) Array.prototype.forEach.call(document.querySelectorAll('.kelola'), function (b) { b.style.display = 'none'; });
   // Render setelah semua data siap — supaya nama proyek tidak tampil "-" kalau data proyek termuat belakangan
+  var q = new URLSearchParams(location.search), t = q.get('tab');
+  LR.proyek = q.get('proyek') || '';
+  if (t === 'cashflow') t = 'pengeluaran';
+  switchTab(['pengeluaran', 'invoice', 'kwitansi'].indexOf(t) >= 0 && !LR.proyek ? t : 'labarugi', true);
   muatSemua();
 };
-function muatSemua() {
-  return Promise.all([loadInvoices(), loadKwitansi(), loadCashflows(), loadProjects(), loadRAB()]).then(function(){
-    renderInvoices(); renderKwitansi(); renderCashflows(); updateStats();
-    if (document.getElementById('tab-proyek').style.display !== 'none') renderProyek();
+window.addEventListener('popstate', function () { var q = new URLSearchParams(location.search); LR.proyek = q.get('proyek') || ''; switchTab(['pengeluaran', 'invoice', 'kwitansi'].indexOf(q.get('tab')) >= 0 ? q.get('tab') : 'labarugi', true); });
+function muatSemua(segar) {
+  MK.muat(!!segar).then(function () { gambarKeuangan(); updateStats(); });
+  return Promise.all([loadInvoices(), loadKwitansi(), loadProjects()]).then(function(){
+    renderInvoices(); renderKwitansi(); updateStats();
   });
 }
-moonaSaatDataBaru(function(){ if (S) return muatSemua(); });
+MK.saatSegar(function () { gambarKeuangan(); updateStats(); });
+moonaSaatDataBaru(function(){ if (S) return muatSemua(true); });
 
 function loadInvoices() {
   return getApi('action=getInvoices').then(function(d){ if (d.status === 'ok' && Array.isArray(d.data)) invoices = d.data; }).catch(function(){});
@@ -662,9 +594,6 @@ function loadKwitansi() {
     document.getElementById('notice-backend').style.display = '';
   }).catch(function(){});
 }
-function loadCashflows() {
-  return getApi('action=getCashflows').then(function(d){ if (d.status === 'ok' && Array.isArray(d.data)) cashflows = d.data; }).catch(function(){});
-}
 function loadProjects() {
   return getApi('action=getProjects').then(function(d){
     if (d.status !== 'ok' || !Array.isArray(d.data)) return;
@@ -672,17 +601,11 @@ function loadProjects() {
     var html = '';
     for (var i = 0; i < projects.length; i++) html += '<option value="' + esc(p(projects[i],'ID')) + '">' + esc(p(projects[i],'NamaProyek')) + '</option>';
     document.getElementById('if-project').innerHTML = '<option value="">Pilih proyek</option>' + html;
-    document.getElementById('cf-project').innerHTML = '<option value="">Umum (tidak terkait proyek)</option>' + html;
   }).catch(function(){});
 }
-function loadRAB() {
-  return getApi('action=getRAB').then(function(d){ if (d.status === 'ok' && Array.isArray(d.data)) rabAll = d.data; }).catch(function(){});
-}
 function muatUlang() {
-  return Promise.all([loadInvoices(), loadKwitansi()]).then(function () {
-    renderInvoices(); renderKwitansi(); updateStats();
-    if (document.getElementById('tab-proyek').style.display !== 'none') renderProyek();
-  });
+  MK.segarkan();
+  return Promise.all([loadInvoices(), loadKwitansi()]).then(function () { renderInvoices(); renderKwitansi(); updateStats(); });
 }
 
 // ── Status invoice (hitungan sama dengan server) ──
@@ -718,15 +641,12 @@ function updateStats() {
     var b = bayarInv(inv); if (!b.tagih) return;
     ditagih += b.total; diterima += Math.min(b.total, b.dibayar); piutang += b.sisa; if (b.late) late++;
   });
-  var now = new Date(), bulanIni = 0;
-  cashflows.forEach(function (cf) {
-    var d = moonaParseDate(p(cf,'Tanggal'));
-    if (d && d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear()) bulanIni += num(p(cf,'Keluar'));
-  });
+  var kini = moonaToday().slice(0, 7), bulanIni = 0, KD = MK.data();
+  if (KD && !KD.gagal) KD.masuk.forEach(function (m) { if (m.t.slice(0, 7) === kini) bulanIni += m.n; });
   setText('s-total-inv', rpFull(ditagih));
   setText('s-total-inv-note', 'Diterima: ' + rpFull(diterima));
   setText('s-piutang', rpFull(piutang));
-  setText('s-keluar', rpFull(bulanIni));
+  setText('s-masuk', KD && !KD.gagal ? rpFull(bulanIni) : '–');
   setText('s-late', String(late));
 }
 
@@ -803,54 +723,101 @@ function renderKwitansi() {
   }).join('');
 }
 
-function renderCashflows() {
-  var el = document.getElementById('cf-rows');
-  var f = cashflows.filter(function (cf) { return inRange(p(cf,'Tanggal'), 'cf'); });
-  var sumCf = 0; f.forEach(function (cf) { sumCf += num(p(cf,'Keluar')); });
-  setText('cf-sum', f.length + ' catatan · ' + rpFull(sumCf) + rangeLabel('cf'));
-  if (!f.length) { el.innerHTML = '<tr><td colspan="6" class="empty">' + (RANGE.cf.from || RANGE.cf.to ? 'Tidak ada pengeluaran di rentang tanggal ini.' : 'Belum ada pengeluaran.') + '</td></tr>'; return; }
-  var sorted = f.slice().sort(function(a,b){ return (moonaISODate(p(b,'Tanggal')) > moonaISODate(p(a,'Tanggal'))) ? 1 : -1; });
-  el.innerHTML = sorted.map(function (cf) {
-    var proj = projById(p(cf,'Project_ID'));
-    return '<tr><td>' + esc(fmtDate(p(cf,'Tanggal'))) + '</td>' +
-      '<td>' + (proj ? esc(p(proj,'NamaProyek')) : '<span style="color:var(--text3)">Umum / Overhead</span>') + '</td>' +
-      '<td>' + (esc(p(cf,'Minggu')) || '<span style="color:var(--text3)">-</span>') + (p(cf,'Kategori') ? ' · ' + esc(p(cf,'Kategori')) : '') + (p(cf,'Keterangan') ? '<br><span class="sub">' + esc(p(cf,'Keterangan')) + '</span>' : '') + '</td>' +
-      '<td class="td-right td-amount out">-' + rpFull(p(cf,'Keluar')) + '</td>' +
-      '<td style="white-space:nowrap">' + (KELOLA ? '<button class="btn-ghost" aria-label="Ubah pengeluaran" title="Ubah angka / keterangan" onclick="openCashflowForm(\'' + esc(p(cf,'ID')) + '\')">✎</button>' +
-        '<button class="btn-ghost" aria-label="Hapus pengeluaran" onclick="deleteCf(\'' + esc(p(cf,'ID')) + '\')">✕</button>' : '') + '</td></tr>';
-  }).join('');
+// ════════ LABA RUGI PER PROYEK (V49) ════════
+// Hitungan ada di moona-keuangan.js (MK). Di sini hanya tampilan daftar proyek & rincian satu proyek.
+var LR = { g: MK.ls('fp_g') || 'semua', geser: 0, dasar: MK.ls('fp_dasar') || 'masuk', status: 'Aktif', jenis: '', q: '', urut: 'rugi', proyek: '', dg: 'minggu', dgeser: 0 };
+if (['minggu', 'bulan', 'kuartal', 'tahun', 'semua'].indexOf(LR.g) < 0) LR.g = 'semua';
+if (['masuk', 'progres'].indexOf(LR.dasar) < 0) LR.dasar = 'masuk';
+function gambarKeuangan() {
+  var D = MK.data(); if (!D) return;
+  if (TAB === 'pengeluaran') return MK.panelBiaya(document.getElementById('tab-pengeluaran'));
+  if (TAB !== 'labarugi') return;
+  var el = document.getElementById('tab-labarugi');
+  if (D.gagal) { el.innerHTML = '<div class="mk-card"><div class="empty">' + esc(D.gagal) + '<br><br><button class="btn" onclick="muatSemua(true)">Coba lagi</button></div></div>'; return; }
+  var b = document.getElementById('btn-biaya'); if (b) b.setAttribute('data-proyek', LR.proyek || '');
+  if (LR.proyek && D.peta[LR.proyek]) return gambarRincian(el, D.peta[LR.proyek]);
+  LR.proyek = ''; gambarDaftarLR(el);
 }
-
-function renderProyek() {
-  var el = document.getElementById('proyek-rows');
-  var aktif = projects.filter(function (pr) { return ['Build','Design+Build'].indexOf(p(pr,'TipeProyek')) >= 0; });
-  if (!aktif.length) { el.innerHTML = '<div class="empty">Belum ada proyek build.</div>'; return; }
-  el.innerHTML = aktif.map(function (pr) {
-    var projId = p(pr,'ID'), nilai = num(p(pr,'NilaiKontrak')), rabTotal = 0, invLunas = 0, invTotal = 0, keluar = 0;
-    rabAll.forEach(function (r) { if (p(r,'Project_ID') === projId) rabTotal += num(p(r,'Total')); });
-    invoices.forEach(function (inv) {
-      if (p(inv,'Project_ID') !== projId) return;
-      var b = bayarInv(inv); if (!b.tagih) return;
-      invTotal += b.total; invLunas += Math.min(b.total, b.dibayar);
-    });
-    cashflows.forEach(function (cf) { if (p(cf,'Project_ID') === projId) keluar += num(p(cf,'Keluar')); });
-    var budgetRef = rabTotal > 0 ? rabTotal : nilai, margin = invLunas - keluar;
-    var budgetPct = budgetRef > 0 ? Math.min(100, Math.round(keluar / budgetRef * 100)) : 0;
-    var paymentPct = invTotal > 0 ? Math.round(invLunas / invTotal * 100) : 0;
-    var budgetColor = budgetPct > 90 ? 'var(--red)' : budgetPct > 70 ? 'var(--amber)' : 'var(--teal)';
-    return '<div class="proj-budget">' +
-      '<div class="pb-head"><div><div class="pb-name">' + esc(p(pr,'NamaProyek')) + '</div><div class="pb-client">' + esc(p(pr,'NamaKlien')) + ' · ' + esc(p(pr,'TipeProyek')) + '</div></div>' +
-      '<div style="text-align:right" title="Uang masuk dikurangi pengeluaran yang tercatat. Ini posisi kas proyek, bukan margin/laba."><div style="font-size:12px;font-weight:600;color:' + (margin >= 0 ? 'var(--teal)' : 'var(--red)') + '">' + (margin >= 0 ? '+' : '') + rp(margin) + '</div><div style="font-size:10px;color:var(--text3)">Saldo kas proyek</div></div></div>' +
-      '<div class="pb-bars">' +
-      '<div class="pb-section"><div class="pb-sec-label"><span>Pengeluaran vs Budget</span><span style="color:' + budgetColor + '">' + budgetPct + '%</span></div>' +
-      '<div class="pb-bar"><div class="pb-bar-fill" style="width:' + budgetPct + '%;background:' + budgetColor + '"></div></div>' +
-      '<div class="pb-values"><span class="out">' + rp(keluar) + '</span><span style="color:var(--text3)">' + rp(budgetRef) + '</span></div></div>' +
-      '<div class="pb-section"><div class="pb-sec-label"><span>Penerimaan</span><span>' + paymentPct + '%</span></div>' +
-      '<div class="pb-bar"><div class="pb-bar-fill" style="width:' + paymentPct + '%;background:var(--green)"></div></div>' +
-      '<div class="pb-values"><span class="in">' + rp(invLunas) + '</span><span style="color:var(--text3)">' + rp(invTotal) + '</span></div></div>' +
-      '</div></div>';
-  }).join('');
+function angkaProyek(p, per) {
+  var h = MK.hitung(per, { dasar: LR.dasar, proyek: p.id })[0];
+  // Uang masuk bisa membuat proyek tampak untung padahal biayanya sudah melebihi pekerjaan yang terpasang → beri tanda
+  var prog = LR.dasar === 'masuk' && LR.g === 'semua' && p.nilai && h.hppN ? p.nilai * p.progres / 100 - h.hppN : 0;
+  return { p: p, boncos: prog < 0 && h.kotor >= 0 ? prog : 0, pend: h.pend, biaya: h.hppN, laba: h.kotor, ho: h.ho, kosong: h.hpp[MK.data().akunKosong] || 0 };
 }
+function marginTeks(pend, laba) { return pend > 0 ? MK.persen(laba / pend * 100, 1) : '–'; }
+function labaTeks(n) { return '<span class="' + (n < 0 ? 'mk-rugi' : n > 0 ? 'mk-laba' : 'mk-nol') + '">' + (n ? MK.rp(n) : '–') + '</span>'; }
+function gambarDaftarLR(el) {
+  if (!document.getElementById('lr-q')) el.innerHTML = '<div class="mk-bar" id="lr-bar"></div><div class="mk-bar"><input class="form-input cari" id="lr-q" type="search" placeholder="Cari proyek atau klien" aria-label="Cari proyek"><span id="lr-status"></span><select class="form-input" id="lr-jenis" aria-label="Jenis"><option value="">Desain dan build</option><option value="Build">Build saja</option><option value="Desain">Desain saja</option></select><select class="form-input" id="lr-urut" aria-label="Urutan"><option value="rugi">Rugi paling besar dulu</option><option value="laba">Laba paling besar dulu</option><option value="pend">Pendapatan terbesar dulu</option><option value="biaya">Biaya terbesar dulu</option><option value="nama">Nama A–Z</option></select></div><div id="lr-kpi"></div><div id="lr-tabel"></div>';
+  var D = MK.data(), per = MK.periode(LR.g, LR.geser, 1);
+  document.getElementById('lr-bar').innerHTML = MK.seg('lr-g', [['minggu', 'Minggu'], ['bulan', 'Bulan'], ['kuartal', 'Kuartal'], ['tahun', 'Tahun'], ['semua', 'Semua waktu']], LR.g) + MK.navP(LR.g, LR.geser, per[0].label) + '<span class="isi"></span><span class="mk-lbl">Pendapatan dari</span>' + MK.seg('lr-dasar', [['masuk', 'Uang masuk'], ['progres', 'Progres lapangan']], LR.dasar);
+  document.getElementById('lr-jenis').value = LR.jenis; document.getElementById('lr-urut').value = LR.urut;
+  var cocok = D.proyek.filter(function (p) { return (!LR.jenis || (p.tahap === 'Build' ? 'Build' : 'Desain') === LR.jenis) && (!LR.q || (p.nama + ' ' + p.klien).toLowerCase().indexOf(LR.q) >= 0); });
+  var jml = { Aktif: 0, Hold: 0, Finish: 0, Cancel: 0 }; cocok.forEach(function (p) { jml[p.status] = (jml[p.status] || 0) + 1; });
+  document.getElementById('lr-status').innerHTML = MK.seg('lr-status', [['Aktif', 'Aktif ' + jml.Aktif], ['Hold', 'Hold ' + jml.Hold], ['Finish', 'Finish ' + jml.Finish], ['Cancel', 'Cancel ' + jml.Cancel], ['', 'Semua ' + cocok.length]], LR.status);
+  var arr = cocok.filter(function (p) { return !LR.status || p.status === LR.status; }).map(function (p) { return angkaProyek(p, per); });
+  var T = arr.reduce(function (t, x) { t.pend += x.pend; t.biaya += x.biaya; t.laba += x.laba; t.ho += x.ho; t.kosong += x.kosong; if (x.laba < 0) t.rugi++; return t; }, { pend: 0, biaya: 0, laba: 0, ho: 0, kosong: 0, rugi: 0 });
+  var ada = arr.filter(function (x) { return x.pend || x.biaya; }), sepi = arr.length - ada.length, U = LR.urut;
+  ada.sort(function (a, b) { return U === 'nama' ? a.p.nama.localeCompare(b.p.nama) : U === 'laba' ? b.laba - a.laba : U === 'pend' ? b.pend - a.pend : U === 'biaya' ? b.biaya - a.biaya : a.laba - b.laba; });
+  document.getElementById('lr-kpi').innerHTML = MK.kpi([
+    [LR.dasar === 'progres' ? 'Pendapatan (nilai terpasang)' : 'Uang masuk', MK.rp(T.pend), ada.length + ' proyek ada transaksi'],
+    ['Biaya proyek (HPP)', MK.rp(T.biaya), T.kosong ? MK.rp(T.kosong) + ' belum dikategorikan' : 'Semua sudah berkategori'],
+    [T.laba < 0 ? 'Rugi' : 'Laba', MK.rp(Math.abs(T.laba)), T.pend > 0 ? 'Margin ' + marginTeks(T.pend, T.laba) : '', T.laba < 0 ? 'rugi' : 'laba'],
+    ['Proyek rugi', String(T.rugi), 'dari ' + ada.length + ' proyek', T.rugi ? 'rugi' : '']]);
+  var h = '<div class="mk-card"><div class="h"><h2>Laba rugi per proyek</h2><span class="s">' + esc(per[0].label) + '</span></div>';
+  h += ada.length ? '<div class="mk-gulir"><table class="mk-tabel"><thead><tr><th>Proyek</th><th>Status</th><th class="n">Nilai kontrak</th><th class="n">RAP (HPP)</th><th class="n">Progres</th><th class="n">' + (LR.dasar === 'progres' ? 'Nilai terpasang' : 'Uang masuk') + '</th><th class="n">Biaya</th><th class="n">Laba rugi</th><th class="n">Margin</th></tr></thead><tbody>' + ada.map(function (x) {
+    var p = x.p;
+    return '<tr class="klik" tabindex="0" data-lr="' + esc(p.id) + '"><td><b>' + esc(p.nama) + '</b><small>' + esc([MK.jenis(p), p.klien].filter(Boolean).join(' · ')) + '</small></td><td><span class="mk-st ' + esc(p.status) + '">' + esc(p.status) + '</span></td><td class="n">' + (p.nilai ? MK.rp(p.nilai) : '<span class="mk-nol">–</span>') + '</td><td class="n">' + (p.rap ? MK.rp(p.rap) : '<span class="mk-nol">–</span>') + '</td><td class="n"><span class="mk-prog"><i><b style="width:' + Math.min(100, p.progres) + '%"></b></i>' + MK.persen(p.progres) + '</span></td><td class="n">' + (x.pend ? MK.rp(x.pend) : '<span class="mk-nol">–</span>') + '</td><td class="n">' + (x.biaya ? MK.rp(x.biaya) : '<span class="mk-nol">–</span>') + '</td><td class="n"><b>' + labaTeks(x.laba) + '</b>' + (x.boncos ? '<small class="mk-rugi">menurut progres ' + MK.rp(x.boncos) + '</small>' : '') + '</td><td class="n">' + marginTeks(x.pend, x.laba) + '</td></tr>';
+  }).join('') + '</tbody><tfoot><tr><td colspan="5">Total</td><td class="n">' + MK.rp(T.pend) + '</td><td class="n">' + MK.rp(T.biaya) + '</td><td class="n">' + labaTeks(T.laba) + '</td><td class="n">' + marginTeks(T.pend, T.laba) + '</td></tr></tfoot></table></div>' : '<div class="empty">Belum ada uang masuk atau biaya di periode ini.</div>';
+  var cat = [LR.dasar === 'progres' ? 'Pendapatan = nilai kontrak × kenaikan progres di periode ini.' : 'Pendapatan = uang yang benar-benar diterima dari klien, jadi DP dan termin di muka ikut terhitung. Pakai "Progres lapangan" untuk melihat untung rugi menurut pekerjaan yang sudah terpasang.'];
+  if (sepi) cat.push(sepi + ' proyek lain belum ada transaksi di periode ini.');
+  if (T.ho) cat.push('Setoran ke HO ' + MK.rp(T.ho) + ' tidak dihitung sebagai biaya.');
+  document.getElementById('lr-tabel').innerHTML = h + '<div class="mk-catatan">' + cat.join(' ') + '</div></div>';
+}
+function gambarRincian(el, p) {
+  var D = MK.data(), semua = MK.hitung(MK.periode('semua', 0, 1), { dasar: 'masuk', proyek: p.id })[0];
+  var build = p.tahap === 'Build', tautan = build ? 'moona-v2-projects.html?project=' + encodeURIComponent(p.id) : 'moona-v2-studio.html?proyek=' + encodeURIComponent(p.id);
+  var terpasang = p.nilai * p.progres / 100, labaProg = terpasang - semua.hppN, kira = p.progres >= 10 && p.nilai && semua.hppN ? p.nilai - semua.hppN / (p.progres / 100) : null;
+  var h = '<div class="mk-kep"><div><button type="button" class="mk-link" data-lr-semua>← Semua proyek</button><h1>' + esc(p.nama) + '</h1><span class="mk-st ' + esc(p.status) + '">' + esc(p.status) + '</span> <span class="mk-lbl" style="margin-left:6px">' + esc([MK.jenis(p), p.klien, p.mulai ? 'masuk ' + MK.tgl(p.mulai) : ''].filter(Boolean).join(' · ')) + '</span></div><div class="kanan"><a class="btn" style="text-decoration:none" href="' + tautan + '">' + (build ? 'Buka kartu proyek' : 'Buka di Studio desain') + '</a>' + (KELOLA ? '<button type="button" class="btn btn-primary" data-mk="biaya" data-proyek="' + esc(p.id) + '">+ Pengeluaran proyek ini</button>' : '') + '</div></div>';
+  h += MK.kpi([
+    [build ? 'Nilai kontrak (RAB)' : 'Nilai kontrak', p.nilai ? MK.rp(p.nilai) : 'Belum diisi', p.ditagih ? 'Ditagih ' + MK.rp(p.ditagih) + (p.piutang ? ', piutang ' + MK.rp(p.piutang) : '') : 'Belum ada tagihan'],
+    ['Uang masuk', MK.rp(semua.pend), p.nilai ? MK.persen(semua.pend / p.nilai * 100) + ' dari kontrak' : ''],
+    ['Biaya sampai hari ini', MK.rp(semua.hppN), semua.hpp[D.akunKosong] ? MK.rp(semua.hpp[D.akunKosong]) + ' belum dikategorikan' : semua.ho ? 'Di luar setoran HO ' + MK.rp(semua.ho) : semua.hppN ? '' : 'Belum ada catatan biaya'],
+    ['Uang masuk − biaya', MK.rp(semua.kotor), semua.pend ? 'Margin ' + marginTeks(semua.pend, semua.kotor) : 'Belum ada uang masuk', semua.kotor < 0 ? 'rugi' : semua.kotor > 0 ? 'laba' : ''],
+    [labaProg < 0 ? 'Rugi menurut progres' : 'Laba menurut progres', p.nilai ? MK.rp(Math.abs(labaProg)) : '–', p.nilai ? (kira === null ? 'Nilai terpasang ' + MK.rp(terpasang) : 'Perkiraan akhir: ' + (kira < 0 ? 'rugi ' : 'laba ') + MK.rp(Math.abs(kira))) : 'Isi nilai kontrak dulu', p.nilai && Math.round(labaProg) ? (labaProg < 0 ? 'rugi' : 'laba') : '']]);
+  var maks = Math.max(p.nilai, p.rap, semua.hppN, semua.pend, 1);
+  function band(nama, sub, n, w) { return '<div>' + nama + (sub ? '<small>' + sub + '</small>' : '') + '</div><div class="r"><i style="width:' + Math.max(n > 0 ? .6 : 0, n / maks * 100) + '%;background:' + w + '"></i></div><div class="a">' + (n ? MK.rp(n) : '<span class="mk-nol">–</span>') + '</div>'; }
+  if (build || p.rap) h += '<div class="mk-card"><div class="h"><h2>RAB, RAP, dan biaya nyata</h2><span class="s">progres lapangan ' + MK.persen(p.progres) + '</span></div><div class="b"><div class="mk-band">' +
+    band('Nilai kontrak (RAB)', ({ kontrak: 'nilai kontrak', RAB: 'dari total RAB', paket: 'dari paket desain', invoice: 'dari total tagihan' })[p.nilaiDari] || '', p.nilai, '#0F2A4F') +
+    band('RAP (HPP rencana)', p.rap && p.nilai ? 'margin rencana ' + MK.persen((p.nilai - p.rap) / p.nilai * 100) : p.rapItem ? p.rapTerisi + ' dari ' + p.rapItem + ' item terisi' : 'belum ada RAB', p.rap, '#7096CF') +
+    band('HPP semestinya', 'di progres ' + MK.persen(p.progres), p.hppProgres, '#406EB6') +
+    band('Biaya nyata', p.hppProgres ? (semua.hppN > p.hppProgres ? 'lebih ' + MK.rp(semua.hppN - p.hppProgres) + ' dari semestinya' : 'hemat ' + MK.rp(p.hppProgres - semua.hppN)) : '', semua.hppN, '#CF6036') + '</div></div>' +
+    (build && p.rapTerisi < p.rapItem || build && !p.rapItem ? '<div class="mk-catatan">RAP belum lengkap, jadi margin rencana belum akurat. <a class="mk-link" href="' + tautan + '">Isi RAP di kartu proyek</a></div>' : '') + '</div>';
+  var n = LR.dg === 'minggu' ? 8 : LR.dg === 'bulan' ? 6 : LR.dg === 'kuartal' ? 4 : 3, per = MK.periode(LR.dg, LR.dgeser, n), H = MK.hitung(per, { dasar: LR.dasar, proyek: p.id }), o = { dasar: LR.dasar, satu: true };
+  h += '<div class="mk-card"><div class="h"><h2>Laba rugi per ' + MK.NAMA_G[LR.dg] + '</h2><div class="kanan">' + MK.seg('lr-dasar', [['masuk', 'Uang masuk'], ['progres', build ? 'Progres lapangan' : 'Progres desain']], LR.dasar) + MK.seg('lr-dg', [['minggu', 'Minggu'], ['bulan', 'Bulan'], ['kuartal', 'Kuartal'], ['tahun', 'Tahun']], LR.dg) + MK.navP(LR.dg, LR.dgeser, per[0].label + ' s/d ' + per[n - 1].label) + '</div></div>' + MK.grafik(per, H, o) + MK.laporan(per, H, o) + '</div>';
+  var catatan = D.biaya.filter(function (b) { return b.pid === p.id; });
+  h += '<div class="mk-card"><div class="h"><h2>Catatan pengeluaran</h2><span class="s">' + catatan.length + ' catatan</span></div>' + MK.daftarBiaya(catatan, { tanpaProyek: true, kosong: 'Belum ada pengeluaran untuk proyek ini.' }) + '</div>';
+  el.innerHTML = h;
+}
+function bukaProyekLR(id) { LR.proyek = id; LR.dgeser = 0; history.pushState(null, '', id ? location.pathname + '?proyek=' + encodeURIComponent(id) : location.pathname); gambarKeuangan(); window.scrollTo(0, 0); }
+(function () {
+  var el = document.getElementById('tab-labarugi');
+  el.addEventListener('click', function (e) {
+    var s = e.target.closest('[data-seg] [data-v]'), n = e.target.closest('[data-nav]'), r = e.target.closest('[data-lr]');
+    if (s) {
+      var k = s.parentNode.getAttribute('data-seg'), v = s.getAttribute('data-v');
+      if (k === 'lr-g') { LR.g = v; LR.geser = 0; MK.ls('fp_g', v); } else if (k === 'lr-dasar') { LR.dasar = v; MK.ls('fp_dasar', v); } else if (k === 'lr-status') LR.status = v; else if (k === 'lr-dg') { LR.dg = v; LR.dgeser = 0; }
+      gambarKeuangan();
+    } else if (n) {
+      var d = +n.getAttribute('data-nav');
+      if (LR.proyek) LR.dgeser = d === 0 ? 0 : Math.min(0, LR.dgeser + d * (LR.dg === 'minggu' ? 4 : 1)); else LR.geser = d === 0 ? 0 : Math.min(0, LR.geser + d);
+      gambarKeuangan();
+    } else if (e.target.closest('[data-lr-semua]')) bukaProyekLR('');
+    else if (r) bukaProyekLR(r.getAttribute('data-lr'));
+  });
+  el.addEventListener('keydown', function (e) { var r = e.target.closest('tr[data-lr]'); if (r && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); bukaProyekLR(r.getAttribute('data-lr')); } });
+  el.addEventListener('input', function (e) { if (e.target.id === 'lr-q') { LR.q = e.target.value.trim().toLowerCase(); gambarKeuangan(); } });
+  el.addEventListener('change', function (e) { if (e.target.id === 'lr-jenis') LR.jenis = e.target.value; else if (e.target.id === 'lr-urut') LR.urut = e.target.value; else return; gambarKeuangan(); });
+})();
 
 // ════════ FORM INVOICE ════════
 var FORM_INV = { id: '', namaManual: false };
@@ -1207,67 +1174,6 @@ function simpanPengaturan() {
     .then(function () { SETEL = null; closeModal('modal-setel'); showToast('Pengaturan tersimpan'); })
     .catch(function (e) { setText('st-error', moonaPesanError(e)); })
     .then(function () { b.disabled = false; b.textContent = 'Simpan'; });
-}
-
-// ════════ PENGELUARAN ════════
-// Setiap simpan = 1 catatan baru; biaya proyek = jumlah semua catatan. Angka salah → ubah catatannya (✎),
-// bukan menambah catatan baru, supaya biaya tidak dobel.
-var CF_EDIT = '';
-function cfById(id) { for (var i = 0; i < cashflows.length; i++) if (p(cashflows[i],'ID') === id) return cashflows[i]; return null; }
-function openCashflowForm(id) {
-  var cf = id ? cfById(id) : null;
-  CF_EDIT = cf ? p(cf,'ID') : '';
-  setText('cf-judul', cf ? 'Ubah catatan pengeluaran' : 'Catat pengeluaran');
-  document.getElementById('cf-hint').style.display = cf ? 'none' : '';
-  document.getElementById('cf-tgl').value = cf ? (moonaISODate(p(cf,'Tanggal')) || moonaToday()) : moonaToday();
-  document.getElementById('cf-periode').value = cf ? p(cf,'Minggu') : '';
-  document.getElementById('cf-project').value = cf ? p(cf,'Project_ID') : '';
-  var kat = document.getElementById('cf-kategori'), k = cf ? p(cf,'Kategori') : '';
-  if (k && !Array.prototype.some.call(kat.options, function (o) { return o.value === k; })) kat.insertAdjacentHTML('beforeend', '<option>' + esc(k) + '</option>');
-  kat.value = k;
-  document.getElementById('cf-keluar').value = cf ? num(p(cf,'Keluar')) : '';
-  document.getElementById('cf-ket').value = cf ? p(cf,'Keterangan') : '';
-  document.getElementById('save-cf-btn').textContent = cf ? 'Simpan perubahan' : 'Simpan';
-  cfCekDobel();
-  openModal('modal-cf');
-}
-// Info catatan yang sudah ada untuk proyek terpilih + peringatan kalau periodenya sudah pernah dicatat
-function cfCekDobel() {
-  var el = document.getElementById('cf-info'), pid = val('cf-project'), per = val('cf-periode').trim().toLowerCase();
-  var nom = num(val('cf-keluar'));
-  setText('cf-keluar-teks', nom > 0 ? rpFull(nom) : '');
-  var list = cashflows.filter(function (c) { return (p(c,'Project_ID') || '') === pid && p(c,'ID') !== CF_EDIT && num(p(c,'Keluar')) > 0; });
-  if (!list.length) { el.style.display = 'none'; return; }
-  var total = 0; list.forEach(function (c) { total += num(p(c,'Keluar')); });
-  var pr = projById(pid), nama = pr ? p(pr,'NamaProyek') : 'Umum / overhead';
-  var h = 'Sudah tercatat untuk <strong>' + esc(nama) + '</strong>: ' + list.length + ' catatan, total <strong>' + rpFull(total) + '</strong>.';
-  var sama = per ? list.filter(function (c) { return p(c,'Minggu').trim().toLowerCase() === per; }) : [];
-  if (sama.length) {
-    var s = sama[sama.length - 1];
-    h += '<div class="cf-warn">Periode "' + esc(p(s,'Minggu')) + '" sudah ada: ' + rpFull(p(s,'Keluar')) + (p(s,'Kategori') ? ' (' + esc(p(s,'Kategori')) + ')' : '') +
-      '. Kalau angka baru ini menggantikan angka itu, <a onclick="openCashflowForm(\'' + esc(p(s,'ID')) + '\')">ubah catatan itu</a> supaya biaya tidak terhitung dua kali.</div>';
-  }
-  el.innerHTML = h; el.style.display = 'block';
-}
-function saveCashflow() {
-  var tgl = val('cf-tgl'), keluar = val('cf-keluar'), projectId = val('cf-project'), periode = val('cf-periode').trim(), ket = val('cf-ket').trim(), kategori = val('cf-kategori');
-  if (!tgl || !(num(keluar) > 0)) { showToast('Isi tanggal dan nominal'); return; }
-  if (!CF_EDIT && cashflows.some(function (c) {
-    return (p(c,'Project_ID') || '') === projectId && p(c,'Minggu').trim().toLowerCase() === periode.toLowerCase() && num(p(c,'Keluar')) === num(keluar);
-  }) && !confirm('Sudah ada catatan dengan proyek, periode, dan nominal yang sama.\n\nTetap simpan sebagai catatan baru? (Biayanya akan terhitung dua kali.)')) return;
-  var b = document.getElementById('save-cf-btn'), ubah = !!CF_EDIT;
-  b.textContent = 'Menyimpan...'; b.disabled = true;
-  var body = { tgl: tgl, kategori: kategori, projectId: projectId, minggu: periode, keluar: keluar, ket: ket };
-  postApi(Object.assign(ubah ? { action: 'updateCashflow', id: CF_EDIT } : { action: 'addCashflow' }, body))
-    .then(function () { closeModal('modal-cf'); showToast(ubah ? 'Catatan pengeluaran diubah' : 'Pengeluaran tercatat'); return loadCashflows().then(function () { renderCashflows(); updateStats(); renderProyek(); }); })
-    .catch(function (e) { showToast('Gagal: ' + moonaPesanError(e)); })
-    .then(function () { b.textContent = ubah ? 'Simpan perubahan' : 'Simpan'; b.disabled = false; });
-}
-function deleteCf(id) {
-  if (!confirm('Hapus pengeluaran ini?')) return;
-  postApi({ action: 'deleteCashflow', id: id })
-    .then(function () { showToast('Dihapus'); return loadCashflows().then(function () { renderCashflows(); updateStats(); }); })
-    .catch(function (e) { showToast('Gagal: ' + moonaPesanError(e)); });
 }
 </script>
 </body>

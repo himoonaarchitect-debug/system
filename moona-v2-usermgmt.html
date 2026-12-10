@@ -166,7 +166,7 @@ tbody tr:hover td{background:#fcfbf9}
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="moona-ui.css?v=15">
+<link rel="stylesheet" href="moona-ui.css?v=16">
 </head>
 <body>
 <div class="app">
@@ -333,7 +333,7 @@ tbody tr:hover td{background:#fcfbf9}
 </div>
 
 <div class="toast" id="toast"></div>
-<script src="moona-core.js?v=15"></script>
+<script src="moona-core.js?v=16"></script>
 <script>
 var API = MOONA_API;
 
@@ -657,6 +657,8 @@ function saveRole(){
   var mods=MOONA_MODULES.filter(function(m){return e.levels[m.key];}).map(function(m){return m.key+':'+e.levels[m.key];});
   // pertahankan token modul lain yang mungkin tidak dikenal halaman ini
   var r=findRole(e.role);
+  // Finance perusahaan terbuka otomatis untuk Owner & Finance; kalau sengaja ditutup, simpan sebagai 'none'
+  if((e.role==='Owner'||e.role==='Finance') && !e.levels.keuangan) mods.push('keuangan:none');
   (r.modules||[]).forEach(function(k){ if(!moonaFileOf(k) || !MOONA_MODULES.some(function(m){return m.key===k;})) mods.push(k+':'+((r.levels&&r.levels[k])||'manage')); });
   post('saveRoleAccess',{role:e.role,modules:mods,defaultModule:e.def}).then(function(d){
     if(d.status==='ok'){ showToast('Role '+e.role+' disimpan — berlaku untuk '+usersInRole(e.role).length+' orang'); editRole=null; reloadAll(); }

@@ -1,0 +1,152 @@
+/* MOONA KEUANGAN — tampilan bersama Finance proyek & Finance perusahaan. Dimuat SETELAH moona-ui.css. */
+[hidden]{display:none!important}
+.mk-bar{display:flex;gap:8px 10px;align-items:center;flex-wrap:wrap;margin-bottom:16px}
+.mk-bar .form-input{width:auto;min-height:38px}
+.mk-bar .cari{flex:1 1 220px;max-width:320px}
+.mk-bar .isi{flex:1}
+.mk-lbl{font-size:12.5px;color:var(--text3);font-weight:600}
+.mk-seg{display:inline-flex;background:#E9EEF6;border-radius:9px;padding:3px;gap:2px;max-width:100%;overflow-x:auto;scrollbar-width:none}
+.mk-seg::-webkit-scrollbar{display:none}
+.mk-seg button{border:0;background:none;padding:6px 13px;min-height:32px;border-radius:7px;font-size:12.5px;font-weight:600;color:var(--text2);cursor:pointer;white-space:nowrap}
+.mk-seg button[aria-pressed="true"]{background:#fff;color:var(--text);box-shadow:0 1px 2px rgba(10,29,58,.14)}
+.mk-nav{display:inline-flex;align-items:center;border:1px solid var(--border2);border-radius:9px;background:#fff;min-height:38px}
+.mk-nav b{font-size:13px;font-weight:650;padding:0 6px;white-space:nowrap}
+.mk-nav button{border:0;background:none;width:36px;height:36px;font-size:18px;line-height:1;color:var(--text2);cursor:pointer;border-radius:8px}
+.mk-nav button:hover:not(:disabled){background:var(--mx-head);color:var(--text)}
+.mk-nav button:disabled{opacity:.3;cursor:default}
+.mk-link{border:0;background:none;padding:4px 0;font-size:13px;font-weight:600;color:var(--brand);cursor:pointer;text-decoration:none}
+.mk-link:hover{text-decoration:underline}
+.mk-kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(205px,1fr));gap:12px;margin-bottom:18px}
+.mk-kpi>div{background:#fff;border:1px solid var(--border);border-radius:12px;padding:15px 18px;min-width:0}
+.mk-kpi .l{font-size:12.5px;font-weight:600;color:var(--text2)}
+.mk-kpi .v{font-size:21px;font-weight:700;letter-spacing:-.02em;margin:3px 0 2px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.mk-kpi .v.rugi,.mk-min,.mk-rugi{color:var(--red)}
+.mk-kpi .v.laba,.mk-laba{color:var(--green)}
+.mk-kpi .n{font-size:12px;color:var(--text3);line-height:1.45}
+.mk-nol{color:#B4BFCE}
+.mk-card{background:#fff;border:1px solid var(--border);border-radius:12px;margin-bottom:18px;overflow:hidden}
+.mk-card>.h{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;padding:15px 18px;border-bottom:1px solid var(--border)}
+.mk-card>.h h2{font-size:15px;font-weight:700;margin:0}
+.mk-card>.h .s{font-size:12.5px;color:var(--text3)}
+.mk-card>.h .kanan{margin-left:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.mk-card>.b{padding:16px 18px}
+.mk-gulir{overflow-x:auto}
+.mk-catatan{font-size:12.5px;color:var(--text3);line-height:1.55;padding:12px 18px;border-top:1px solid var(--border)}
+.mk-peringatan{display:flex;gap:10px 14px;align-items:center;flex-wrap:wrap;background:var(--amber-bg);color:#6E480B;border-radius:12px;padding:13px 16px;margin-bottom:16px;font-size:13px;line-height:1.5}
+.mk-peringatan>div{flex:1 1 320px}
+.mk-peringatan .btn{background:#fff}
+
+/* Laporan laba rugi */
+.mk-lap{border-collapse:separate;border-spacing:0;width:100%;font-size:13px;font-variant-numeric:tabular-nums}
+.mk-lap th,.mk-lap td{padding:9px 14px;text-align:right;white-space:nowrap;border-bottom:1px solid #EEF2F7;background:#fff}
+.mk-lap thead th{font-size:12px;font-weight:600;color:var(--text2);background:var(--mx-head);border-bottom:1px solid var(--border);vertical-align:bottom}
+.mk-lap thead small{display:block;font-weight:500;color:var(--text3);font-size:11px}
+.mk-lap th:first-child{text-align:left;position:sticky;left:0;z-index:1;min-width:210px;border-right:1px solid var(--border);font-weight:500;color:var(--text)}
+.mk-lap tbody th small{display:block;font-size:11.5px;color:var(--text3);font-weight:400}
+.mk-lap .kepala th,.mk-lap .kepala td{font-weight:650}
+.mk-lap .anak th{padding-left:30px;color:var(--text2)}.mk-lap .anak td{color:var(--text2)}
+.mk-lap .anak.tanda th{color:var(--amber)}
+.mk-lap .hasil th,.mk-lap .hasil td{font-weight:700;background:#F2F6FC!important;border-top:1px solid var(--border2)}
+.mk-lap .hasil.bersih th,.mk-lap .hasil.bersih td{background:#E6EEFA!important}
+.mk-lap .margin th,.mk-lap .margin td{font-size:12px;color:var(--text3)}
+.mk-lap .tot{font-weight:650;border-left:1px solid var(--border)}
+.mk-lap thead .kini{color:var(--brand)}
+.mk-lap td .mk-min{font-weight:inherit}
+
+/* Tabel umum */
+.mk-tabel{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+.mk-tabel th{font-size:12px;font-weight:600;color:var(--text3);background:var(--mx-head);padding:10px 14px;text-align:left;white-space:nowrap;border-bottom:1px solid var(--border)}
+.mk-tabel td{padding:11px 14px;border-bottom:1px solid var(--border);vertical-align:middle}
+.mk-tabel .n{text-align:right;white-space:nowrap}
+.mk-tabel small{display:block;font-size:12px;color:var(--text3);font-weight:400}
+.mk-tabel small.mk-rugi{color:var(--red)}
+.mk-tabel .tg{white-space:nowrap}
+.mk-tabel .kt{min-width:150px;max-width:320px;overflow-wrap:anywhere;color:var(--text2)}
+.mk-tabel tr.klik{cursor:pointer}
+.mk-tabel tr.klik:focus-visible{outline:2px solid var(--brand);outline-offset:-2px}
+.mk-tabel tfoot td,.mk-tabel tr.jml td{font-weight:700;background:var(--mx-head);border-bottom:0}
+.mk-tabel td.sel button{border:0;background:none;font:inherit;color:inherit;cursor:pointer;padding:3px 7px;margin:-3px -7px;border-radius:6px}
+.mk-tabel td.sel button:hover{background:var(--brand-bg);color:var(--brand)}
+.mk-tabel td.sel button[aria-pressed="true"]{background:var(--brand);color:#fff}
+.mk-tabel th:first-child,.mk-tabel td:first-child{padding-left:18px}
+.mk-matriks td:first-child,.mk-matriks th:first-child{position:sticky;left:0;background:#fff;min-width:190px;max-width:260px;border-right:1px solid var(--border);z-index:1}
+.mk-matriks thead th:first-child,.mk-matriks tr.jml td:first-child{background:var(--mx-head)}
+.mk-matriks th .kini{color:var(--brand)}
+.mk-akun{font-family:inherit;font-size:12.5px;padding:6px 8px;border:1px solid var(--border2);border-radius:8px;background:#fff;color:var(--text);max-width:190px;min-height:32px}
+.mk-akun.kosong{border-color:#E2B45C;background:var(--amber-bg);color:#6E480B}
+.mk-aksi{display:inline-flex;gap:12px}
+.mk-aksi button{border:0;background:none;padding:4px 0;font-size:12.5px;font-weight:600;color:var(--text2);cursor:pointer}
+.mk-aksi button:hover{color:var(--brand)}.mk-aksi button.hapus:hover{color:var(--red)}
+.mk-lagi{padding:12px 18px;font-size:12.5px;color:var(--text3)}
+.mk-st{display:inline-block;font-size:11.5px;font-weight:600;padding:2px 10px;border-radius:999px;background:var(--gray-bg);color:var(--gray)}
+.mk-st.Aktif{background:var(--green-bg);color:var(--green)}.mk-st.Hold{background:var(--amber-bg);color:var(--amber)}.mk-st.Finish{background:var(--blue-bg);color:var(--blue)}.mk-st.Cancel{background:var(--red-bg);color:var(--red)}
+.mk-prog{display:flex;align-items:center;gap:8px;min-width:92px;justify-content:flex-end}
+.mk-prog i{flex:0 0 54px;height:6px;border-radius:3px;background:#E6ECF5;overflow:hidden;display:block}
+.mk-prog i b{display:block;height:100%;background:var(--brand);border-radius:3px}
+
+/* Grafik batang */
+.mk-graf{padding:14px 18px 12px}
+.mk-leg{display:flex;gap:18px;font-size:12px;color:var(--text2);margin-bottom:12px}
+.mk-leg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px}
+.mk-bars{display:flex;gap:4px;align-items:stretch;overflow-x:auto}
+.mk-gr{flex:1 0 74px;display:flex;flex-direction:column;align-items:center;border-radius:8px;padding:4px 2px 6px;text-align:center}
+.mk-gr:hover,.mk-gr:focus-visible{background:#F4F7FC}
+.mk-gb{height:168px;display:flex;align-items:flex-end;gap:2px;justify-content:center;width:100%;border-bottom:1px solid var(--border2)}
+.mk-gb i{width:20px;max-width:34%;border-radius:4px 4px 0 0;display:block}
+.mk-gr .x{font-size:11.5px;color:var(--text2);margin-top:7px;white-space:nowrap}
+.mk-gr .l{font-size:11.5px;font-weight:600;color:var(--green);white-space:nowrap}.mk-gr .l.rugi{color:var(--red)}
+.mk-tip{position:fixed;z-index:300;background:var(--mx-cyan-900);color:#fff;border-radius:9px;padding:9px 12px;font-size:12px;line-height:1.55;white-space:pre;pointer-events:none;opacity:0;font-variant-numeric:tabular-nums}
+.mk-tip.on{opacity:1}
+
+/* Perbandingan RAB, RAP, biaya */
+.mk-band{display:grid;grid-template-columns:minmax(150px,230px) minmax(60px,1fr) auto;gap:12px 16px;align-items:center;font-size:13px}
+.mk-band .r{height:12px;border-radius:4px;background:#EDF1F8;overflow:hidden}
+.mk-band .r i{display:block;height:100%;border-radius:4px}
+.mk-band .a{text-align:right;font-weight:650;font-variant-numeric:tabular-nums;white-space:nowrap}
+.mk-band small{display:block;font-size:12px;color:var(--text3)}
+.mk-kep{display:flex;gap:10px 16px;align-items:flex-start;flex-wrap:wrap;margin-bottom:16px}
+.mk-kep h1{font-size:22px;font-weight:700;letter-spacing:-.02em;margin:2px 0 6px}
+.mk-kep .kanan{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+.mk-chip{display:inline-flex;align-items:center;gap:8px;background:var(--brand-bg);color:var(--mx-blue-700);border-radius:999px;padding:5px 8px 5px 13px;font-size:12.5px;font-weight:600}
+.mk-chip button{border:0;background:none;color:inherit;cursor:pointer;font-size:13px;padding:2px 5px}
+
+/* Formulir */
+.mk-info{background:var(--brand-bg);border-radius:10px;padding:11px 13px;font-size:13px;line-height:1.5;margin-bottom:14px;color:var(--mx-blue-700)}
+.mk-br{display:grid;grid-template-columns:minmax(0,1.15fr) 145px minmax(0,1.3fr) 30px;gap:8px;margin-bottom:8px;align-items:center}
+.mk-br.op{grid-template-columns:minmax(0,1.1fr) 135px minmax(0,1fr) auto 30px}
+.mk-br .num{text-align:right;font-variant-numeric:tabular-nums}
+.mk-x{width:30px;height:34px;border:0;background:none;color:var(--text3);cursor:pointer;border-radius:8px}.mk-x:hover{background:var(--red-bg);color:var(--red)}
+.mk-sebar{font-size:12px;color:var(--text2);display:flex;gap:5px;align-items:center;white-space:nowrap;cursor:pointer}
+.mk-total{display:flex;justify-content:space-between;align-items:baseline;border-top:1px solid var(--border);margin-top:14px;padding-top:12px;font-size:13px;color:var(--text2)}
+.mk-total b{font-size:18px;color:var(--text);font-variant-numeric:tabular-nums}
+.mk-err{margin-top:12px;background:var(--red-bg);color:var(--red);border-radius:9px;padding:10px 12px;font-size:13px}
+.mk-coa{display:grid;grid-template-columns:90px minmax(0,1fr) 110px;gap:8px;align-items:center;margin-bottom:8px}
+.mk-dua{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start}
+@media(max-width:900px){.mk-dua{grid-template-columns:1fr}}
+#lr-status{display:block;max-width:100%;min-width:0}
+@media(max-width:768px){
+  .mk-bar .isi{display:none}
+  .mk-bar>.mk-seg,#lr-status,#lr-status .mk-seg{width:100%}
+  .mk-bar .mk-seg button{flex:1 0 auto;padding:6px 9px}
+  .mk-bar>.mk-lbl{width:100%;margin-bottom:-4px}
+  .mk-bar .cari{flex:1 1 100%;max-width:none}
+  .mk-bar .form-input:not(.cari){flex:1 1 140px;min-width:0}
+  .mk-kpi{grid-template-columns:1fr 1fr;gap:10px}
+  .mk-kpi>div{padding:12px 13px}
+  .mk-kpi .v{font-size:16px}
+  .mk-lap th,.mk-lap td{padding:8px 10px}
+  .mk-lap th:first-child{min-width:132px;max-width:150px;white-space:normal}
+  .mk-lap .anak th{padding-left:18px}
+  .mk-matriks td:first-child,.mk-matriks th:first-child{min-width:130px;max-width:150px}
+  .mk-tabel td,.mk-tabel th{padding:9px 10px}
+  .mk-tabel th:first-child,.mk-tabel td:first-child{padding-left:14px}
+  .mk-band{grid-template-columns:1fr auto;gap:4px 12px}
+  .mk-band .r{grid-column:1/-1;grid-row:auto;margin-bottom:8px}
+  .mk-band .a{grid-column:2}
+  .mk-br,.mk-br.op{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 30px;padding:10px;border:1px solid var(--border);border-radius:10px}
+  .mk-br [data-f=ket]{grid-column:1/3;grid-row:2}
+  .mk-br .mk-x{grid-column:3;grid-row:1}
+  .mk-br .mk-sebar{grid-column:1/-1;grid-row:3}
+  .mk-kep h1{font-size:19px}.mk-kep .kanan{margin-left:0;width:100%}.mk-kep .kanan .btn{flex:1;justify-content:center;text-align:center}
+  .mk-coa{grid-template-columns:74px minmax(0,1fr) 24px}.mk-coa .mk-sebar{font-size:0}.mk-coa .form-input{padding-left:9px;padding-right:9px;font-size:15px}
+}

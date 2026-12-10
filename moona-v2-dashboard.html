@@ -92,7 +92,7 @@ body{background:var(--bg);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="moona-ui.css?v=15">
+<link rel="stylesheet" href="moona-ui.css?v=16">
 </head>
 <body>
 <div class="app">
@@ -164,8 +164,14 @@ body{background:var(--bg);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI
     </a>
     <a class="mod-card" href="moona-v2-finance.html">
       <div class="mod-icon" style="background:var(--amber-bg)">FN</div>
-      <div class="mod-name">Finance</div>
-      <div class="mod-desc">Invoice, cashflow per proyek</div>
+      <div class="mod-name">Finance proyek</div>
+      <div class="mod-desc">Laba rugi per proyek, invoice, pengeluaran</div>
+      <div class="mod-badge" style="background:var(--amber-bg);color:var(--amber)">Buka →</div>
+    </a>
+    <a class="mod-card" href="moona-v2-keuangan.html">
+      <div class="mod-icon" style="background:var(--amber-bg)">FP</div>
+      <div class="mod-name">Finance perusahaan</div>
+      <div class="mod-desc">Laba rugi Moona, opex, pengeluaran mingguan</div>
       <div class="mod-badge" style="background:var(--amber-bg);color:var(--amber)">Buka →</div>
     </a>
     <a class="mod-card" href="moona-v2-content.html">
@@ -227,7 +233,7 @@ body{background:var(--bg);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI
 </div>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-<script src="moona-core.js?v=15"></script>
+<script src="moona-core.js?v=16"></script>
 <script>
 const API=MOONA_API;
 

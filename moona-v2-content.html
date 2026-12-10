@@ -231,11 +231,73 @@ textarea.form-input{resize:vertical;min-height:50px;line-height:1.5}
 .lv-hitung b{color:var(--text)}
 @media(max-width:1024px){.lv-kpi{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:768px){.lv-kpi{grid-template-columns:repeat(2,minmax(0,1fr))}.lv-minggu{gap:3px;padding:10px 8px}}
+/* ── Analisa TikTok & Google review (V49) ── */
+.kt-judul{font-size:15px;font-weight:700;margin:2px 0 10px;display:flex;gap:8px;align-items:baseline}
+.kt-judul span{font-size:12.5px;font-weight:500;color:var(--text3)}
+.kt-kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));background:#fff;border:1px solid var(--border);border-radius:12px;overflow:hidden;margin-bottom:14px}
+.kt-k{padding:15px 18px;box-shadow:-1px 0 0 var(--border),0 -1px 0 var(--border);min-width:0}
+.kt-k .l{font-size:12.5px;font-weight:600;color:var(--text2)}
+.kt-k .v{font-size:25px;font-weight:700;letter-spacing:-.02em;line-height:1.2;margin-top:4px}
+.kt-k .n{font-size:12px;color:var(--text3);margin-top:3px;line-height:1.4}
+.kt-k .n.ok,.kt-tabel small.ok{color:var(--green)}.kt-k .n.bad,.kt-tabel small.bad{color:var(--red)}
+.kt-bt5{color:#D9932B;font-size:.8em}
+.kt-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(310px,1fr));gap:12px;margin-bottom:14px}
+.kt-grid.satu{grid-template-columns:minmax(0,1fr)}
+.kt-grid .card{margin:0}
+.kt-grafik{padding:15px 18px 12px;min-width:0}
+.kt-gh{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+.kt-gh b{font-size:14px;font-weight:700}
+.kt-gh b small{font-size:12.5px;color:var(--text3);font-weight:500;margin-left:3px}
+.kt-gh>span{font-size:12px;color:var(--text3)}
+.kt-gh-pad{padding:13px 18px;border-bottom:1px solid var(--border);align-items:center}
+.kt-alat{display:flex;gap:8px;flex-wrap:wrap}
+.kt-alat .form-input{width:auto;min-height:34px;font-size:13px;padding-top:5px;padding-bottom:5px}
+.kt-bar{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:6px;margin-top:22px}
+.kt-bar.rapat{gap:2px}
+.kt-b{display:flex;flex-direction:column;min-width:0;outline:none;cursor:default}
+.kt-bt{height:112px;display:flex;align-items:flex-end;justify-content:center;border-bottom:1px solid var(--border2)}
+.kt-bt i{display:block;width:100%;max-width:24px;background:#406EB6;border-radius:4px 4px 0 0;position:relative}
+.kt-bt i.redup{background:#C4D5EE}
+.kt-b:hover .kt-bt i,.kt-b:focus-visible .kt-bt i{background:#2B5392}
+.kt-bt em{position:absolute;bottom:calc(100% + 3px);left:50%;transform:translateX(-50%);font-style:normal;font-size:11px;font-weight:700;color:var(--text);white-space:nowrap}
+.kt-b>span{font-size:10.5px;color:var(--text3);text-align:center;margin-top:5px;height:15px;white-space:nowrap;overflow:visible;display:flex;justify-content:center}
+.kt-tip{position:fixed;z-index:90;background:#0F2A4F;color:#fff;font-size:12px;font-weight:600;padding:6px 10px;border-radius:8px;pointer-events:none;opacity:0;transition:opacity .1s;max-width:260px}
+.kt-tip.on{opacity:1}
+.kt-saran{padding:15px 18px;margin-bottom:14px}
+.kt-saran ol{margin:12px 0 0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:14px 22px;counter-reset:s}
+.kt-saran li{counter-increment:s;position:relative;padding-left:32px;font-size:13px;line-height:1.5;color:var(--text2)}
+.kt-saran li::before{content:counter(s);position:absolute;left:0;top:0;width:22px;height:22px;border-radius:50%;background:#EEF3FB;color:#2B5392;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center}
+.kt-saran li b{display:block;color:var(--text);font-size:13.5px}
+.kt-tabel{font-size:13px;width:100%}
+.kt-tabel th.r,.kt-tabel td.r{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.kt-tabel td small{display:block;font-size:11.5px;color:var(--text3);font-weight:500}
+.kt-tabel .jd{min-width:230px;max-width:380px}
+.kt-tabel .jd a{color:var(--text);font-weight:600;text-decoration:none;line-height:1.4}
+.kt-tabel .jd a:hover{color:var(--brand);text-decoration:underline}
+.kt-tabel .lm{color:var(--text3)}
+.kt-link{border:0;background:none;padding:0;color:var(--brand);font:inherit;font-size:12.5px;font-weight:600;cursor:pointer;white-space:nowrap}
+.kt-link.abu{color:var(--text2);text-decoration:underline;text-underline-offset:2px}
+.kt-lagi{padding:12px;text-align:center;border-top:1px solid var(--border)}
+.kt-tipe{display:flex;gap:6px 16px;flex-wrap:wrap;padding:12px 18px;border-top:1px solid var(--border);font-size:12.5px;color:var(--text2)}
+.kt-tipe b{color:var(--text)}.kt-tipe i{font-style:normal;color:var(--text3)}
+.kt-kosong{padding:34px 28px;text-align:center}
+.kt-kosong b{font-size:16px}
+.kt-kosong p{max-width:56ch;margin:8px auto 16px;font-size:13.5px;color:var(--text2);line-height:1.55}
+.tu-drop{display:block;border:1.5px dashed var(--border2);border-radius:12px;padding:26px 18px;text-align:center;font-size:13.5px;color:var(--text2);line-height:1.5;position:relative;background:var(--mx-head,#F7F9FC)}
+.tu-drop.on{border-color:var(--brand);background:#EEF3FB}
+.tu-drop b{display:block;color:var(--text);font-size:14.5px;margin-bottom:3px}
+.tu-drop input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.tu-ring{display:grid;gap:8px;margin-top:14px}
+.tu-ring div{display:flex;justify-content:space-between;gap:10px;font-size:13px;padding:9px 12px;background:var(--green-bg);border-radius:8px;color:var(--green)}
+.tu-ring span{color:var(--text2)}
+.tk-op{display:flex;gap:10px;align-items:flex-start;padding:9px 4px;border-bottom:1px solid var(--border);cursor:pointer;font-size:13px}
+.tk-op b{display:block;font-weight:600}.tk-op small{color:var(--text3);font-size:12px}
+.cn-tt{display:block;font-size:10.5px;font-weight:600;color:#2B5392;margin-top:5px}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="moona-ui.css?v=15">
+<link rel="stylesheet" href="moona-ui.css?v=16">
 </head>
 <body>
 <div class="app">
@@ -290,6 +352,8 @@ textarea.form-input{resize:vertical;min-height:50px;line-height:1.5}
     <div class="tab active" onclick="switchTab('board',this)">Pipeline Board</div>
     <div class="tab" onclick="switchTab('calendar',this)">Calendar</div>
     <div class="tab" onclick="switchTab('metrics',this)">KPI Sosmed</div>
+    <div class="tab" id="tab-btn-tiktok" onclick="switchTab('tiktok',this)">Analisa TikTok</div>
+    <div class="tab" id="tab-btn-review" onclick="switchTab('review',this)">Google review</div>
     <div class="tab" id="tab-btn-live" onclick="switchTab('live',this)">Live TikTok</div>
   </div>
 
@@ -351,6 +415,17 @@ textarea.form-input{resize:vertical;min-height:50px;line-height:1.5}
         </table>
       </div>
     </div>
+  </div>
+
+  <!-- ANALISA TIKTOK -->
+  <div id="tab-tiktok" style="display:none">
+    <div class="lv-bar"><span style="font-size:12.5px;color:var(--text3)" id="tt-ket"></span><button class="btn btn-primary" type="button" id="tt-unggah" style="margin-left:auto" hidden>Unggah CSV TikTok</button></div>
+    <div id="tt-isi"></div>
+  </div>
+  <!-- GOOGLE REVIEW -->
+  <div id="tab-review" style="display:none">
+    <div class="lv-bar"><span style="font-size:12.5px;color:var(--text3)">Catat rating &amp; jumlah ulasan dari Google Maps seminggu sekali</span><button class="btn btn-primary" type="button" id="gr-tambah" style="margin-left:auto" hidden>+ Catat ulasan</button></div>
+    <div id="gr-isi"></div>
   </div>
 
   <!-- LIVE TIKTOK TAB -->
@@ -551,8 +626,49 @@ textarea.form-input{resize:vertical;min-height:50px;line-height:1.5}
   </div>
 </div>
 
+<!-- MODAL UNGGAH TIKTOK -->
+<div class="modal-overlay" id="modal-tiktok">
+  <div class="modal">
+    <div class="modal-header"><span class="modal-title">Unggah CSV TikTok</span><button class="modal-close" onclick="closeModal('modal-tiktok')" aria-label="Tutup">✕</button></div>
+    <div class="modal-body">
+      <label class="tu-drop" id="tu-drop"><b>Taruh file di sini, atau klik untuk memilih</b>ZIP atau CSV dari TikTok Studio: Overview, Content, Viewers, Followers.<br>Boleh banyak sekaligus, ZIP tidak perlu diekstrak.<input type="file" id="tu-file" accept=".zip,.csv" multiple aria-label="Pilih file CSV TikTok"></label>
+      <div id="tu-hasil"></div>
+      <div id="tu-err" class="lv-info bad" style="margin:12px 0 0" hidden></div>
+    </div>
+    <div class="modal-footer"><button class="btn" onclick="closeModal('modal-tiktok')">Batal</button><button class="btn btn-primary" id="tu-simpan" disabled>Simpan &amp; analisa</button></div>
+  </div>
+</div>
+<!-- MODAL TAUTKAN VIDEO -->
+<div class="modal-overlay" id="modal-taut">
+  <div class="modal">
+    <div class="modal-header"><span class="modal-title">Tautkan ke konten di planner</span><button class="modal-close" onclick="closeModal('modal-taut')" aria-label="Tutup">✕</button></div>
+    <div class="modal-body">
+      <div id="tk-video" style="font-size:13px;line-height:1.5;margin-bottom:12px;color:var(--text2)"></div>
+      <div id="tk-list" style="max-height:46vh;overflow-y:auto"></div>
+      <div id="tk-err" class="lv-info bad" style="margin:12px 0 0" hidden></div>
+    </div>
+    <div class="modal-footer"><button class="btn" onclick="closeModal('modal-taut')">Batal</button><button class="btn btn-primary" id="tk-simpan">Tautkan</button></div>
+  </div>
+</div>
+<!-- MODAL GOOGLE REVIEW -->
+<div class="modal-overlay" id="modal-review">
+  <div class="modal" style="max-width:460px">
+    <div class="modal-header"><span class="modal-title" id="gf-judul">Catat Google review</span><button class="modal-close" onclick="closeModal('modal-review')" aria-label="Tutup">✕</button></div>
+    <div class="modal-body">
+      <div class="form-group"><label class="form-label" for="gf-tgl">Tanggal dicek</label><input id="gf-tgl" class="form-input" type="date"></div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label" for="gf-rating">Rating <span class="req">*</span></label><input id="gf-rating" class="form-input" inputmode="decimal" maxlength="4"></div>
+        <div class="form-group"><label class="form-label" for="gf-jumlah">Jumlah ulasan <span class="req">*</span></label><input id="gf-jumlah" class="form-input" inputmode="numeric" maxlength="6"></div>
+      </div>
+      <div class="form-group" style="margin-bottom:0"><label class="form-label" for="gf-catatan">Catatan</label><input id="gf-catatan" class="form-input" maxlength="300" placeholder="mis. klien TH House beri bintang 5"></div>
+      <div id="gf-err" class="lv-info bad" style="margin:12px 0 0" hidden></div>
+    </div>
+    <div class="modal-footer"><button class="btn" id="gf-hapus" style="margin-right:auto;color:var(--red)" hidden>Hapus</button><button class="btn" onclick="closeModal('modal-review')">Batal</button><button class="btn btn-primary" id="gf-simpan">Simpan</button></div>
+  </div>
+</div>
+
 <div class="toast" id="toast"></div>
-<script src="moona-core.js?v=15"></script>
+<script src="moona-core.js?v=16"></script>
 <script>
 var API = MOONA_API;
 
@@ -609,12 +725,14 @@ function switchTab(t, el) {
   var tabs = document.querySelectorAll('.tab');
   for (var i = 0; i < tabs.length; i++) tabs[i].classList.remove('active');
   el.classList.add('active');
-  ['board','calendar','metrics','live'].forEach(function(id){
+  ['board','calendar','metrics','tiktok','review','live'].forEach(function(id){
     document.getElementById('tab-' + id).style.display = (id === t) ? 'block' : 'none';
   });
   if (t === 'calendar') renderCalendar();
   if (t === 'metrics') renderMetrics();
   if (t === 'live') bukaTabLive();
+  if (t === 'tiktok') MoonaKonten.bukaTikTok();
+  if (t === 'review') MoonaKonten.bukaReview();
   try { var u = new URL(location.href); if (t === 'board') u.searchParams.delete('tab'); else u.searchParams.set('tab', t); history.replaceState(null, '', u.pathname + u.search); } catch (e) {}
 }
 
@@ -727,11 +845,12 @@ function editMetric(id) {
 window.onload = function() {
   document.getElementById('cf-tanggal').value = moonaToday();
   document.getElementById('mf-tanggal').value = moonaToday();
+  MoonaKonten.siap();   // angka TikTok di kartu Posted
   Promise.all([loadContents(), loadMetrics(), loadUsers()]).then(function(){
     // Deep-link: kalau URL ada ?content=<id>, langsung buka form edit konten tsb
     var qp = new URLSearchParams(location.search);
     var tabAwal = qp.get('tab');
-    if (tabAwal && ['calendar','metrics','live'].indexOf(tabAwal) >= 0) {
+    if (tabAwal && ['calendar','metrics','tiktok','review','live'].indexOf(tabAwal) >= 0) {
       var tb = [].filter.call(document.querySelectorAll('.tabs .tab'), function (x) { return (x.getAttribute('onclick') || '').indexOf("'" + tabAwal + "'") >= 0; })[0];
       if (tb) switchTab(tabAwal, tb);
     }
@@ -834,6 +953,8 @@ function renderBoard() {
         html += '<span>' + escH(fmtShort(p(c,'Tanggal'))) + '</span>';
         html += '</div>';
         if (stage === 'Posted' && !p(c,'LinkPost')) html += '<span class="cn-nolink">Belum ada link</span>';
+        var ttAngka = stage === 'Posted' && window.MoonaKonten ? MoonaKonten.angka(c) : '';
+        if (ttAngka) html += '<span class="cn-tt">' + escH(ttAngka) + '</span>';
         html += '</div>';
       }
     }
@@ -1578,5 +1699,6 @@ lv$('lv-sesi').addEventListener('click', function (e) {
 });
 moonaSaatDataBaru(function () { if (LIVE && document.getElementById('tab-live').style.display !== 'none') return muatLive(true).then(renderLive); });
 </script>
+<script src="moona-konten.js?v=16"></script>
 </body>
 </html>

@@ -247,7 +247,7 @@ body.cr-lihat [data-tulis]{display:none!important}
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
-<link rel="stylesheet" href="moona-ui.css?v=15">
+<link rel="stylesheet" href="moona-ui.css?v=16">
 </head>
 <body>
 <div class="app">
@@ -284,7 +284,7 @@ body.cr-lihat [data-tulis]{display:none!important}
   </div>
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite"><span id="toast-teks"></span><button type="button" id="toast-urung" hidden>Urungkan</button></div>
-<script src="moona-core.js?v=15"></script>
+<script src="moona-core.js?v=16"></script>
 <script>
 if (!moonaRequireAccess('crm')) throw new Error('Akses ditolak');
 var API = MOONA_API, S = moonaSession() || {}, IS_OWNER = S.role === 'Owner';
@@ -297,7 +297,7 @@ var SUMBER = ['TikTok', 'TikTok Live', 'Instagram', 'Threads', 'Website', 'Refer
 var PAKET = ['Lite', 'Standard', 'Premium'];
 var JALUR_UTAMA = ['Interior', 'Eksterior desain', 'Eksterior build'];
 var JALUR_INFO = {
-  'Interior': { label: 'Interior', judul: 'Interior · satu peluang dari lead sampai kontrak', catatan: 'Desain bertahap dikerjakan sebelum kontrak; peluang menang saat kontrak ditandatangani dan DP tercatat' },
+  'Interior': { label: 'Interior', judul: 'Interior · satu peluang dari lead sampai kontrak', catatan: 'Penawaran desain disetujui dulu, lalu desain bertahap; peluang menang saat kontrak ditandatangani dan DP tercatat' },
   'Eksterior desain': { label: 'Desain eksterior', judul: 'Eksterior desain · peluang 1', catatan: 'Menang saat DP desain masuk; saat itu peluang build dibuat otomatis untuk AM' },
   'Eksterior build': { label: 'Build eksterior', judul: 'Eksterior build · peluang 2, dibuat otomatis', catatan: 'Dipegang AM selama desain berjalan; penawaran build dibuka di Gate 2A; design-only dicatat sukses' },
   'Belum dipilah': { label: 'Belum dipilah', judul: 'Belum dipilah', catatan: 'Lead yang layanannya belum diketahui' }
@@ -468,7 +468,10 @@ function pilihUtama(daftar) {
 }
 
 // ── Kartu peluang ──
-function chipNilai(p) { var v = rp(p.Nilai); return v ? '<span class="cr-chip hijau">' + esc(v) + '</span>' : ''; }
+// Interior punya dua nilai: penawaran desain (NilaiDesain) dan kontrak build (Nilai)
+function tawarDesain(p, t) { return p.Jalur === 'Interior' && (t || p.Tahap) === 'Penawaran desain'; }
+function nilaiKini(p) { return tawarDesain(p) ? p.NilaiDesain : p.Nilai; }
+function chipNilai(p) { var v = rp(nilaiKini(p)); return v ? '<span class="cr-chip hijau">' + esc(v) + '</span>' : ''; }
 function chipDesain(p) { return p.DesainKe ? '<span class="cr-chip biru">Tahap ' + esc(p.DesainKe) + (p.DesainDari ? ' dari ' + esc(p.DesainDari) : '') + '</span>' : ''; }
 function chipCost(p) {
   var c = angka(p.CostCheck); if (c === null) return '';
@@ -668,7 +671,7 @@ function daftarKartu(kunci, arr, opsi) {
   } else if (UI.buka[kunci] && arr.length > KOLOM_MAKS) h += '<button type="button" class="cr-lagi" data-aksi="kolom-lagi" data-k="' + attr(kunci) + '">Ringkas</button>';
   return h;
 }
-function totalNilai(arr) { var t = 0; arr.forEach(function (p) { var v = angka(p.Nilai); if (v) t += v; }); return rp(t); }
+function totalNilai(arr) { var t = 0; arr.forEach(function (p) { var v = angka(nilaiKini(p)); if (v) t += v; }); return rp(t); }
 function renderPipeline() {
   var hari = hariIni(), rr = rentang();
   UI.gerakIds = gerak(rr).ids;
@@ -733,6 +736,7 @@ function subPeluang(p) {
   var st = statusOf(p), bag = [];
   if (st === 'Terbuka') {
     bag.push('Tahap ' + p.Tahap + ' sejak ' + tglPendek(p.TahapSejak));
+    if (p.Jalur === 'Interior' && angka(p.NilaiDesain)) bag.push('penawaran desain ' + rp(p.NilaiDesain));
     if (p.DesainKe) bag.push('tahap desain ' + p.DesainKe + (p.DesainDari ? ' dari ' + p.DesainDari : ''));
     var c = angka(p.CostCheck); if (c !== null) bag.push('cost-check ' + (c > 0 ? '+' : '') + c + '%' + (Math.abs(c) > 20 ? ' (lewat toleransi)' : ''));
   } else if (st === 'Menang') bag.push('Menang ' + tglPendek(p.TanggalTutup) + (p.Proyek_ID && IX.proyek[p.Proyek_ID] ? ' · proyek ' + IX.proyek[p.Proyek_ID].NamaProyek : ''));
@@ -774,7 +778,7 @@ function renderKlien() {
   var nBuka = daftar.filter(buka).length;
   var pelHtml = daftar.map(function (x) {
     return '<button type="button" class="cr-pel' + (x.ID === UI.peluang ? ' aktif' : '') + '" data-aksi="pilih-peluang" data-pid="' + attr(x.ID) + '" aria-pressed="' + (x.ID === UI.peluang) + '"><span style="min-width:0;display:block"><span class="cr-pel-t">' + esc(judulPeluang(x)) + '</span><span class="cr-pel-s">' + esc(subPeluang(x)) + '</span></span>' +
-      '<span class="cr-pel-r">' + chipStatus(x) + '<span class="cr-pel-v">' + esc(rp(x.Nilai) || '–') + '</span></span></button>';
+      '<span class="cr-pel-r">' + chipStatus(x) + '<span class="cr-pel-v">' + esc(rp(nilaiKini(x)) || '–') + '</span></span></button>';
   }).join('');
   var kanan = '<div class="cr-box cr-o1"><div class="cr-box-h"><span class="cr-box-t">Peluang klien ini</span><span class="cr-box-s">' + nBuka + ' berjalan · ' + (daftar.length - nBuka) + ' selesai</span></div>' + (pelHtml || '<div class="empty">Belum ada peluang.</div>') +
     '<div class="cr-aksi" style="margin-top:12px" data-tulis><button class="btn btn-sm" type="button" data-aksi="peluang-baru">+ Peluang baru</button></div></div>';
@@ -967,8 +971,18 @@ function renderAnalisa() {
     var selesai = ps.filter(function (p) { var s = statusOf(p); return idxTahap(p) >= tahapDaftar(j).indexOf(t) && (s === 'Menang' || s === 'Kalah' || s === 'Design-only') && tutupDalam(p); });
     var men = selesai.filter(function (p) { return statusOf(p) === 'Menang'; });
     var nilaiMen = men.reduce(function (s, p) { return s + (angka(p.Nilai) || 0); }, 0);
-    return '<tr><td>' + esc(jalurLabel(j)) + '</td><td>' + terbuka.length + '</td><td>' + esc(totalNilai(terbuka) || '–') + '</td><td>' + men.length + ' / ' + selesai.length + '</td><td>' + esc(nilaiMen ? rp(nilaiMen) : '–') + '</td></tr>';
+    return '<tr><td>' + esc(jalurLabel(j) + (j === 'Interior' ? ' · build' : '')) + '</td><td>' + terbuka.length + '</td><td>' + esc(totalNilai(terbuka) || '–') + '</td><td>' + men.length + ' / ' + selesai.length + '</td><td>' + esc(nilaiMen ? rp(nilaiMen) : '–') + '</td></tr>';
   }).join('');
+  // Penawaran desain interior: "menang" = lanjut ke Desain bertahap di periode ini
+  (function () {
+    var t = 'Penawaran desain', ps = D.peluang.filter(function (p) { return p.Jalur === 'Interior'; });
+    if (tahapDaftar('Interior').indexOf(t) < 0) return;
+    var terbuka = ps.filter(function (p) { return statusOf(p) === 'Terbuka' && p.Tahap === t; });
+    var lanjut = {}; (D.riwayat || []).forEach(function (r) { if (r.Dari === t && r.Ke === 'Desain bertahap' && IX.pel[r.Peluang_ID] && IX.pel[r.Peluang_ID].Jalur === 'Interior' && dalamR(r.Waktu, rr)) lanjut[r.Peluang_ID] = 1; });
+    var ids = Object.keys(lanjut), kalah = ps.filter(function (p) { return statusOf(p) === 'Kalah' && p.Tahap === t && tutupDalam(p); }).length;
+    var nl = ids.reduce(function (s, id) { return s + (angka(IX.pel[id].NilaiDesain) || 0); }, 0);
+    rowsP = '<tr><td>Interior · desain</td><td>' + terbuka.length + '</td><td>' + esc(totalNilai(terbuka) || '–') + '</td><td>' + ids.length + ' / ' + (ids.length + kalah) + '</td><td>' + esc(nl ? rp(nl) : '–') + '</td></tr>' + rowsP;
+  })();
   h += '<div class="cr-box lebar"><div class="cr-box-h"><span class="cr-box-t">Penawaran</span><span class="cr-box-s">Yang sedang ditawarkan sekarang, dan hasil penawaran yang ditutup di periode ini</span></div>' +
     '<div style="overflow-x:auto"><table class="cr-mtabel"><thead><tr><th>Jalur</th><th>Sedang ditawarkan</th><th>Nilai ditawarkan</th><th>Menang / selesai</th><th>Nilai menang</th></tr></thead><tbody>' + rowsP + '</tbody></table></div>';
   var paket = {};
@@ -1161,7 +1175,8 @@ function modalPindah(pid, target) {
     '<div id="p-desain" class="form-row3"><div class="form-group"><label class="form-label" for="p-ke">Tahap desain disetujui</label><input class="form-input" id="p-ke" inputmode="numeric" value="' + attr(p.DesainKe) + '" placeholder="n"></div>' +
     '<div class="form-group"><label class="form-label" for="p-dari">dari (jumlah tahap)</label><input class="form-input" id="p-dari" inputmode="numeric" value="' + attr(p.DesainDari) + '" placeholder="N"></div>' +
     '<div class="form-group" id="p-cc-g"><label class="form-label" for="p-cc">Cost-check (deviasi %)</label><input class="form-input" id="p-cc" inputmode="decimal" value="' + attr(p.CostCheck) + '" placeholder="mis. +8 atau -4"><div class="form-hint">Toleransi 15–20%; di atasnya wajib revisi</div></div></div>' +
-    '<div id="p-tawar" class="form-row3"><div class="form-group"><label class="form-label" for="p-nilai">Nilai penawaran</label>' + inputRp('p-nilai', p.Nilai) + '</div>' +
+    '<div id="p-tawar" class="form-row3"><div class="form-group" id="p-nilai-g"><label class="form-label" for="p-nilai">Nilai penawaran</label>' + inputRp('p-nilai', p.Nilai) + '</div>' +
+    '<div class="form-group" id="p-nilaid-g"><label class="form-label" for="p-nilaid">Nilai penawaran desain</label>' + inputRp('p-nilaid', p.NilaiDesain) + '</div>' +
     '<div class="form-group" id="p-paket-g"><label class="form-label" for="p-paket">Paket</label><select class="form-input" id="p-paket"><option value="">–</option>' + PAKET.map(function (x) { return '<option' + (p.Paket === x ? ' selected' : '') + '>' + x + '</option>'; }).join('') + '</select></div>' +
     '<div class="form-group"><label class="form-label" for="p-luas">Luas (m²)</label><input class="form-input" id="p-luas" inputmode="decimal" value="' + attr(p.LuasM2) + '"></div></div>' +
     '<div class="form-group"><label class="form-label" for="p-catatan">Catatan</label><input class="form-input" id="p-catatan" placeholder="mis. Rp 500.000 ditransfer 3 Des; survey Sabtu 10.00"></div>' +
@@ -1174,6 +1189,7 @@ var HINT_TAHAP = {
   'Biaya survey dibayar': 'Catat nominal & tanggal bayar. Tahap B: pindah otomatis saat kwitansi Finance terbit.',
   'Survey & brief': 'Survey oleh Head of Studio, brief detail ditandatangani klien → Gate 1.',
   'Survey, brief & budget': 'Survey tapak oleh Architect in Charge, brief + budget koridor ditandatangani.',
+  'Interior|Penawaran desain': 'Penawaran jasa desain ke klien setelah survey & brief. Klien setuju → lanjut ke Desain bertahap.',
   'Desain bertahap': 'Isi tahap desain yang sudah disetujui klien (n dari N).',
   'Penawaran & nego': 'Penawaran oleh AM + Direktur; menang saat kontrak ditandatangani dan DP tercatat.',
   'Penawaran desain': 'Design fee berbasis data survey, per paket; menang saat DP desain masuk.',
@@ -1187,12 +1203,14 @@ function aturPindah() {
   $('p-cc-g').style.display = p.Jalur === 'Eksterior build' ? '' : 'none';
   $('p-tawar').style.display = /^Penawaran/.test(t) ? '' : 'none';
   $('p-paket-g').style.display = p.Jalur === 'Eksterior desain' ? '' : 'none';
-  $('p-hint').textContent = (t === p.Tahap ? 'Tahap sekarang. ' : '') + (HINT_TAHAP[t] || '');
+  var td = tawarDesain(p, t);
+  $('p-nilai-g').style.display = td ? 'none' : ''; $('p-nilaid-g').style.display = td ? '' : 'none';
+  $('p-hint').textContent = (t === p.Tahap ? 'Tahap sekarang. ' : '') + (HINT_TAHAP[td ? 'Interior|' + t : t] || '');
 }
 async function simpanPindah(b) {
   var p = IX.pel[MODAL.pid], t = segNilai('p-tahap'), body = { action: 'crmPindahTahap', id: p.ID, tahap: t, catatan: nilai('p-catatan'), followUp: nilai('p-fu'), aksiBerikutnya: nilai('p-aksi') };
   if ($('p-desain').style.display !== 'none') { body.desainKe = nilai('p-ke'); body.desainDari = nilai('p-dari'); if (p.Jalur === 'Eksterior build') body.costCheck = nilai('p-cc'); }
-  if ($('p-tawar').style.display !== 'none') { body.nilai = nilai('p-nilai').replace(/\./g, ''); body.luas = nilai('p-luas'); if (p.Jalur === 'Eksterior desain') body.paket = nilai('p-paket'); }
+  if ($('p-tawar').style.display !== 'none') { if (tawarDesain(p, t)) body.nilaiDesain = nilai('p-nilaid').replace(/\./g, ''); else body.nilai = nilai('p-nilai').replace(/\./g, ''); body.luas = nilai('p-luas'); if (p.Jalur === 'Eksterior desain') body.paket = nilai('p-paket'); }
   var d = await kirim(body, b, t === p.Tahap ? 'Kemajuan dicatat' : 'Pindah ke ' + t);
   if (d && d.status === 'ok') tutupModal();
 }

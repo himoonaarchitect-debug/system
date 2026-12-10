@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Moona v2 — Finance perusahaan</title>
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#0F2A4F">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Moona Hub">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<style>*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#f8f7f4;--card:#fff;--border:#e5e3dc;--border2:#d0cec7;
+  --text:#1a1a18;--text2:#6b6a64;--text3:#9d9b94;
+  --brand:#406EB6;--brand-bg:#E8F0FA;--brand-mid:#406EB6;
+  --coral:#993C1D;--coral-mid:#D85A30;--coral-bg:#FAECE7;
+  --purple:#534AB7;--purple-bg:#EEEDFE;
+  --teal:#0F6E56;--teal-bg:#E1F5EE;
+  --amber:#854F0B;--amber-bg:#FAEEDA;
+  --red:#A32D2D;--red-bg:#FCEBEB;
+  --green:#3B6D11;--green-bg:#EAF3DE;
+  --blue:#185FA5;--blue-bg:#E6F1FB;
+  --gray:#5F5E5A;--gray-bg:#F1EFE8;
+  --radius:10px;--radius-sm:6px;
+}
+body{background:var(--bg);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;color:var(--text);font-size:14px;min-height:100vh}
+.app{display:flex;min-height:100vh}
+.sidebar{width:220px;min-width:220px;background:var(--card);border-right:0.5px solid var(--border);display:flex;flex-direction:column;position:fixed;top:0;left:0;height:100vh;z-index:10;overflow-y:auto}
+.logo{padding:0}
+.logo-name{font-size:15px;font-weight:600}
+.logo-sub{font-size:10px;color:var(--text3);margin-top:2px}
+.logo-ver{display:inline-block;font-size:9px;font-weight:600;background:var(--brand-bg,#E8F0FA);color:var(--brand,#406EB6);padding:1px 5px;border-radius:4px;margin-top:3px}
+.nav-section{padding:10px 8px 3px;font-size:9px;font-weight:600;color:var(--text3);letter-spacing:.06em;text-transform:uppercase}
+.nav-item{display:flex;align-items:center;gap:8px;padding:7px 12px;margin:1px 4px;border-radius:var(--radius-sm);cursor:pointer;font-size:12px;color:var(--text2)}
+.nav-item:hover{background:var(--bg)}
+.nav-item.active{background:var(--amber-bg);color:var(--amber);font-weight:500}
+.nav-dot{width:6px;height:6px;border-radius:50%}
+.sidebar-footer{margin-top:auto;padding:12px 16px;border-top:0.5px solid var(--border)}
+.sf-label{font-size:10px;color:var(--text3)}
+.sf-name{font-size:11px;font-weight:500;margin-top:2px}
+.sf-logout{font-size:10px;color:var(--gray);margin-top:4px;cursor:pointer}
+
+.main{margin-left:220px;flex:1;padding:22px;max-width:1080px}
+.topbar{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:18px;gap:10px;flex-wrap:wrap}
+.page-title{font-size:19px;font-weight:600}
+.page-sub{font-size:11px;color:var(--text3);margin-top:2px}
+
+.btn{padding:7px 14px;border-radius:var(--radius-sm);border:0.5px solid var(--border2);background:var(--card);color:var(--text);font-size:12px;font-weight:500;cursor:pointer;white-space:nowrap}
+.btn:hover{background:var(--bg)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn-primary{background:var(--amber);color:#fff;border-color:var(--amber)}
+.btn-primary:hover{opacity:.9}
+.btn-sm{padding:4px 10px;font-size:11px}
+.btn-teal{background:var(--teal);color:#fff;border-color:var(--teal)}
+.btn-red{background:var(--red);color:#fff;border-color:var(--red)}
+.btn-ghost{background:none;border:none;color:var(--text3);font-size:11px;cursor:pointer;padding:2px 6px}
+.btn-ghost:hover{color:var(--red)}
+
+.denied{text-align:center;padding:60px 20px;color:var(--text3)}
+.denied h3{color:var(--red);margin-bottom:8px}
+
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:18px}
+.stat{background:var(--bg);border-radius:var(--radius-sm);padding:11px 13px}
+.stat-label{font-size:10px;color:var(--text3);margin-bottom:3px}
+.stat-val{font-size:18px;font-weight:600}
+.stat-note{font-size:10px;color:var(--text3);margin-top:2px}
+
+.filter-bar{display:flex;gap:5px;margin-bottom:14px;flex-wrap:wrap;align-items:center}
+.fpill{padding:4px 11px;border-radius:20px;font-size:11px;font-weight:500;cursor:pointer;border:0.5px solid var(--border2);color:var(--text2);background:var(--card)}
+.fpill.active{background:var(--text);color:#fff;border-color:var(--text)}
+.fsep{width:1px;height:16px;background:var(--border2);margin:0 4px}
+.daterange{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:12px;padding:8px 10px;background:var(--card);border:0.5px solid var(--border);border-radius:var(--radius-sm)}
+.daterange label{font-size:11px;color:var(--text3)}
+.daterange input{padding:5px 8px;border:0.5px solid var(--border2);border-radius:var(--radius-sm);font-size:12px;font-family:inherit}
+.dr-chip{padding:3px 9px;border-radius:14px;font-size:11px;cursor:pointer;border:0.5px solid var(--border2);color:var(--text2);background:var(--bg)}
+.dr-chip.on{background:var(--amber);color:#fff;border-color:var(--amber)}
+.card-sum{font-size:11px;color:var(--text2)}
+
+.tabs{display:flex;border-bottom:0.5px solid var(--border);margin-bottom:14px}
+.tab{padding:8px 16px;font-size:12px;color:var(--text2);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-0.5px}
+.tab.active{color:var(--amber);border-bottom-color:var(--amber);font-weight:500}
+
+.card{background:var(--card);border:0.5px solid var(--border);border-radius:var(--radius);overflow:hidden;margin-bottom:10px}
+.card-header{padding:10px 14px;border-bottom:0.5px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+.card-title{font-size:12px;font-weight:500}
+
+table{width:100%;border-collapse:collapse;font-size:11px}
+th{padding:8px 12px;text-align:left;font-size:10px;font-weight:600;color:var(--text3);background:var(--bg);text-transform:uppercase;letter-spacing:.04em;border-bottom:0.5px solid var(--border)}
+td{padding:9px 12px;border-bottom:0.5px solid var(--border);color:var(--text);vertical-align:middle}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:var(--bg)}
+.td-right{text-align:right}
+.td-amount{font-weight:500;font-variant-numeric:tabular-nums}
+.in{color:var(--green)}
+.out{color:var(--red)}
+
+.pill{display:inline-flex;padding:2px 8px;border-radius:7px;font-size:10px;font-weight:500;white-space:nowrap}
+.s-lunas{background:var(--green-bg);color:var(--green)}
+.s-menunggu{background:var(--amber-bg);color:var(--amber)}
+.s-late{background:var(--red-bg);color:var(--red)}
+.cat-dp{background:var(--green-bg);color:var(--green)}
+.cat-termin{background:var(--blue-bg);color:var(--blue)}
+
+
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:100;align-items:flex-start;justify-content:center;padding:28px 14px;overflow-y:auto}
+.modal-overlay.open{display:flex}
+.modal{background:var(--card);border-radius:var(--radius);width:100%;max-width:500px}
+.modal-header{padding:13px 18px;border-bottom:0.5px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+.modal-title{font-size:13px;font-weight:600}
+.modal-close{width:24px;height:24px;border-radius:4px;border:0.5px solid var(--border);background:none;cursor:pointer;font-size:14px;color:var(--text2)}
+.modal-body{padding:16px 18px}
+.modal-footer{padding:10px 18px;border-top:0.5px solid var(--border);display:flex;gap:7px;justify-content:flex-end}
+.form-group{margin-bottom:12px}
+.form-label{font-size:11px;font-weight:500;color:var(--text2);margin-bottom:4px;display:block}
+.req{color:var(--red);margin-left:2px}
+.form-input{width:100%;padding:7px 9px;border:0.5px solid var(--border2);border-radius:var(--radius-sm);font-size:12px;background:var(--card);outline:none;font-family:inherit}
+.form-input:focus{border-color:var(--amber)}
+textarea.form-input{resize:vertical;min-height:50px;line-height:1.5}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.form-hint{font-size:10px;color:var(--text3);margin-top:2px}
+
+.empty{text-align:center;padding:24px;color:var(--text3);font-size:11px}
+.loading{text-align:center;padding:20px;color:var(--text3);font-size:11px}
+.toast{position:fixed;bottom:20px;right:20px;background:var(--text);color:#fff;padding:9px 14px;border-radius:var(--radius-sm);font-size:12px;z-index:200;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.show{opacity:1}
+
+@media(max-width:768px){
+  .sidebar{display:none}.main{margin-left:0;padding:12px}
+  .stats{grid-template-columns:1fr 1fr}
+  .form-row{grid-template-columns:1fr}
+  table{font-size:10px}th,td{padding:6px 8px}
+}
+</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="moona-ui.css?v=16">
+<link rel="stylesheet" href="moona-keuangan.css?v=16">
+</head>
+<body>
+<div class="app">
+<div class="sidebar">
+    <div class="logo" style="padding:16px 16px 12px;border-bottom:0.5px solid var(--border)">
+    <img src="data:image/svg+xml;base64,PHN2ZyB2aWV3Qm94PSIxODIgMTI3IDE4NTMgMTE5NCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPHBhdGggZD0iTTAgMCBDOTYuNjkgMCAxOTMuMzggMCAyOTMgMCBDMjkzIDk5LjY2IDI5MyAxOTkuMzIgMjkzIDMwMiBDODA3LjggMzAyIDEzMjIuNiAzMDIgMTg1MyAzMDIgQzE4NTMgNTk2LjM2IDE4NTMgODkwLjcyIDE4NTMgMTE5NCBDMTc1Ni45NyAxMTk0IDE2NjAuOTQgMTE5NCAxNTYyIDExOTQgQzE1NjIgOTk1LjY3IDE1NjIgNzk3LjM0IDE1NjIgNTkzIEMxNDAxLjYyIDU5MyAxMjQxLjI0IDU5MyAxMDc2IDU5MyBDMTA3NiA3OTAuNjcgMTA3NiA5ODguMzQgMTA3NiAxMTkyIEM5NzguOTggMTE5MiA4ODEuOTYgMTE5MiA3ODIgMTE5MiBDNzgyIDk5NC4zMyA3ODIgNzk2LjY2IDc4MiA1OTMgQzYyMS4yOSA1OTMgNDYwLjU4IDU5MyAyOTUgNTkzIEMyOTUgNzkxLjMzIDI5NSA5ODkuNjYgMjk1IDExOTQgQzUgMTE5NCA1IDExOTQgMCAxMTkyIEMwIDc5OC42NCAwIDQwNS4yOCAwIDAgWiIgZmlsbD0iIzQwNkVCNiIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMTgyLDEyNykiLz4KPHBhdGggZD0iTTAgMCBDNTAuNTEzNDYzNjEgLTEuNjU5NTc5OTEgOTguNzA2NjAyODYgMTUuNzkxMTc0MTYgMTM1Ljg3MDExNzE5IDUwLjA3ODEyNSBDMTM2LjQ1MDAzNDE4IDUwLjYxMjc2MzY3IDEzNy4wMjk5NTExNyA1MS4xNDc0MDIzNCAxMzcuNjI3NDQxNDEgNTEuNjk4MjQyMTkgQzE3MS41NDMyODYgODMuMzc3OTgwMDYgMTkyLjg3ODY0OTg1IDEyOS4yMjAwODgyNiAxOTUuMDM0MTc5NjkgMTc1LjYwODg4NjcyIEMxOTYuNzI0NDQ4MTggMjI5LjY0ODE3ODk3IDE3OS40NjIxNDk2OSAyNzguMjk2Nzc5NDYgMTQyLjQzNjUyMzQ0IDMxNy43Njk1MzEyNSBDMTI5LjYwMTg0MTc2IDMzMS4xNTg3MjM1MyAxMTUuMTQ1NzU3NDQgMzQyLjE5NTQ4NzQ0IDk4Ljg3MDExNzE5IDM1MS4wNzgxMjUgQzk3LjkyOTY2NTUzIDM1MS41OTM2Njk0MyA5Ny45Mjk2NjU1MyAzNTEuNTkzNjY5NDMgOTYuOTcwMjE0ODQgMzUyLjExOTYyODkxIEM1My4zNjI3NjU3IDM3NS42OTkyOTc1NSAxLjkyNTkyNDcyIDM4MC40MDM3MzYwOSAtNDUuNTk4NjMyODEgMzY2LjgwMDc4MTI1IEMtODIuNTc4MTkzODYgMzU1LjU5OTc0NDUyIC0xMTUuMzE5OTc1NDEgMzMzLjUzNjI1MzMgLTEzOS4xMjk4ODI4MSAzMDMuMDc4MTI1IEMtMTM5LjU1MTQwNjI1IDMwMi41NDg5NjQ4NCAtMTM5Ljk3MjkyOTY5IDMwMi4wMTk4MDQ2OSAtMTQwLjQwNzIyNjU2IDMwMS40NzQ2MDkzOCBDLTE2NC44MTg5OTg5MiAyNzAuNjUyMDMwMzMgLTE3Ny42ODUzNzA3NyAyMzIuMTcwMjMyMTcgLTE3OS4xMjk4ODI4MSAxOTMuMDc4MTI1IEMtMTc5LjE5MTc1NzgxIDE5MS42ODIwNzAzMSAtMTc5LjE5MTc1NzgxIDE5MS42ODIwNzAzMSAtMTc5LjI1NDg4MjgxIDE5MC4yNTc4MTI1IEMtMTc5Ljk3NTQzNDMgMTU4LjY0MzYxNTkxIC0xNzIuMjg1MjcwODIgMTI2Ljc2NzA4MjgzIC0xNTcuMTI5ODgyODEgOTkuMDc4MTI1IEMtMTU2LjY2MzI0MjE5IDk4LjE0NzQyMTg3IC0xNTYuMTk2NjAxNTYgOTcuMjE2NzE4NzUgLTE1NS43MTU4MjAzMSA5Ni4yNTc4MTI1IEMtMTQ5LjEwNjcyMTQ0IDgzLjMxMDE2MjY2IC0xNDAuMDc4Mjg1OTUgNzEuNjA4MzA2MSAtMTMwLjEyOTg4MjgxIDYxLjA3ODEyNSBDLTEyOS4wMDAyNjA0OCA1OS43NDg3MDU1MiAtMTI3Ljg3NTA4OTY5IDU4LjQxNTQ4NzgyIC0xMjYuNzU0ODgyODEgNTcuMDc4MTI1IEMtOTcuMjE2ODU4OTIgMjMuNDM1NzI4NzcgLTUxLjg2MzQ2OCA0Ljg3NTk0MDM5IC04LjA2NzM4MjgxIDAuMzI4MTI1IEMtNS4zNzg2MzU2NCAwLjE3NDkyMDAzIC0yLjY5MTAzMjQ2IDAuMDk4NzA4MjEgMCAwIFoiIGZpbGw9IiM0MDZFQjYiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDIzMDQuMTI5ODgyODEyNSw5NDYuOTIxODc1KSIvPgo8L3N2Zz4=" alt="Moona" style="height:28px;width:auto;display:block;margin-bottom:6px">
+    <div style="font-size:9px;color:var(--text3);letter-spacing:.07em;text-transform:uppercase;font-weight:500">Architect System <span style="background:var(--brand-bg,#E8F0FA);color:var(--brand,#406EB6);font-size:8px;padding:1px 5px;border-radius:4px;margin-left:2px">v2</span></div>
+  </div>
+<div class="nav-section">Utama</div>
+  <div class="nav-item" onclick="go('moona-v2-dashboard.html')"><span class="nav-dot" style="background:#888780"></span>Dashboard</div>
+  <div class="nav-section">Sales</div>
+  <div class="nav-item" onclick="go('moona-v2-crm.html')"><span class="nav-dot" style="background:var(--coral-mid)"></span>CRM &amp; Sales</div>
+  <div class="nav-item" onclick="go('moona-v2-client-portal.html')"><span class="nav-dot" style="background:var(--blue)"></span>Client Portal</div>
+  <div class="nav-section">Operasional</div>
+  <div class="nav-item" onclick="go('moona-v2-projects.html')"><span class="nav-dot" style="background:var(--teal)"></span>Project Management</div>
+  <div class="nav-item" onclick="go('moona-v2-laporan-design-v4.html')"><span class="nav-dot" style="background:var(--purple)"></span>Laporan Design</div>
+  <div class="nav-item" onclick="go('moona-v2-laporan-build-v4.html')"><span class="nav-dot" style="background:var(--teal)"></span>Laporan Build</div>
+  <div class="nav-item" onclick="go('moona-v2-assets.html')"><span class="nav-dot" style="background:var(--brand)"></span>Aset</div>
+  <div class="nav-section">Lainnya</div>
+  <div class="nav-item" onclick="go('moona-v2-meetings.html')"><span class="nav-dot" style="background:var(--purple)"></span>Meeting Tracker</div>
+  
+  <div class="nav-item" onclick="go('moona-v2-content.html')"><span class="nav-dot" style="background:var(--coral-mid)"></span>Content Planner</div>
+  <div class="nav-item" onclick="go('moona-v2-playbook.html')"><span class="nav-dot" style="background:#888780"></span>Playbook</div>
+  <div class="nav-item" onclick="go('moona-v2-sop.html')"><span class="nav-dot" style="background:#888780"></span>Pustaka dokumen</div>
+  <div class="nav-item" onclick="go('moona-v2-activity.html')"><span class="nav-dot" style="background:var(--purple)"></span>Log Aktivitas</div>
+  <div class="nav-item" onclick="go('moona-v2-usermgmt.html')"><span class="nav-dot" style="background:#5F5E5A"></span>User Management</div>
+  <div class="sidebar-footer">
+    <div class="sf-label">Login sebagai</div>
+    <div class="sf-name" id="sf-name" style="color:var(--brand);font-weight:600">–</div>
+    <div class="sf-logout" onclick="logout()">Keluar →</div>
+  </div>
+</div>
+
+<div class="main" id="main-content">
+  <div class="topbar">
+    <div><div class="page-title">Finance perusahaan</div><div class="page-sub">Laba rugi Moona, pengeluaran proyek per minggu, dan opex</div></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button class="btn" type="button" id="btn-opex" data-mk="opex" style="display:none">+ Opex</button>
+      <button class="btn btn-primary" type="button" id="btn-biaya" data-mk="biaya" style="display:none">+ Pengeluaran proyek</button>
+    </div>
+  </div>
+  <div class="tabs" id="kp-tabs">
+    <div class="tab active" data-tab="labarugi">Laba rugi</div>
+    <div class="tab" data-tab="pengeluaran">Pengeluaran proyek</div>
+    <div class="tab" data-tab="opex">Opex</div>
+    <div class="tab" data-tab="coa">Daftar akun (COA)</div>
+  </div>
+  <div id="t-labarugi"><div class="mk-card"><div class="empty">Memuat laba rugi…</div></div></div>
+  <div id="t-pengeluaran" hidden></div>
+  <div id="t-opex" hidden></div>
+  <div id="t-coa" hidden></div>
+</div>
+</div>
+<div class="toast" id="toast"></div>
+<script src="moona-core.js?v=16"></script>
+<script src="moona-keuangan.js?v=16"></script>
+<script>
+if (!moonaRequireAccess('keuangan')) throw new Error('Akses ditolak');
+var S = moonaSession() || {}, esc = moonaEsc;
+function $(id) { return document.getElementById(id); }
+function go(u) { location.href = u; }
+function logout() { moonaLogout(); }
+function showToast(m) { var t = $('toast'); t.textContent = m; t.classList.add('show'); clearTimeout(showToast.t); showToast.t = setTimeout(function () { t.classList.remove('show'); }, 3200); }
+$('sf-name').textContent = (S.nama || '') + ' - ' + (S.jobTitle || S.role || '');
+var TABS = ['labarugi', 'pengeluaran', 'opex', 'coa'];
+var UI = { tab: 'labarugi', g: MK.ls('kp_g') || 'bulan', geser: 0, dasar: MK.ls('kp_dasar') || 'masuk', opx: 0, coa: null };
+if (['minggu', 'bulan', 'kuartal', 'tahun'].indexOf(UI.g) < 0) UI.g = 'bulan';
+if (['masuk', 'progres'].indexOf(UI.dasar) < 0) UI.dasar = 'masuk';
+var KOLOM = { minggu: 8, bulan: 6, kuartal: 4, tahun: 3 };
+if (MK.KELOLA) $('btn-biaya').style.display = '';
+if (MK.BOLEH_OPEX) $('btn-opex').style.display = '';
+
+function pindahTab(t, tanpaUrl) {
+  UI.tab = TABS.indexOf(t) >= 0 ? t : 'labarugi';
+  document.querySelectorAll('#kp-tabs .tab').forEach(function (x) { x.classList.toggle('active', x.getAttribute('data-tab') === UI.tab); });
+  TABS.forEach(function (x) { $('t-' + x).hidden = x !== UI.tab; });
+  if (!tanpaUrl) history.replaceState(null, '', location.pathname + (UI.tab === 'labarugi' ? '' : '?tab=' + UI.tab));
+  gambar();
+}
+function gambar() {
+  var D = MK.data(); if (!D) return;
+  if (D.gagal) { $('t-' + UI.tab).innerHTML = '<div class="mk-card"><div class="empty">' + esc(D.gagal) + '<br><br><button class="btn" type="button" onclick="MK.segarkan()">Coba lagi</button></div></div>'; return; }
+  if (UI.tab === 'labarugi') gambarLaba(); else if (UI.tab === 'pengeluaran') MK.panelBiaya($('t-pengeluaran')); else if (UI.tab === 'opex') gambarOpex(); else gambarCoa();
+}
+
+// ── Laba rugi ──
+function banding(kini, lalu, label) {
+  if (!lalu) return label + ': ' + MK.rp(lalu);
+  var d = (kini - lalu) / Math.abs(lalu) * 100;
+  return label + ': ' + MK.rp(lalu) + (isFinite(d) && Math.abs(d) < 1000 ? ' (' + (d >= 0 ? '+' : '−') + MK.persen(Math.abs(d)) + ')' : '');
+}
+function gambarLaba() {
+  var D = MK.data(), n = KOLOM[UI.g], per = MK.periode(UI.g, UI.geser, n), o = { dasar: UI.dasar, opex: true }, H = MK.hitung(per, o), k = H[n - 1], l = H[n - 2], pk = per[n - 1], pl = per[n - 2];
+  var h = '<div class="mk-bar">' + MK.seg('g', [['minggu', 'Minggu'], ['bulan', 'Bulan'], ['kuartal', 'Kuartal'], ['tahun', 'Tahun']], UI.g) + MK.navP(UI.g, UI.geser, per[0].label + ' s/d ' + pk.label) + '<span class="isi"></span><span class="mk-lbl">Pendapatan dari</span>' + MK.seg('dasar', [['masuk', 'Uang masuk'], ['progres', 'Progres lapangan']], UI.dasar) + '<button type="button" class="btn" id="btn-unduh">Unduh untuk Excel</button></div>';
+  h += MK.kpi([
+    ['Pendapatan ' + pk.label, MK.rp(k.pend), banding(k.pend, l.pend, pl.label)],
+    ['Biaya proyek ' + pk.label, MK.rp(k.hppN), banding(k.hppN, l.hppN, pl.label)],
+    ['Opex ' + pk.label, MK.rp(k.opexN), k.opexN ? banding(k.opexN, l.opexN, pl.label) : 'Belum ada opex tercatat'],
+    [(k.bersih < 0 ? 'Rugi bersih ' : 'Laba bersih ') + pk.label, MK.rp(Math.abs(k.bersih)), k.pend > 0 ? 'Margin ' + MK.persen(k.bersih / k.pend * 100, 1) : pl.label + ': ' + MK.rp(l.bersih), k.bersih < 0 ? 'rugi' : 'laba']]);
+  var ing = [], akunKosong = D.biaya.filter(function (b) { return b.akun === D.akunKosong; }), nKosong = akunKosong.reduce(function (s, b) { return s + b.n; }, 0), adaOpex = H.some(function (x) { return x.opexN; });
+  if (!adaOpex) ing.push('<b>Opex belum diisi</b> di rentang ini, jadi laba bersih masih sama dengan laba kotor.');
+  if (akunKosong.length) ing.push('<b>' + akunKosong.length + ' catatan biaya (' + MK.rp(nKosong) + ') belum punya akun.</b> Totalnya sudah masuk hitungan, hanya rinciannya yang belum terlihat.');
+  if (ing.length) h += '<div class="mk-peringatan"><div>' + ing.join('<br>') + '</div>' + (!adaOpex && MK.BOLEH_OPEX ? '<button type="button" class="btn btn-sm" data-mk="opex">Isi opex</button>' : '') + (akunKosong.length ? '<button type="button" class="btn btn-sm" data-tuju="pengeluaran">Rapikan akun</button>' : '') + '</div>';
+  h += '<div class="mk-card"><div class="h"><h2>Pendapatan dan biaya per ' + MK.NAMA_G[UI.g] + '</h2></div>' + MK.grafik(per, H, o) + '</div>';
+  var T = MK.jumlahkan(H);
+  h += '<div class="mk-card"><div class="h"><h2>Laporan laba rugi</h2><span class="s">' + esc(per[0].label + ' s/d ' + pk.label) + '</span></div>' + MK.laporan(per, H, o) + '<div class="mk-catatan">' + (UI.dasar === 'progres' ? 'Pendapatan dihitung dari nilai kontrak × kenaikan progres lapangan.' : 'Pendapatan dihitung dari uang yang benar-benar diterima dari klien.') + (T.ho ? ' Setoran ke HO ' + MK.rp(T.ho) + ' tidak dihitung sebagai biaya.' : '') + ' Rincian per proyek ada di <a class="mk-link" href="moona-v2-finance.html">Finance proyek</a>.</div></div>';
+  $('t-labarugi').innerHTML = h;
+}
+
+// ── Opex ──
+function gambarOpex() {
+  var D = MK.data(), pr = MK.periode('bulan', UI.opx, 1)[0], lalu = MK.periode('bulan', UI.opx - 1, 1)[0];
+  var ini = D.opex.filter(function (x) { return x.t >= pr.awal && x.t <= pr.akhir; }).sort(function (a, b) { return a.t < b.t ? 1 : a.t > b.t ? -1 : 0; }), blnLalu = D.opex.filter(function (x) { return x.t >= lalu.awal && x.t <= lalu.akhir; });
+  var jum = function (a) { return a.reduce(function (s, x) { return s + x.n; }, 0); }, tot = jum(ini), totL = jum(blnLalu), per = {};
+  ini.forEach(function (x) { per[x.akun] = (per[x.akun] || 0) + x.n; });
+  var h = '<div class="mk-bar"><div class="mk-nav"><button type="button" data-nav="-1" aria-label="Bulan sebelumnya">‹</button><b>' + esc(pr.label) + '</b><button type="button" data-nav="1" aria-label="Bulan berikutnya"' + (UI.opx >= 1 ? ' disabled' : '') + '>›</button></div><span class="isi"></span>' + (MK.BOLEH_OPEX ? (blnLalu.length ? '<button type="button" class="btn" id="btn-salin">Salin dari ' + esc(lalu.label) + '</button>' : '') + '<button type="button" class="btn btn-primary" data-mk="opex">+ Catat opex</button>' : '') + '</div>';
+  var besar = Object.keys(per).sort(function (a, b) { return per[b] - per[a]; });
+  h += MK.kpi([['Opex ' + pr.label, MK.rp(tot), ini.length + ' catatan'], ['Opex ' + lalu.label, MK.rp(totL), totL && tot ? (tot >= totL ? 'Bulan ini naik ' : 'Bulan ini turun ') + MK.rp(Math.abs(tot - totL)) : ''], ['Akun terbesar', besar.length ? esc(besar[0]) : '–', besar.length ? MK.rp(per[besar[0]]) : '']]);
+  h += '<div class="mk-card"><div class="h"><h2>Catatan opex ' + esc(pr.label) + '</h2></div>' + (ini.length ? '<div class="mk-gulir"><table class="mk-tabel"><thead><tr><th>Tanggal</th><th>Akun</th><th>Keterangan</th><th>Dicatat oleh</th><th class="n">Nominal</th>' + (MK.BOLEH_OPEX ? '<th></th>' : '') + '</tr></thead><tbody>' + ini.map(function (x) {
+    return '<tr><td class="tg">' + esc(MK.tgl(x.t)) + '</td><td><b>' + esc(x.akun) + '</b>' + (x.sebar === 'bulan' ? '<small>dibagi rata sebulan</small>' : '') + '</td><td class="kt">' + esc(x.ket) + '</td><td>' + esc(x.oleh || '') + '</td><td class="n"><b>' + MK.rp(x.n) + '</b></td>' + (MK.BOLEH_OPEX ? '<td class="n"><span class="mk-aksi"><button type="button" data-mk="opex" data-id="' + esc(x.id) + '">Ubah</button><button type="button" class="hapus" data-mk="hapus-opex" data-id="' + esc(x.id) + '">Hapus</button></span></td>' : '') + '</tr>';
+  }).join('') + '</tbody><tfoot><tr><td colspan="4">Total</td><td class="n">' + MK.rp(tot) + '</td>' + (MK.BOLEH_OPEX ? '<td></td>' : '') + '</tr></tfoot></table></div>' : '<div class="empty">Belum ada opex di ' + esc(pr.label) + '.' + (MK.BOLEH_OPEX ? ' Catat gaji, sewa, listrik, dan biaya kantor lain di sini.' : '') + '</div>') + '</div>';
+  $('t-opex').innerHTML = h;
+}
+function salinOpex() {
+  var D = MK.data(), pr = MK.periode('bulan', UI.opx, 1)[0], lalu = MK.periode('bulan', UI.opx - 1, 1)[0], hari = MK.hariIni();
+  var baris = D.opex.filter(function (x) { return x.t >= lalu.awal && x.t <= lalu.akhir; }).map(function (x) { return { akun: x.akun, jumlah: x.n, ket: x.ket, sebar: x.sebar }; }).slice(0, 30);
+  if (baris.length) MK.bukaOpex('', { tgl: hari >= pr.awal && hari <= pr.akhir ? hari : pr.awal, baris: baris });
+}
+
+// ── Daftar akun (COA) ──
+var AKUN_TERPAKAI = {};
+function gambarCoa() {
+  var D = MK.data(), boleh = MK.BOLEH_OPEX;
+  if (!UI.coa) UI.coa = D.coaSemua.map(function (c) { return { kode: c.kode, nama: c.nama, kelompok: c.kelompok, aktif: c.aktif }; });
+  AKUN_TERPAKAI = {}; D.biaya.forEach(function (b) { AKUN_TERPAKAI[b.akun] = (AKUN_TERPAKAI[b.akun] || 0) + 1; }); D.opex.forEach(function (b) { AKUN_TERPAKAI[b.akun] = (AKUN_TERPAKAI[b.akun] || 0) + 1; });
+  function grup(kel, judul, sub) {
+    return '<div class="mk-card"><div class="h"><h2>' + judul + '</h2><span class="s">' + sub + '</span>' + (boleh ? '<div class="kanan"><button type="button" class="btn btn-sm" data-coa-tambah="' + kel + '">+ Akun</button></div>' : '') + '</div><div class="b">' + UI.coa.map(function (c, i) {
+      if (c.kelompok !== kel) return '';
+      return '<div class="mk-coa"><input class="form-input" data-coa="' + i + '" data-f="kode" value="' + esc(c.kode) + '" aria-label="Kode akun"' + (boleh ? '' : ' disabled') + '><input class="form-input" data-coa="' + i + '" data-f="nama" maxlength="50" value="' + esc(c.nama) + '" aria-label="Nama akun"' + (boleh ? '' : ' disabled') + '><label class="mk-sebar"><input type="checkbox" data-coa="' + i + '" data-f="aktif"' + (c.aktif ? ' checked' : '') + (boleh ? '' : ' disabled') + '> Dipakai</label></div>';
+    }).join('') + '</div></div>';
+  }
+  $('t-coa').innerHTML = '<div class="mk-dua">' + grup('HPP', 'Biaya proyek (HPP)', 'untuk pengeluaran proyek') + grup('OPEX', 'Opex perusahaan', 'untuk biaya kantor') + '</div><div id="coa-err" class="mk-err" hidden></div>' + (boleh ? '<div class="mk-bar" style="margin-top:4px"><button type="button" class="btn btn-primary" id="btn-coa">Simpan daftar akun</button><button type="button" class="btn" id="btn-coa-batal">Batalkan perubahan</button></div>' : '') + '<div class="mk-catatan" style="border:0;padding:4px 0">Kalau nama akun diganti, catatan lama ikut memakai nama baru. Akun yang sudah pernah dipakai cukup dilepas centangnya, jangan dihapus.</div>';
+}
+function simpanCoa() {
+  var b = $('btn-coa'), e = $('coa-err'); e.hidden = true;
+  var akun = UI.coa.filter(function (c) { return c.nama.trim() || c.kode.trim(); });
+  b.disabled = true; b.textContent = 'Menyimpan…';
+  MK.kirim({ action: 'simpanCoa', akun: akun }).then(function (d) {
+    b.disabled = false; b.textContent = 'Simpan daftar akun';
+    if (d.status !== 'ok') { e.textContent = d.message || 'Gagal menyimpan'; e.hidden = false; return; }
+    showToast('Daftar akun tersimpan'); UI.coa = null; MK.segarkan();
+  });
+}
+
+document.addEventListener('click', function (e) {
+  var t = e.target.closest('#kp-tabs [data-tab]'); if (t) return pindahTab(t.getAttribute('data-tab'));
+  t = e.target.closest('[data-tuju]'); if (t) { pindahTab(t.getAttribute('data-tuju')); MK.bukaLama(); return; }
+  if (e.target.closest('#t-labarugi')) {
+    var s = e.target.closest('[data-seg] [data-v]'), n = e.target.closest('[data-nav]');
+    if (s) { var v = s.getAttribute('data-v'); if (s.parentNode.getAttribute('data-seg') === 'g') { UI.g = v; UI.geser = 0; MK.ls('kp_g', v); } else { UI.dasar = v; MK.ls('kp_dasar', v); } gambarLaba(); }
+    else if (n) { var d = +n.getAttribute('data-nav'); UI.geser = d === 0 ? 0 : Math.min(0, UI.geser + d * (UI.g === 'minggu' ? 4 : 1)); gambarLaba(); }
+    else if (e.target.id === 'btn-unduh') { var per = MK.periode(UI.g, UI.geser, KOLOM[UI.g]), o = { dasar: UI.dasar, opex: true }; MK.unduh('Laba rugi Moona ' + per[0].label + ' sd ' + per[per.length - 1].label, per, MK.hitung(per, o), o); }
+  } else if (e.target.closest('#t-opex')) {
+    var m = e.target.closest('[data-nav]'); if (m) { UI.opx = Math.min(1, UI.opx + (+m.getAttribute('data-nav'))); gambarOpex(); }
+    if (e.target.id === 'btn-salin') salinOpex();
+  } else if (e.target.closest('#t-coa')) {
+    var a = e.target.closest('[data-coa-tambah]');
+    if (a) {
+      var kel = a.getAttribute('data-coa-tambah'), kode = UI.coa.filter(function (c) { return c.kelompok === kel; }).map(function (c) { return parseInt(String(c.kode).split('-')[1], 10) || 0; }).filter(function (x) { return x < 190; });
+      UI.coa.push({ kode: (kel === 'HPP' ? '5-' : '6-') + (Math.max.apply(null, kode.concat(100)) + 1), nama: '', kelompok: kel, aktif: true }); gambarCoa();
+      var f = document.querySelector('[data-coa="' + (UI.coa.length - 1) + '"][data-f="nama"]'); if (f) f.focus();
+    } else if (e.target.id === 'btn-coa') simpanCoa();
+    else if (e.target.id === 'btn-coa-batal') { UI.coa = null; gambarCoa(); }
+  }
+});
+document.addEventListener('input', function (e) { var i = e.target.getAttribute && e.target.getAttribute('data-coa'); if (i === null || i === undefined || !UI.coa) return; var f = e.target.getAttribute('data-f'); UI.coa[+i][f] = f === 'aktif' ? e.target.checked : e.target.value; });
+
+MK.saatSegar(gambar);
+moonaSaatDataBaru(function () { return MK.segarkan(); });
+pindahTab(new URLSearchParams(location.search).get('tab') || 'labarugi', true);
+MK.muat().then(gambar);
+</script>
+</body>
+</html>
