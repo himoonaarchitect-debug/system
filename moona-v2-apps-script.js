@@ -532,7 +532,7 @@ function response(data) {
 // Kunci rahasia dibuat otomatis sekali di Script Properties (MOONA_SESSION_SECRET).
 var MX_SESSION_DAYS = 30;
 // Penanda versi backend (tampil di <URL web app> tanpa parameter) — untuk cek deploy sudah masuk
-var MX_VERSI = '2026-12-10 finance-split';
+var MX_VERSI = '2026-12-13 live-revisi';
 
 // Aksi → modul yang boleh memakainya. Baca = punya akses modul (Lihat/Kelola).
 // Tulis = level Kelola. '*' = semua akun yang login. Owner selalu boleh.
@@ -3250,13 +3250,15 @@ function pindahStatusKonten(data) {
 // ── LIVE TIKTOK: laporan manual setelah live (Content Planner) ──
 // Kolom mengikuti spreadsheet "Report Harian Live" tim live; durasi, omset, target, dan ketepatan lapor dihitung server.
 var MX_LIVE_HEAD = ['ID', 'Tanggal', 'Host', 'JamMulai', 'JamSelesai', 'DurasiMenit', 'PenontonPuncak', 'TotalPenonton', 'FollowerBaru',
-  'KomenDenah', 'LeadDM', 'OrderDenah', 'HargaDenah', 'Omset', 'Kendala', 'DicatatOleh', 'DicatatOleh_ID', 'DicatatPada', 'MenitLapor', 'Diubah', 'DiubahOleh'];
+  'KomenDenah', 'LeadDM', 'OrderDenah', 'HargaDenah', 'Omset', 'Kendala', 'DicatatOleh', 'DicatatOleh_ID', 'DicatatPada', 'MenitLapor', 'Diubah', 'DiubahOleh',
+  'TotalKomen'];
 var MX_LIVE_HARGA_DENAH = 500000;   // offer Denah Konsep (fix)
 var MX_LIVE_TARGET_DENAH = 5;       // komentar "DENAH" per sesi
 var MX_LIVE_BATAS_LAPOR = 60;       // menit setelah live selesai
 var MX_LIVE_ANGKA = [['puncak', 'PenontonPuncak', 'Penonton puncak', true], ['totalPenonton', 'TotalPenonton', 'Total penonton', false],
   ['follower', 'FollowerBaru', 'Follower baru', false], ['komen', 'KomenDenah', 'Komentar "DENAH"', true],
-  ['leadDM', 'LeadDM', 'Lead masuk DM', true], ['order', 'OrderDenah', 'Order Denah Konsep', true]];
+  ['leadDM', 'LeadDM', 'Lead masuk DM', true], ['order', 'OrderDenah', 'Order Denah Konsep', true],
+  ['totalKomen', 'TotalKomen', 'Total komentar', false]];
 function mxMenit_(jam) { var x = String(jam).split(':'); return (+x[0]) * 60 + (+x[1]); }
 function mxJam_(v) {
   if (v instanceof Date) return Utilities.formatDate(v, 'Asia/Jakarta', 'HH:mm');
@@ -3270,6 +3272,8 @@ function mxLiveTgl_(v) {
 }
 function mxLiveTeks_(v) { return String(v == null ? '' : v).replace(/^'/, '').trim(); }
 function mxLiveAngka_(v) { var s = String(v == null ? '' : v).replace(/^'/, '').trim(); return s === '' ? '' : mxNum_(s); }
+// Waktu laporan pertama dikirim, "yyyy-MM-dd HH:mm" (WIB)
+function mxLiveWaktu_(v) { return v instanceof Date ? Utilities.formatDate(v, 'Asia/Jakarta', 'yyyy-MM-dd HH:mm') : mxLiveTeks_(v); }
 // Menit dari jam selesai live (WIB) sampai laporan dikirim (WIB). Live lewat tengah malam → selesai keesokan harinya.
 function mxLiveMenitLapor_(tgl, mulai, selesai, dikirim) {
   var t = tgl.split('-'), j = selesai.split(':'), m = String(dikirim || '').match(/^(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2})/);
@@ -3279,14 +3283,19 @@ function mxLiveMenitLapor_(tgl, mulai, selesai, dikirim) {
   var kirim = Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]);
   return Math.max(0, Math.round((kirim - akhir) / 60000));
 }
+// Ketepatan lapor selalu dihitung dari waktu laporan PERTAMA dikirim (DicatatPada) terhadap tanggal & jam live yang
+// berlaku sekarang. Jadi kalau tanggal/jam salah ketik lalu dibetulkan, ketepatan lapor ikut benar; waktu kirimnya tetap.
 function mxLiveBaris_(r) {
-  var tgl = mxLiveTgl_(r.Tanggal), menit = mxLiveAngka_(r.MenitLapor), komen = mxLiveAngka_(r.KomenDenah) || 0;
-  return { id: mxLiveTeks_(r.ID), tanggal: tgl, host: mxLiveTeks_(r.Host), jamMulai: mxJam_(r.JamMulai), jamSelesai: mxJam_(r.JamSelesai),
+  var tgl = mxLiveTgl_(r.Tanggal), jm = mxJam_(r.JamMulai), js = mxJam_(r.JamSelesai), dicatat = mxLiveWaktu_(r.DicatatPada);
+  var hitung = tgl && jm && js ? mxLiveMenitLapor_(tgl, jm, js, dicatat) : '';
+  var menit = hitung !== '' ? hitung : mxLiveAngka_(r.MenitLapor), komen = mxLiveAngka_(r.KomenDenah) || 0;
+  return { id: mxLiveTeks_(r.ID), tanggal: tgl, host: mxLiveTeks_(r.Host), jamMulai: jm, jamSelesai: js,
     durasi: mxLiveAngka_(r.DurasiMenit), puncak: mxLiveAngka_(r.PenontonPuncak), totalPenonton: mxLiveAngka_(r.TotalPenonton), follower: mxLiveAngka_(r.FollowerBaru),
     komen: komen, leadDM: mxLiveAngka_(r.LeadDM) || 0, order: mxLiveAngka_(r.OrderDenah) || 0, harga: mxLiveAngka_(r.HargaDenah) || MX_LIVE_HARGA_DENAH,
     omset: mxLiveAngka_(r.Omset) || 0, kendala: mxLiveTeks_(r.Kendala), oleh: mxLiveTeks_(r.DicatatOleh), olehId: mxLiveTeks_(r.DicatatOleh_ID),
-    dicatatPada: mxLiveTeks_(r.DicatatPada), menitLapor: menit, tepatWaktu: menit === '' ? null : menit <= MX_LIVE_BATAS_LAPOR,
-    capaiTarget: komen >= MX_LIVE_TARGET_DENAH, diubah: mxLiveTeks_(r.Diubah), diubahOleh: mxLiveTeks_(r.DiubahOleh) };
+    dicatatPada: dicatat, menitLapor: menit, tepatWaktu: menit === '' ? null : menit <= MX_LIVE_BATAS_LAPOR,
+    capaiTarget: komen >= MX_LIVE_TARGET_DENAH, diubah: mxLiveWaktu_(r.Diubah), diubahOleh: mxLiveTeks_(r.DiubahOleh),
+    totalKomen: mxLiveAngka_(r.TotalKomen) };
 }
 function mxLiveBolehUbah_(r, a) {
   a = a || {};
@@ -3317,6 +3326,10 @@ function simpanLaporanLive(data) {
     obj[f[1]] = n;
   });
   if (err) return mxGagal_(err);
+  if (obj.TotalPenonton !== '' && obj.TotalPenonton < obj.PenontonPuncak)
+    return mxGagal_('Total penonton tidak mungkin lebih kecil dari penonton puncak. Total = semua penonton selama live, puncak = terbanyak di waktu yang sama.');
+  if (obj.TotalKomen !== '' && obj.TotalKomen < obj.KomenDenah)
+    return mxGagal_('Total komentar tidak mungkin lebih kecil dari komentar "DENAH".');
   obj.Tanggal = tgl; obj.Host = host; obj.JamMulai = mulai; obj.JamSelesai = selesai; obj.DurasiMenit = dur;
   obj.Kendala = String(data.kendala || '').trim().slice(0, 500);
   var a = data.actor || {}, now = crmSekarang_(), id = String(data.id || '').trim();
@@ -3331,6 +3344,8 @@ function simpanLaporanLive(data) {
       obj.HargaDenah = mxLiveAngka_(row.HargaDenah) || MX_LIVE_HARGA_DENAH;
       obj.Omset = obj.OrderDenah * obj.HargaDenah;
       obj.Diubah = now; obj.DiubahOleh = String(a.nama || '');
+      var menitBaru = mxLiveMenitLapor_(tgl, mulai, selesai, mxLiveWaktu_(row.DicatatPada));
+      if (menitBaru !== '') obj.MenitLapor = menitBaru;   // waktu kirim tetap; hanya acuan jam selesai yang dibetulkan
       mxTulis_(tb, row, obj);
     } else {
       obj.ID = mxRpId_('LIVE'); obj.HargaDenah = MX_LIVE_HARGA_DENAH; obj.Omset = obj.OrderDenah * MX_LIVE_HARGA_DENAH;
