@@ -31,11 +31,24 @@ var MOONA_MODULES = [
   { key: 'activity',       nama: 'Log Aktivitas',      grup: 'Admin',       file: 'moona-v2-activity.html' },
   { key: 'usermgmt',       nama: 'User Management',    grup: 'Admin',       file: 'moona-v2-usermgmt.html' }
 ];
-// Fase desain (Studio desain). Data lama memakai nama lama → tampilkan dengan moonaFaseDesain().
-var MOONA_FASE_DESAIN = ['Survey dan brief', 'Konsep dan denah', 'Persetujuan konsep', 'DED', '3D dan serah terima'];
-var MOONA_BOBOT_FASE_DESAIN = { 'Survey dan brief': 5, 'Konsep dan denah': 20, 'Persetujuan konsep': 5, 'DED': 35, '3D dan serah terima': 35 };
-var MOONA_FASE_LAMA = { 'Design eksisting': 'Survey dan brief', 'Denah': 'Konsep dan denah', 'Moodboard': 'Persetujuan konsep', 'Gambar kerja': 'DED', 'Design 3D': '3D dan serah terima' };
+// Tahap desain (Studio desain). 15 Des 2026: 6 tahap, 3D sebelum DED, serah terima tahap sendiri.
+// Data lama memakai nama lama → tampilkan dengan moonaFaseDesain(). Laporan "3D dan serah terima" yang sudah
+// 100% juga menyelesaikan Serah terima (moonaFaseGanda). Progres resmi tetap dihitung server.
+var MOONA_FASE_DESAIN = ['Survey dan brief', 'Konsep dan denah', 'Persetujuan konsep', '3D', 'DED', 'Serah terima'];
+var MOONA_BOBOT_FASE_DESAIN = { 'Survey dan brief': 5, 'Konsep dan denah': 20, 'Persetujuan konsep': 5, '3D': 30, 'DED': 35, 'Serah terima': 5 };
+var MOONA_FASE_LAMA = { 'Design eksisting': 'Survey dan brief', 'Denah': 'Konsep dan denah', 'Moodboard': 'Persetujuan konsep', 'Gambar kerja': 'DED',
+  'Design 3D': '3D', '3D dan serah terima': '3D' };
+var MOONA_FASE_GANDA = { '3D dan serah terima': 'Serah terima' };
 function moonaFaseDesain(f) { f = String(f == null ? '' : f).trim(); return MOONA_FASE_LAMA[f] || f; }
+function moonaFaseGanda(f) { return MOONA_FASE_GANDA[String(f == null ? '' : f).trim()] || ''; }
+// Bobot paket "a,b,c,d,e,f" (6 tahap) → objek per tahap; bobot 5 angka model lama dibaca seperti di server
+function moonaBobotPaket(teks) {
+  var a = String(teks == null ? '' : teks).split(/[,;\s]+/).filter(String).map(Number), o = {};
+  if (a.length === 5) { var st = Math.min(5, a[4]); a = [a[0], a[1], a[2], a[4] - st, a[3], st]; }
+  var sah = a.length === MOONA_FASE_DESAIN.length && a.every(function (x) { return isFinite(x) && x >= 0; });
+  MOONA_FASE_DESAIN.forEach(function (f, i) { o[f] = sah ? a[i] : MOONA_BOBOT_FASE_DESAIN[f]; });
+  return o;
+}
 // Urutan & judul kelompok menu
 var MOONA_GROUPS = [
   { key: 'Utama',       label: '' },

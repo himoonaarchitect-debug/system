@@ -405,7 +405,7 @@ select.pm-st option{background:#fff;color:var(--text)}
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="moona-ui.css?v=16">
+<link rel="stylesheet" href="moona-ui.css?v=17">
 </head>
 <body>
 <div class="app">
@@ -658,7 +658,7 @@ select.pm-st option{background:#fff;color:var(--text)}
 </div>
 
 <div class="toast" id="toast"></div>
-<script src="moona-core.js?v=16"></script>
+<script src="moona-core.js?v=17"></script>
 <script>
 const API=MOONA_API;
 
@@ -1717,7 +1717,7 @@ async function loadUsers(){
   }catch(e){}
 }
 
-// Cadangan kalau server belum mengirim progres: bobot bawaan 5 fase (moona-core.js); nama fase lama dibaca dengan moonaFaseDesain
+// Cadangan kalau server belum mengirim progres: bobot bawaan 6 tahap (moona-core.js); nama fase lama dibaca dengan moonaFaseDesain
 const BOBOT_FASE_DESIGN=MOONA_BOBOT_FASE_DESAIN;
 
 function calcProjProgress(projId){
@@ -1744,6 +1744,7 @@ function calcProjProgress(projId){
     lapItems.forEach(l=>{
       const f=moonaFaseDesain(p(l,'FaseDesign'));const pct=parseFloat(p(l,'Persentase')||0);
       if(!faseMap[f]||pct>faseMap[f])faseMap[f]=pct;
+      const g=moonaFaseGanda(p(l,'FaseDesign'));if(g&&pct>=100)faseMap[g]=100;
     });
     // Weighted sum: Σ (max%fase / 100) × bobot fase
     let achieved=0;

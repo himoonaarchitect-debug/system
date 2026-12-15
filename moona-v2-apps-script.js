@@ -151,6 +151,8 @@ function dispatchPost(action, data) {
     if (action === 'catatRevisiDesain') return catatRevisiDesain(data);
     if (action === 'hapusRevisiDesain') return hapusRevisiDesain(data);
     if (action === 'simpanPaketDesain') return simpanPaketDesain(data);
+    if (action === 'ubahProyekDesain') return ubahProyekDesain(data);
+    if (action === 'hapusProyekDesain') return hapusProyekDesain(data);
     if (action === 'addTaskAssign') return addTaskAssign(data);
     if (action === 'updateTaskAssign') return updateTaskAssign(data);
     if (action === 'updateTaskStatus') return updateTaskStatus(data);
@@ -532,7 +534,7 @@ function response(data) {
 // Kunci rahasia dibuat otomatis sekali di Script Properties (MOONA_SESSION_SECRET).
 var MX_SESSION_DAYS = 30;
 // Penanda versi backend (tampil di <URL web app> tanpa parameter) — untuk cek deploy sudah masuk
-var MX_VERSI = '2026-12-13 live-revisi';
+var MX_VERSI = '2026-12-15 studio-6-tahap';
 
 // Aksi → modul yang boleh memakainya. Baca = punya akses modul (Lihat/Kelola).
 // Tulis = level Kelola. '*' = semua akun yang login. Owner selalu boleh.
@@ -544,6 +546,7 @@ var MX_PERM = {
   getProgresProyek: 'projects,client-portal,laporan-build,laporan-design', getArsipProyek: 'projects',
   getStudio: 'laporan-design,projects', simpanDesainProyek: 'laporan-design,projects', catatRevisiDesain: 'laporan-design,projects',
   hapusRevisiDesain: 'laporan-design,projects', simpanPaketDesain: 'laporan-design,projects',
+  ubahProyekDesain: 'laporan-design,projects', hapusProyekDesain: 'laporan-design,projects',
   getRAB: 'projects,finance,laporan-build',
   getLaporanDesign: 'laporan-design,projects', getLaporanBuild: 'laporan-build,projects',
   getMeetings: 'meetings,crm,dashboard', getActionItems: 'meetings,dashboard',
@@ -596,6 +599,8 @@ var MX_PERM = {
 var MX_ROLE_ONLY = {
   approvalLaporanDesign: ['StudioHead'],
   simpanDesainProyek: ['StudioHead', 'OperasionalManager'], simpanPaketDesain: ['StudioHead'],
+  // Ubah & hapus (arsip) kartu proyek dari Studio desain: Head of Studio & Manajer Operasional (15 Des 2026)
+  ubahProyekDesain: ['StudioHead', 'OperasionalManager'], hapusProyekDesain: ['StudioHead', 'OperasionalManager'],
   approvalLaporanBuild: ['OperasionalManager'],
   approvalLaporanBuildBatch: ['OperasionalManager'],
   approvalSOP: [],
@@ -1560,19 +1565,27 @@ function getProjects() {
 }
 
 // ── PROGRES PROYEK: satu rumus untuk hub & portal klien ──
-// Desain: laporan design yang DISETUJUI, angka tertinggi per fase × bobot fase (5/20/5/35/35).
+// Desain: laporan design yang DISETUJUI, angka tertinggi per tahap × bobot tahap (5/20/5/30/35/5).
 // Build : Σ bobot item RAB × realisasi ÷ Σ bobot (tanpa bobot → ditimbang nilai item).
 // Design+Build: tahap aktif = Build begitu ada progres fisik (atau desain sudah 100%), sebelum itu Desain.
-// Fase desain (Studio desain, Des 2026). Data lama memakai nama lama (LaporanDesign.FaseDesign, TaskAssign.FaseDesign):
-// dibaca sebagai nama baru lewat mxFaseDesain_ — data di sheet tidak diubah. Bobot sama dengan bobot lama, jadi progres
-// proyek lama tidak berubah. Tiap paket boleh punya bobot sendiri (sheet DesainPaket, kolom Bobot "5,20,5,35,35").
-var MX_FASE_DESAIN = ['Survey dan brief', 'Konsep dan denah', 'Persetujuan konsep', 'DED', '3D dan serah terima'];
-var MX_BOBOT_FASE_DESAIN = { 'Survey dan brief': 5, 'Konsep dan denah': 20, 'Persetujuan konsep': 5, 'DED': 35, '3D dan serah terima': 35 };
-var MX_FASE_LAMA = { 'Design eksisting': 'Survey dan brief', 'Denah': 'Konsep dan denah', 'Moodboard': 'Persetujuan konsep', 'Gambar kerja': 'DED', 'Design 3D': '3D dan serah terima' };
+// Tahap desain (Studio desain). 15 Des 2026: 6 tahap, 3D sebelum DED, serah terima tahap sendiri (keputusan Adhim).
+// Data lama memakai nama lama (LaporanDesign.FaseDesign, TaskAssign.FaseDesign, DesainRevisi.Fase): dibaca sebagai
+// nama baru lewat mxFaseDesain_ — data di sheet tidak diubah. Laporan "3D dan serah terima" (4–15 Des) yang sudah 100%
+// juga dianggap menyelesaikan Serah terima. Tiap paket boleh punya bobot sendiri (sheet DesainPaket, kolom Bobot
+// "5,20,5,30,35,5"); bobot 5 angka model lama dibaca ulang lewat mxBobotParse_.
+var MX_FASE_DESAIN = ['Survey dan brief', 'Konsep dan denah', 'Persetujuan konsep', '3D', 'DED', 'Serah terima'];
+var MX_BOBOT_FASE_DESAIN = { 'Survey dan brief': 5, 'Konsep dan denah': 20, 'Persetujuan konsep': 5, '3D': 30, 'DED': 35, 'Serah terima': 5 };
+var MX_FASE_LAMA = { 'Design eksisting': 'Survey dan brief', 'Denah': 'Konsep dan denah', 'Moodboard': 'Persetujuan konsep', 'Gambar kerja': 'DED',
+  'Design 3D': '3D', '3D dan serah terima': '3D' };
+var MX_FASE_GANDA = { '3D dan serah terima': 'Serah terima' };   // nama lama yang 100% ikut menyelesaikan tahap ini
 function mxFaseDesain_(f) { f = String(f == null ? '' : f).trim(); return MX_FASE_LAMA[f] || f; }
+// Bobot 6 tahap (total 100). Bobot 5 angka model lama [survey, konsep, persetujuan, DED, 3D+serah terima]
+// diubah jadi [survey, konsep, persetujuan, 3D, DED, serah terima] dengan 5 poin dari "3D dan serah terima" ke serah terima.
 function mxBobotParse_(v) {
   var a = Array.isArray(v) ? v.map(Number) : String(v == null ? '' : v).split(/[,;\s]+/).filter(String).map(Number);
-  if (a.length !== MX_FASE_DESAIN.length || a.some(function (x) { return !isFinite(x) || x < 0; })) return null;
+  if (a.some(function (x) { return !isFinite(x) || x < 0; })) return null;
+  if (a.length === 5) { var st = Math.min(5, a[4]); a = [a[0], a[1], a[2], a[4] - st, a[3], st]; }
+  if (a.length !== MX_FASE_DESAIN.length) return null;
   return Math.round(a.reduce(function (t, x) { return t + x; }, 0)) === 100 ? a : null;
 }
 // Bobot fase satu proyek: bobot paketnya (kalau valid), selain itu bobot bawaan
@@ -1587,15 +1600,16 @@ function mxLayananProyek_(pr) {
   if (!build && !desain) build = true;          // data tanpa keterangan: dihitung dari RAB (seperti sebelumnya)
   return { desain: desain, build: build };
 }
-// Fase sekarang: tahap yang sudah mulai tapi belum 100%; kalau tidak ada, tahap berikutnya setelah tahap
-// terakhir yang selesai. Data lama (3D dikerjakan sebelum gambar kerja) tetap menunjuk tahap yang belum beres.
+// Fase sekarang: tahap yang sudah mulai tapi belum 100%; kalau tidak ada, tahap pertama yang belum selesai
+// sesudah tahap pertama yang pernah dilaporkan (survey yang jarang dilaporkan tidak dianggap "sekarang").
+// Proyek yang dulu mengerjakan DED lebih dulu (urutan 4–15 Des) tetap menunjuk 3D yang belum beres.
 function mxFaseAktif_(fase) {
-  var F = MX_FASE_DESAIN, i, akhir = -1, ada = false;
-  for (i = 0; i < F.length; i++) { if (fase[F[i]] > 0) ada = true; if (fase[F[i]] > 0 && fase[F[i]] < 100) return F[i]; }
-  if (!ada) return '';
-  for (i = 0; i < F.length; i++) if (fase[F[i]] >= 100) akhir = i;
-  for (i = akhir + 1; i < F.length; i++) if (fase[F[i]] < 100) return F[i];
-  for (i = F.length - 1; i >= 0; i--) if (fase[F[i]] < 100) return F[i];   // tahap awal yang tidak pernah dilaporkan
+  var F = MX_FASE_DESAIN, i, awal = -1;
+  for (i = 0; i < F.length; i++) if (fase[F[i]] > 0 && fase[F[i]] < 100) return F[i];
+  for (i = 0; i < F.length; i++) if (fase[F[i]] > 0) { awal = i; break; }
+  if (awal < 0) return '';
+  for (i = awal; i < F.length; i++) if (fase[F[i]] < 100) return F[i];
+  for (i = 0; i < F.length; i++) if (fase[F[i]] < 100) return F[i];   // tahap awal yang tidak pernah dilaporkan
   return '';
 }
 function mxProgresProyek_(pr, rab, lapDesain, sctx) {
@@ -1605,8 +1619,10 @@ function mxProgresProyek_(pr, rab, lapDesain, sctx) {
     MX_FASE_DESAIN.forEach(function (f) { fase[f] = 0; });
     (lapDesain || []).forEach(function (l) {
       if (String(l.Project_ID) !== pid || String(l.StatusApproval) !== 'Approved') return;
-      var f = mxFaseDesain_(l.FaseDesign), v = Math.max(0, Math.min(100, mxNum_(l.Persentase)));
+      var mentah = String(l.FaseDesign == null ? '' : l.FaseDesign).trim(), f = mxFaseDesain_(mentah), v = Math.max(0, Math.min(100, mxNum_(l.Persentase)));
       if (fase.hasOwnProperty(f) && v > fase[f]) fase[f] = v;
+      var ganda = MX_FASE_GANDA[mentah];
+      if (ganda && v >= 100 && fase.hasOwnProperty(ganda)) fase[ganda] = 100;
     });
     var d = 0;
     MX_FASE_DESAIN.forEach(function (f) { d += fase[f] / 100 * bobot[f]; });
@@ -1709,20 +1725,20 @@ function getProgresProyek() {
 // STUDIO DESAIN (Des 2026) — paket, data desain per proyek, catatan revisi
 // ════════════════════════════════════════════════════
 // Satu proyek tetap satu ID (sheet Projects). Data khusus desain di sheet terpisah:
-//   DesainPaket  — daftar paket per layanan (harga/m², deliverable, bobot 5 fase). Kosong → paket bawaan.
+//   DesainPaket  — daftar paket per layanan (harga/m², deliverable, bobot 6 tahap). Kosong → paket bawaan.
 //   DesainProyek — per proyek: paket, luas, status deliverable (JSON), catatan.
 //   DesainRevisi — catatan revisi (tahap, minor/mayor). Belum ada batas revisi: dicatat dulu untuk analisa.
 var MX_PAKET_HEAD = ['ID', 'Layanan', 'Nama', 'HargaM2', 'Deliverable', 'Bobot', 'Urutan', 'Aktif', 'Diubah', 'DiubahOleh'];
 var MX_DESAIN_HEAD = ['Project_ID', 'Paket_ID', 'LuasM2', 'Deliverable', 'Catatan', 'Diubah', 'DiubahOleh'];
 var MX_REVISI_HEAD = ['ID', 'Project_ID', 'Fase', 'Jenis', 'Tanggal', 'Catatan', 'DicatatOleh', 'DicatatOleh_ID', 'CreatedAt'];
 var MX_PAKET_DEFAULT = [
-  { ID: 'PKT-EXT-LITE', Layanan: 'Eksterior', Nama: 'Lite', HargaM2: 75000, Urutan: 1, Aktif: 'TRUE', Bobot: '5,20,5,35,35',
+  { ID: 'PKT-EXT-LITE', Layanan: 'Eksterior', Nama: 'Lite', HargaM2: 75000, Urutan: 1, Aktif: 'TRUE', Bobot: '5,20,5,30,35,5',
     Deliverable: 'Survey lokasi;DED arsitektural dasar;DED struktural dasar;DED MEP dasar;3D eksterior' },
-  { ID: 'PKT-EXT-STD', Layanan: 'Eksterior', Nama: 'Standard', HargaM2: 100000, Urutan: 2, Aktif: 'TRUE', Bobot: '5,20,5,35,35',
+  { ID: 'PKT-EXT-STD', Layanan: 'Eksterior', Nama: 'Standard', HargaM2: 100000, Urutan: 2, Aktif: 'TRUE', Bobot: '5,20,5,30,35,5',
     Deliverable: 'DED arsitektural;DED struktural;DED mekanikal;3D eksterior;3D interior sederhana' },
-  { ID: 'PKT-EXT-PRM', Layanan: 'Eksterior', Nama: 'Premium', HargaM2: 125000, Urutan: 3, Aktif: 'TRUE', Bobot: '5,20,5,35,35',
+  { ID: 'PKT-EXT-PRM', Layanan: 'Eksterior', Nama: 'Premium', HargaM2: 125000, Urutan: 3, Aktif: 'TRUE', Bobot: '5,20,5,30,35,5',
     Deliverable: 'DED arsitektural;DED struktural;DED mekanikal;3D eksterior;3D interior lengkap;RAB eksterior;Perhitungan struktur;Gambar kerja untuk SLF' },
-  { ID: 'PKT-INT-CUSTOM', Layanan: 'Interior', Nama: 'Interior (custom)', HargaM2: '', Urutan: 4, Aktif: 'TRUE', Bobot: '5,20,5,35,35', Deliverable: '' }
+  { ID: 'PKT-INT-CUSTOM', Layanan: 'Interior', Nama: 'Interior (custom)', HargaM2: '', Urutan: 4, Aktif: 'TRUE', Bobot: '5,20,5,30,35,5', Deliverable: '' }
 ];
 var MX_STATUS_DELIV = ['belum', 'berjalan', 'selesai'];
 function mxPaketDesain_() {
@@ -1730,7 +1746,7 @@ function mxPaketDesain_() {
   if (bawaan) rows = MX_PAKET_DEFAULT;
   return rows.map(function (r) {
     return { ID: String(r.ID || ''), Layanan: String(r.Layanan || ''), Nama: String(r.Nama || ''), HargaM2: mxNum_(r.HargaM2) || '',
-      Deliverable: String(r.Deliverable || ''), Bobot: String(r.Bobot || ''), Urutan: mxNum_(r.Urutan),
+      Deliverable: String(r.Deliverable || ''), Bobot: (mxBobotParse_(r.Bobot) || String(r.Bobot || '').split(',')).join(','), Urutan: mxNum_(r.Urutan),
       Aktif: String(r.Aktif).toUpperCase() !== 'FALSE', Bawaan: bawaan };
   }).filter(function (r) { return r.ID; }).sort(function (a, b) { return a.Urutan - b.Urutan; });
 }
@@ -1816,6 +1832,57 @@ function hapusRevisiDesain(data) {
   sh.deleteRow(r._row);
   return response({ status: 'ok' });
 }
+// ── Ubah & hapus kartu proyek dari Studio desain (15 Des 2026) ──
+// Head of Studio & Manajer Operasional (Owner selalu boleh). Hanya proyek yang punya layanan desain.
+// Nilai kontrak & data keuangan tidak diubah dari sini. Hapus = pindah ke Arsip (bisa dipulihkan dari
+// Proyek & lapangan → Arsip); proyek desain + build tidak dihapus dari Studio karena punya data pembangunan.
+var MX_STATUS_PROYEK = ['Aktif', 'Hold', 'Finish', 'Cancel'];
+function ubahProyekDesain(data) {
+  var pid = String(data.id || '').trim();
+  if (!pid) return mxGagal_('Proyek belum dipilih');
+  return mxRpKunci_(function () {
+    var tb = mxTabel_(sheet('Projects')), pr = mxCari_(tb, pid);
+    if (!pr) return mxGagal_('Proyek tidak ditemukan. Muat ulang halaman.');
+    if (!mxLayananProyek_(mxObjTeks_(pr)).desain) return mxGagal_('Ini bukan proyek desain. Ubah dari Proyek & lapangan.');
+    var ubah = {};
+    if (data.nama !== undefined) { var nm = String(data.nama || '').trim(); if (!nm) return mxGagal_('Nama proyek wajib diisi'); ubah.NamaProyek = nm.slice(0, 120); }
+    if (data.klien !== undefined) { var kl = String(data.klien || '').trim(); if (!kl) return mxGagal_('Nama klien wajib diisi'); ubah.NamaKlien = kl.slice(0, 120); }
+    if (data.layanan !== undefined) {
+      var ly = String(data.layanan || '').trim();
+      if (['Interior', 'Eksterior'].indexOf(ly) < 0) return mxGagal_('Layanan harus Interior atau Eksterior');
+      ubah.TipeLayanan = ly;
+    }
+    var tg = { mulai: 'TanggalMulai', target: 'TargetSelesai' };
+    for (var k in tg) {
+      if (data[k] === undefined) continue;
+      var t = String(data[k] || '').trim();
+      if (t && !mxIsoDate_(t)) return mxGagal_('Format tanggal harus YYYY-MM-DD');
+      ubah[tg[k]] = t;
+    }
+    if (ubah.TanggalMulai && ubah.TargetSelesai && ubah.TargetSelesai < ubah.TanggalMulai) return mxGagal_('Target selesai tidak boleh sebelum tanggal masuk');
+    if (data.pic !== undefined) ubah.PIC = String(data.pic || '').trim().slice(0, 80);
+    if (data.catatan !== undefined) ubah.CatatanProyek = String(data.catatan || '').trim().slice(0, 1000);
+    if (data.status !== undefined) {
+      if (MX_STATUS_PROYEK.indexOf(String(data.status)) < 0) return mxGagal_('Status tidak dikenal');
+      ubah.StatusProyek = String(data.status);
+    }
+    if (!Object.keys(ubah).length) return mxGagal_('Tidak ada yang diubah');
+    ubah.TanggalUpdate = nowStr();
+    mxTulis_(tb, pr, ubah);
+    data.id = pid;
+    return response({ status: 'ok', data: mxObjTeks_(pr) });
+  });
+}
+function hapusProyekDesain(data) {
+  var pid = String(data.id || '').trim();
+  if (!pid) return mxGagal_('Proyek belum dipilih');
+  var pr = mxCari_(mxTabel_(sheet('Projects')), pid);
+  if (!pr) return mxGagal_('Proyek tidak ditemukan (mungkin sudah dihapus).');
+  var lay = mxLayananProyek_(mxObjTeks_(pr));
+  if (!lay.desain) return mxGagal_('Ini bukan proyek desain. Hapus dari Proyek & lapangan.');
+  if (lay.build) return mxGagal_('Proyek desain + build punya data pembangunan, jadi dihapus dari Proyek & lapangan oleh Manajer Operasional.');
+  return deleteProject(data);
+}
 // Simpan seluruh daftar paket (Owner / Head of Studio). Paket yang sudah dipakai proyek tidak boleh dihapus — nonaktifkan saja.
 function simpanPaketDesain(data) {
   var list = Array.isArray(data.paket) ? data.paket : null;
@@ -1830,7 +1897,7 @@ function simpanPaketDesain(data) {
     var harga = String(x.HargaM2 == null ? '' : x.HargaM2).trim() === '' ? '' : mxNum_(x.HargaM2);
     if (harga !== '' && !(harga >= 0 && harga <= 100000000)) { err = 'Harga per m² paket ' + nama + ' tidak masuk akal'; return; }
     var bobot = mxBobotParse_(x.Bobot);
-    if (!bobot) { err = 'Bobot 5 fase paket ' + nama + ' harus angka dan totalnya 100'; return; }
+    if (!bobot) { err = 'Bobot 6 tahap paket ' + nama + ' harus angka dan totalnya 100'; return; }
     var dv = (Array.isArray(x.Deliverable) ? x.Deliverable : String(x.Deliverable || '').split(/[;\n]/)).map(function (d) { return String(d).replace(/;/g, ',').trim().slice(0, 80); }).filter(String).slice(0, 20);
     var id = /^PKT-[\w-]{1,40}$/.test(String(x.ID || '')) ? String(x.ID) : 'PKT-' + nowId() + '-' + i;
     bersih.push({ ID: id, Layanan: lay, Nama: nama, HargaM2: harga, Deliverable: dv.join(';'), Bobot: bobot.join(','), Urutan: i + 1, Aktif: x.Aktif === false || String(x.Aktif).toUpperCase() === 'FALSE' ? 'FALSE' : 'TRUE' });

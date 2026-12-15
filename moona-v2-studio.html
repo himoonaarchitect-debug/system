@@ -140,7 +140,8 @@ button.sd-dv:hover{box-shadow:0 0 0 2px rgba(64,110,182,.25)}
 .pk-row{border:0.5px solid var(--border);border-radius:10px;padding:12px;margin-bottom:10px}
 .pk-row.nonaktif{opacity:.6}
 .pk-grid{display:grid;grid-template-columns:130px 1fr 150px;gap:10px}
-.pk-bobot{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.pk-bobot{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+@media(max-width:640px){.pk-bobot{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .pk-bobot input{text-align:center}
 .pk-bobot small{display:block;font-size:10.5px;color:var(--text3);text-align:center;margin-bottom:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sd-st{appearance:none;-webkit-appearance:none;border:0;border-radius:999px;padding:4px 12px;font:inherit;font-size:12px;font-weight:650;line-height:1.5;white-space:nowrap;display:inline-block}
@@ -166,7 +167,7 @@ select.sd-st option{background:#fff;color:var(--text)}
 @media (max-width:768px){.main{margin-left:0;padding:14px}.pk-grid{grid-template-columns:1fr}.form-row{grid-template-columns:1fr}.sd-card{padding:14px}.sd-fase-k{max-width:45%}}
 @media (max-width:420px){.sd-kpi .stat-val{font-size:22px}.sd-kpi{gap:8px}.sd-kpi .stat{padding:12px}}
 </style>
-<link rel="stylesheet" href="moona-ui.css?v=16">
+<link rel="stylesheet" href="moona-ui.css?v=17">
 </head>
 <body>
 <div class="app">
@@ -240,6 +241,40 @@ select.sd-st option{background:#fff;color:var(--text)}
       <div id="mp-err" class="form-hint" style="color:var(--red)" hidden></div>
     </div>
     <div class="modal-footer"><button class="btn" type="button" data-tutup>Batal</button><button class="btn btn-primary" type="button" id="mp-simpan">Simpan</button></div>
+  </div>
+</div>
+
+<!-- Ubah kartu proyek (Head of Studio / Manajer Operasional) -->
+<div class="modal-overlay" id="m-ubah" role="dialog" aria-modal="true" aria-labelledby="m-ubah-t">
+  <div class="modal">
+    <div class="modal-header"><span class="modal-title" id="m-ubah-t">Ubah proyek</span><button class="modal-close" type="button" data-tutup aria-label="Tutup">✕</button></div>
+    <div class="modal-body">
+      <div class="form-group"><label class="form-label" for="mu-nama">Nama proyek</label><input class="form-input" id="mu-nama" maxlength="120"></div>
+      <div class="form-group"><label class="form-label" for="mu-klien">Klien</label><input class="form-input" id="mu-klien" maxlength="120"></div>
+      <div class="form-group"><label class="form-label" for="mu-layanan">Layanan</label><select class="form-input" id="mu-layanan"><option>Interior</option><option>Eksterior</option></select></div>
+      <div class="form-group" style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px">
+        <div style="min-width:0"><label class="form-label" for="mu-mulai">Tanggal masuk</label><input class="form-input" id="mu-mulai" type="date" style="min-width:0;width:100%"></div>
+        <div style="min-width:0"><label class="form-label" for="mu-target">Target selesai</label><input class="form-input" id="mu-target" type="date" style="min-width:0;width:100%"></div>
+      </div>
+      <div class="form-group"><label class="form-label" for="mu-pic">PIC</label><select class="form-input" id="mu-pic"></select></div>
+      <div class="form-group"><label class="form-label" for="mu-catatan">Catatan (opsional)</label><textarea class="form-input" id="mu-catatan" rows="2" maxlength="1000"></textarea></div>
+      <div class="form-hint">Nilai kontrak dan data keuangan tetap diubah dari Proyek &amp; lapangan atau Finance.</div>
+      <div id="mu-err" class="form-hint" style="color:var(--red)" hidden></div>
+    </div>
+    <div class="modal-footer"><button class="btn" type="button" data-tutup>Batal</button><button class="btn btn-primary" type="button" id="mu-simpan">Simpan</button></div>
+  </div>
+</div>
+
+<!-- Hapus kartu proyek = pindah ke Arsip -->
+<div class="modal-overlay" id="m-hapus" role="dialog" aria-modal="true" aria-labelledby="m-hapus-t">
+  <div class="modal">
+    <div class="modal-header"><span class="modal-title" id="m-hapus-t">Hapus proyek</span><button class="modal-close" type="button" data-tutup aria-label="Tutup">✕</button></div>
+    <div class="modal-body">
+      <p class="form-hint" style="margin:0 0 10px" id="mh-info"></p>
+      <div class="form-group"><label class="form-label" for="mh-alasan">Alasan (opsional)</label><input class="form-input" id="mh-alasan" maxlength="500" placeholder="mis. kartu dobel, klien batal"></div>
+      <div id="mh-err" class="form-hint" style="color:var(--red)" hidden></div>
+    </div>
+    <div class="modal-footer"><button class="btn" type="button" data-tutup>Batal</button><button class="btn btn-merah" type="button" id="mh-simpan">Hapus ke arsip</button></div>
   </div>
 </div>
 
@@ -329,7 +364,7 @@ select.sd-st option{background:#fff;color:var(--text)}
   </div>
 </div>
 
-<script src="moona-core.js?v=16"></script>
+<script src="moona-core.js?v=17"></script>
 <script>
 var API = MOONA_API;
 if (!moonaRequireAccess('laporan-design')) throw new Error('Akses ditolak');
@@ -342,6 +377,7 @@ var BISA_ATUR_PAKET = ['Owner', 'StudioHead'].indexOf(PERAN) >= 0;
 var BISA_APPROVE = ['Owner', 'StudioHead'].indexOf(PERAN) >= 0;
 var BISA_REVISI = moonaCanManage('laporan-design') || moonaCanManage('projects');
 var BISA_TUGAS = ['Owner', 'OperasionalManager', 'StudioHead'].indexOf(PERAN) >= 0 && (PERAN === 'Owner' || moonaCanManage('projects'));
+var BISA_UBAH_KARTU = ['Owner', 'StudioHead', 'OperasionalManager'].indexOf(PERAN) >= 0;          // ubah & hapus kartu proyek (15 Des 2026)
 var FASE = MOONA_FASE_DESAIN.slice();
 var STATUS_DV = ['belum', 'berjalan', 'selesai'];
 
@@ -369,7 +405,7 @@ function desainOf(pid) { return (ST && ST.desain && ST.desain[pid]) || {}; }
 function paketOf(pid) { return paketById(desainOf(pid).paket); }
 function progOf(pid) { return PROGRES[pid] || {}; }
 function pctFase(pid, f) { var g = progOf(pid).fase || {}; return Number(g[f]) || 0; }
-function bobotOf(pid) { var b = progOf(pid).bobot; if (b) return b; var pk = paketOf(pid), arr = pk ? String(pk.Bobot).split(',').map(Number) : null, o = {}; FASE.forEach(function (f, i) { o[f] = arr && arr.length === 5 ? arr[i] : MOONA_BOBOT_FASE_DESAIN[f]; }); return o; }
+function bobotOf(pid) { var b = progOf(pid).bobot; if (b && FASE.every(function (f) { return b[f] !== undefined; })) return b; var pk = paketOf(pid); return moonaBobotPaket(pk ? pk.Bobot : ''); }
 function desainPct(pid) { var v = progOf(pid).desain; return v === null || v === undefined ? 0 : v; }
 function tugasProyek(pid) { return TUGAS.filter(function (t) { return p(t, 'Project_ID') === pid; }); }
 function revisiProyek(pid) { return ((ST && ST.revisi) || []).filter(function (r) { return r.projectId === pid; }); }
@@ -532,7 +568,8 @@ function renderDetail() {
   var nilai = pk && pk.HargaM2 && d.luas ? pk.HargaM2 * d.luas : 0;
   var meta = [pk ? 'Paket ' + pk.Nama : 'Belum ada paket', d.luas ? Number(d.luas).toLocaleString('id-ID') + ' m²' : '', nilai ? rp(nilai) : ''].filter(Boolean).join(' · ');
   var h = '<div class="sd-card-h"><span class="sd-card-t">' + esc(p(pr, 'NamaProyek') || id) + ' · fase dan deliverable</span>' +
-    '<span class="sd-meta">' + chipLayanan(pr) + '<span>' + esc(meta) + '</span>' + (BISA_ATUR_PROYEK ? '<button class="btn btn-sm" type="button" data-aksi="atur-proyek">Atur paket &amp; luas</button>' : '') + '</span></div>';
+    '<span class="sd-meta">' + chipLayanan(pr) + '<span>' + esc(meta) + '</span>' + (BISA_ATUR_PROYEK ? '<button class="btn btn-sm" type="button" data-aksi="atur-proyek">Atur paket &amp; luas</button>' : '') +
+    (BISA_UBAH_KARTU ? '<button class="btn btn-sm" type="button" data-aksi="ubah-kartu">Ubah</button><button class="btn btn-sm btn-merah" type="button" data-aksi="hapus-kartu">Hapus</button>' : '') + '</span></div>';
   if (!pk && ST && ST.crm && ST.crm[id] && BISA_ATUR_PROYEK) h += '<div class="sd-info">Di CRM proyek ini tercatat paket ' + esc(ST.crm[id].paket || '–') + (ST.crm[id].luas ? ' · ' + esc(ST.crm[id].luas) + ' m²' : '') + '. Klik "Atur paket &amp; luas" untuk memakainya.</div>';
   FASE.forEach(function (f, i) {
     var s = statusFase(id, f), t = tugasFase(id, f), rv = rev.filter(function (r) { return r.fase === f; }), rvMayor = rv.filter(function (r) { return r.jenis === 'Mayor'; }).length;
@@ -695,6 +732,52 @@ async function gantiDeliverable(nama) {
   if (!r) { dv[nama] = lama; ST.desain[UI.pilih] = Object.assign({}, d, { deliverable: dv }); }
   renderDetail();
 }
+// ── Ubah & hapus kartu proyek (Head of Studio / Manajer Operasional; server memeriksa ulang) ──
+function kartuDipilih() { return PROYEK.filter(function (x) { return p(x, 'ID') === UI.pilih; })[0] || null; }
+function bukaUbahKartu() {
+  var pr = kartuDipilih(); if (!pr) return;
+  $('mu-nama').value = p(pr, 'NamaProyek'); $('mu-klien').value = p(pr, 'NamaKlien');
+  $('mu-layanan').value = p(pr, 'TipeLayanan') === 'Eksterior' ? 'Eksterior' : 'Interior';
+  $('mu-mulai').value = tglIso(p(pr, 'TanggalMulai')); $('mu-target').value = tglIso(p(pr, 'TargetSelesai'));
+  var pic = p(pr, 'PIC'), nama = USERS.filter(function (u) { return u.aktif !== false; }).map(function (u) { return u.nama; });
+  if (pic && nama.indexOf(pic) < 0) nama.unshift(pic);
+  $('mu-pic').innerHTML = '<option value="">–</option>' + nama.map(function (n) { return '<option' + (n === pic ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join('');
+  $('mu-catatan').value = p(pr, 'CatatanProyek'); $('mu-err').hidden = true;
+  $('m-ubah-t').textContent = 'Ubah proyek · ' + p(pr, 'NamaProyek');
+  buka('m-ubah');
+}
+async function simpanUbahKartu() {
+  var pr = kartuDipilih(), err = $('mu-err'); if (!pr) return;
+  var body = { action: 'ubahProyekDesain', id: p(pr, 'ID'), nama: $('mu-nama').value.trim(), klien: $('mu-klien').value.trim(), layanan: $('mu-layanan').value,
+    mulai: $('mu-mulai').value, target: $('mu-target').value, pic: $('mu-pic').value, catatan: $('mu-catatan').value.trim() };
+  if (!body.nama || !body.klien) { err.textContent = 'Nama proyek dan klien wajib diisi'; err.hidden = false; return; }
+  if (body.mulai && body.target && body.target < body.mulai) { err.textContent = 'Target selesai tidak boleh sebelum tanggal masuk'; err.hidden = false; return; }
+  var b = $('mu-simpan'); b.disabled = true;
+  var d = await kirim(body);
+  b.disabled = false;
+  if (d.status !== 'ok') { err.textContent = d.message || 'Gagal menyimpan'; err.hidden = false; return; }
+  Object.assign(pr, { NamaProyek: body.nama, NamaKlien: body.klien, TipeLayanan: body.layanan, TanggalMulai: body.mulai, TargetSelesai: body.target, PIC: body.pic, CatatanProyek: body.catatan });
+  tutup('m-ubah'); toast('Data proyek tersimpan'); renderSemua();
+}
+function bukaHapusKartu() {
+  var pr = kartuDipilih(); if (!pr) return;
+  var lay = layananProyek(pr);
+  $('mh-info').textContent = lay.build
+    ? p(pr, 'NamaProyek') + ' adalah proyek desain + build. Karena punya data pembangunan, hapusnya dari Proyek & lapangan oleh Manajer Operasional.'
+    : 'Proyek ' + p(pr, 'NamaProyek') + ' pindah ke Arsip beserta laporan, tugas, dan RAB-nya. Masih bisa dipulihkan dari Proyek & lapangan → Arsip. Proyek yang sudah punya invoice atau kwitansi tidak bisa dihapus.';
+  $('mh-simpan').hidden = lay.build; $('mh-alasan').value = ''; $('mh-err').hidden = true;
+  buka('m-hapus');
+}
+async function simpanHapusKartu() {
+  var pr = kartuDipilih(), err = $('mh-err'); if (!pr) return;
+  var b = $('mh-simpan'); b.disabled = true;
+  var d = await kirim({ action: 'hapusProyekDesain', id: p(pr, 'ID'), alasan: $('mh-alasan').value.trim() });
+  b.disabled = false;
+  if (d.status !== 'ok') { err.textContent = d.message || 'Gagal menghapus'; err.hidden = false; return; }
+  var nama = p(pr, 'NamaProyek');
+  PROYEK = PROYEK.filter(function (x) { return p(x, 'ID') !== p(pr, 'ID'); }); UI.pilih = '';
+  tutup('m-hapus'); toast(nama + ' dipindah ke Arsip'); renderSemua();
+}
 var JENIS_REV = 'Minor';
 function bukaRevisi() {
   var kini = faseSekarang(UI.pilih);
@@ -746,8 +829,8 @@ async function simpanTolak() {
 // ── Pengaturan paket ──
 var PK_DRAF = [];
 function bukaPaket() {
-  PK_DRAF = (ST.paket || []).map(function (x) { return { ID: x.ID, Layanan: x.Layanan, Nama: x.Nama, HargaM2: x.HargaM2, Deliverable: String(x.Deliverable || '').split(';').filter(Boolean).join('\n'), Bobot: String(x.Bobot || '5,20,5,35,35').split(',').map(Number), Aktif: x.Aktif }; });
-  $('pk-info').innerHTML = (ST.paket || []).some(function (x) { return x.Bawaan; }) ? '<div class="sd-info">Ini paket bawaan (dari mockup Studio desain). Belum tersimpan; klik Simpan paket untuk mulai memakainya. Paket yang sudah dipakai proyek tidak bisa dihapus, cukup dinonaktifkan.</div>' : '<div class="form-hint" style="margin:0 0 10px">Paket yang sudah dipakai proyek tidak bisa dihapus, cukup dinonaktifkan. Bobot 5 fase harus berjumlah 100.</div>';
+  PK_DRAF = (ST.paket || []).map(function (x) { var bo = moonaBobotPaket(x.Bobot); return { ID: x.ID, Layanan: x.Layanan, Nama: x.Nama, HargaM2: x.HargaM2, Deliverable: String(x.Deliverable || '').split(';').filter(Boolean).join('\n'), Bobot: FASE.map(function (f) { return bo[f]; }), Aktif: x.Aktif }; });
+  $('pk-info').innerHTML = (ST.paket || []).some(function (x) { return x.Bawaan; }) ? '<div class="sd-info">Ini paket bawaan (dari mockup Studio desain). Belum tersimpan; klik Simpan paket untuk mulai memakainya. Paket yang sudah dipakai proyek tidak bisa dihapus, cukup dinonaktifkan.</div>' : '<div class="form-hint" style="margin:0 0 10px">Paket yang sudah dipakai proyek tidak bisa dihapus, cukup dinonaktifkan. Bobot 6 tahap harus berjumlah 100.</div>';
   $('pk-err').hidden = true; gambarPaket(); buka('m-paket');
 }
 function gambarPaket() {
@@ -930,6 +1013,8 @@ document.addEventListener('click', function (e) {
   var el = e.target.closest('[data-aksi]'); if (!el) return;
   var a = el.getAttribute('data-aksi'), id = el.getAttribute('data-id');
   if (a === 'atur-proyek') bukaAturProyek();
+  else if (a === 'ubah-kartu') bukaUbahKartu();
+  else if (a === 'hapus-kartu') bukaHapusKartu();
   else if (a === 'deliv') gantiDeliverable(el.getAttribute('data-nama'));
   else if (a === 'catat-revisi') bukaRevisi();
   else if (a === 'hapus-revisi') hapusRevisi(id, el);
@@ -950,11 +1035,13 @@ $('f-urut').addEventListener('change', function () { UI.urut = this.value; rende
 $('sd-tabel').addEventListener('change', function (e) { if (e.target.hasAttribute('data-status')) gantiStatus(e.target); });
 $('mp-paket').addEventListener('change', hitungNilai); $('mp-luas').addEventListener('input', hitungNilai);
 $('mp-simpan').addEventListener('click', simpanAturProyek);
+$('mu-simpan').addEventListener('click', simpanUbahKartu);
+$('mh-simpan').addEventListener('click', simpanHapusKartu);
 $('mr-simpan').addEventListener('click', simpanRevisi);
 $('mt-simpan').addEventListener('click', simpanTolak);
 $('btn-paket').addEventListener('click', bukaPaket);
 $('pk-list').addEventListener('input', bacaPaket); $('pk-list').addEventListener('change', bacaPaket);
-$('pk-tambah').addEventListener('click', function () { PK_DRAF.push({ ID: '', Layanan: 'Interior', Nama: '', HargaM2: '', Deliverable: '', Bobot: [5, 20, 5, 35, 35], Aktif: true }); gambarPaket(); });
+$('pk-tambah').addEventListener('click', function () { PK_DRAF.push({ ID: '', Layanan: 'Interior', Nama: '', HargaM2: '', Deliverable: '', Bobot: FASE.map(function (f) { return MOONA_BOBOT_FASE_DESAIN[f]; }), Aktif: true }); gambarPaket(); });
 $('pk-simpan').addEventListener('click', simpanPaket);
 $('at-mulai').addEventListener('change', calcSelesai); $('at-durasi').addEventListener('input', calcSelesai);
 $('save-task-btn').addEventListener('click', saveTaskAssign); $('at-delete-btn').addEventListener('click', deleteTaskAssign);
