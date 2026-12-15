@@ -68,6 +68,7 @@ function dispatchPost(action, data) {
     if (action === 'simpanAddendum') return simpanAddendum(data);
     if (action === 'cekAddendum') return cekAddendum(data);
     if (action === 'batalAddendum') return batalAddendum(data);
+    if (action === 'pindahUang') return pindahUang(data);
     // RAB
     if (action === 'addRABItem') return addRABItem(data);
     if (action === 'addRABItemsBatch') return addRABItemsBatch(data);
@@ -540,7 +541,7 @@ function response(data) {
 // Kunci rahasia dibuat otomatis sekali di Script Properties (MOONA_SESSION_SECRET).
 var MX_SESSION_DAYS = 30;
 // Penanda versi backend (tampil di <URL web app> tanpa parameter) — untuk cek deploy sudah masuk
-var MX_VERSI = '2026-12-15 struktur-proyek';
+var MX_VERSI = '2026-12-15 struktur-proyek-2';
 
 // Aksi → modul yang boleh memakainya. Baca = punya akses modul (Lihat/Kelola).
 // Tulis = level Kelola. '*' = semua akun yang login. Owner selalu boleh.
@@ -575,7 +576,7 @@ var MX_PERM = {
   crmLeadBaru: 'crm', crmSimpanKlien: 'crm', crmTambahPeluang: 'crm', crmPindahTahap: 'crm', crmTutupPeluang: 'crm', crmBukaLagi: 'crm',
   crmUbahPeluang: 'crm', crmCatatAktivitas: 'crm', crmHapusAktivitas: 'crm', crmHapusPeluang: 'crm', crmHapusKlien: 'crm', crmSimpanSetelan: 'crm',
   addProject: 'projects', updateProject: 'projects', deleteProject: 'projects', restoreProject: 'projects',
-  aturBagian: 'projects', aturGrup: 'projects', simpanAddendum: 'projects', cekAddendum: 'finance,projects', batalAddendum: 'projects',
+  aturBagian: 'projects', aturGrup: 'projects', simpanAddendum: 'projects', cekAddendum: 'finance,projects', batalAddendum: 'projects', pindahUang: 'projects,finance',
   addRABItem: 'projects', addRABItemsBatch: 'projects', updateRABRealisasi: 'projects,laporan-build',
   updateRABItem: 'projects', deleteRABItem: 'projects', renameRABKelompok: 'projects', deleteRABKelompok: 'projects',
   addLaporanDesign: 'laporan-design', approvalLaporanDesign: 'laporan-design',
@@ -628,7 +629,9 @@ var MX_ROLE_ONLY = {
   // Struktur proyek (15 Des 2026): susunan induk/bagian/grup & catat addendum oleh Manajer Operasional; cek addendum oleh Finance.
   // Membuat induk vs bagian dibedakan di addProject (MX_PERAN_INDUK / MX_PERAN_BAGIAN).
   aturBagian: ['OperasionalManager'], aturGrup: ['OperasionalManager'], simpanAddendum: ['OperasionalManager'],
-  batalAddendum: ['OperasionalManager'], cekAddendum: ['Finance']
+  batalAddendum: ['OperasionalManager'], cekAddendum: ['Finance'],
+  // Pindah uang & biaya kartu dobel ke kartu yang dipertahankan
+  pindahUang: ['OperasionalManager', 'Finance']
 };
 
 function mxDenied_(code) {
@@ -2020,7 +2023,7 @@ function deleteProject(data) {
       return String(r.Project_ID) === pid && String(r.Status || '') !== 'Batal';
     }).length : 0;
     if (inv || kwi) return mxGagal_('Proyek ini punya ' + (inv ? inv + ' invoice' : '') + (inv && kwi ? ' dan ' : '') + (kwi ? kwi + ' kwitansi' : '') +
-      '. Data keuangan harus tetap punya proyeknya: ubah status proyek jadi Finish atau Cancel, jangan dihapus.');
+      '. Data keuangan harus tetap punya proyeknya: ubah status proyek jadi Finish atau Cancel, atau kalau ini kartu dobel, pindahkan dulu uang & biayanya ke kartu yang dipertahankan (Info proyek → Pindahkan uang & biaya).');
     var arsipId = 'ARS-' + nowId(), oleh = (data.actor && data.actor.nama) || '', waktu = nowStr();
     var alasan = String(data.alasan || '').slice(0, 500), nama = String(pr.NamaProyek || '');
     var ark = mxSheet_('ArsipProyek', MX_ARSIP_HEAD), arkH = mxEnsureCols_(ark, MX_ARSIP_HEAD), baru = [], ringkas = {}, hapus = {};
@@ -2202,38 +2205,88 @@ function getAddendum() {
 }
 
 // Jadikan kartu bagian dari induk (indukId kosong = lepas jadi proyek sendiri). Hanya Manajer Operasional (MX_ROLE_ONLY).
+// Satu kartu: { id, indukId, grup }. Banyak kartu sekaligus (tarik kartu lama ke induk): { indukId, daftar: [{ id, grup }] };
+// semua dicek dulu, kalau ada satu yang salah tidak ada yang diubah.
 function aturBagian(data) {
-  var pid = String(data.id || '').trim(), indukId = String(data.indukId || '').trim(), grup = mxNamaGrupBersih_(data.grup);
-  if (!pid) return mxGagal_('Kartu belum dipilih');
+  var indukId = String(data.indukId || '').trim(), banyak = Array.isArray(data.daftar);
+  var daftar = banyak ? data.daftar.slice(0, 80).map(function (x) { return { id: String((x && x.id) || '').trim(), grup: mxNamaGrupBersih_(x && x.grup) }; }).filter(function (x) { return x.id; })
+    : [{ id: String(data.id || '').trim(), grup: mxNamaGrupBersih_(data.grup) }];
+  if (!daftar.length || !daftar[0].id) return mxGagal_('Kartu belum dipilih');
+  if (banyak && !indukId) return mxGagal_('Pilih proyek induknya');
   return mxRpKunci_(function () {
     var sh = sheet('Projects'); mxEnsureCols_(sh, MX_PRJ_STRUKTUR);
-    var tb = mxTabel_(sh), km = mxIndukMap_(tb.rows), pr = mxCari_(tb, pid);
-    if (!pr) return mxGagal_('Kartu tidak ditemukan. Muat ulang halaman.');
-    var catatan = [];
+    var tb = mxTabel_(sh), km = mxIndukMap_(tb.rows), catatan = [], salah = [];
+    var kartu = daftar.map(function (x) { return mxCari_(tb, x.id); });
+    if (kartu.some(function (k) { return !k; })) return mxGagal_('Kartu tidak ditemukan. Muat ulang halaman.');
     if (!indukId) {
-      mxTulis_(tb, pr, { Induk_ID: '', Grup: '', TanggalUpdate: nowStr() });
-      return response({ status: 'ok', data: { id: pid, indukId: '', grup: '' } });
+      mxTulis_(tb, kartu[0], { Induk_ID: '', Grup: '', TanggalUpdate: nowStr() });
+      return response({ status: 'ok', data: { id: daftar[0].id, indukId: '', grup: '' } });
     }
-    if (indukId === pid) return mxGagal_('Kartu tidak bisa jadi bagian dari dirinya sendiri');
     var ind = mxCari_(tb, indukId);
     if (!ind) return mxGagal_('Proyek induk tidak ditemukan. Muat ulang halaman.');
     if (String(ind.Induk_ID || '').trim()) return mxGagal_(String(ind.NamaProyek || indukId) + ' sendiri adalah bagian dari proyek lain. Pilih proyek induknya.');
-    if (mxPunyaBagian_(km, pid)) return mxGagal_('Kartu ini induk dari ' + km.anak[pid].length + ' bagian. Pindahkan bagiannya dulu sebelum kartu ini dijadikan bagian.');
-    if (grup) {
-      var daftar = mxGrupDaftar_(ind), ada = daftar.some(function (g) { return g.toLowerCase() === grup.toLowerCase(); });
-      if (ada) grup = daftar.filter(function (g) { return g.toLowerCase() === grup.toLowerCase(); })[0];
-      else { if (daftar.length >= 40) return mxGagal_('Grup sudah 40; pakai grup yang ada'); daftar.push(grup); mxTulis_(tb, ind, { GrupDaftar: JSON.stringify(daftar) }); }
-    }
-    // Catatan untuk yang memindahkan: nilai kontrak kartu ini tidak dihitung lagi, uangnya ikut induk
-    var nilai = mxNum_(pr.NilaiKontrak);
-    if (nilai > 0) catatan.push('Nilai kontrak kartu ini (' + mxRpTeks_(nilai) + ') tidak dihitung lagi; nilai kontrak dibaca dari induk.');
-    var nInv = sheet('Invoice') ? mxInvTabel_().rows.filter(function (r) { return String(r.Project_ID) === pid && String(r.StatusDok || '').trim() !== 'Batal'; }).length : 0;
-    var cf = sheet('Cashflow') ? mxTabel_(sheet('Cashflow')).rows.filter(function (r) { return String(r.Project_ID) === pid; }).length : 0;
-    if (nInv || cf) catatan.push((nInv ? nInv + ' invoice' : '') + (nInv && cf ? ' dan ' : '') + (cf ? cf + ' catatan uang/biaya' : '') + ' kartu ini sekarang dihitung ke ' + String(ind.NamaProyek || indukId) + '.');
-    var ubah = { Induk_ID: indukId, Grup: grup, TanggalUpdate: nowStr() };
-    if (String(ind.NamaKlien || '').trim()) ubah.NamaKlien = ind.NamaKlien;
-    mxTulis_(tb, pr, ubah);
-    return response({ status: 'ok', data: { id: pid, indukId: indukId, grup: grup }, catatan: catatan });
+    daftar.forEach(function (x, i) {
+      var nm = String(kartu[i].NamaProyek || x.id);
+      if (x.id === indukId) salah.push(nm + ': tidak bisa jadi bagian dari dirinya sendiri');
+      else if (mxPunyaBagian_(km, x.id)) salah.push(nm + ': induk dari ' + km.anak[x.id].length + ' bagian. Pindahkan bagiannya dulu sebelum kartu ini dijadikan bagian.');
+    });
+    if (salah.length) return mxGagal_(banyak ? salah.join('; ') : 'Kartu ini ' + salah[0].split(': ').slice(1).join(': '));
+    var grupInduk = mxGrupDaftar_(ind), grupAwal = grupInduk.length;
+    daftar.forEach(function (x) {
+      if (!x.grup) return;
+      var sama = grupInduk.filter(function (g) { return g.toLowerCase() === x.grup.toLowerCase(); })[0];
+      if (sama) x.grup = sama; else grupInduk.push(x.grup);
+    });
+    if (grupInduk.length > 40) return mxGagal_('Grup sudah lebih dari 40; pakai grup yang ada');
+    if (grupInduk.length !== grupAwal) mxTulis_(tb, ind, { GrupDaftar: JSON.stringify(grupInduk) });
+    // Catatan untuk yang memindahkan: nilai kontrak kartu lama tidak dihitung lagi, uang & biayanya ikut induk
+    var inv = sheet('Invoice') ? mxInvTabel_().rows : [], cf = sheet('Cashflow') ? mxTabel_(sheet('Cashflow')).rows : [];
+    daftar.forEach(function (x, i) {
+      var pr = kartu[i], nm = banyak ? String(pr.NamaProyek || x.id) + ': ' : '', nilai = mxNum_(pr.NilaiKontrak);
+      if (nilai > 0) catatan.push(nm + 'Nilai kontrak kartu ini (' + mxRpTeks_(nilai) + ') tidak dihitung lagi; nilai kontrak dibaca dari induk.');
+      var nInv = inv.filter(function (r) { return String(r.Project_ID) === x.id && String(r.StatusDok || '').trim() !== 'Batal'; }).length;
+      var nCf = cf.filter(function (r) { return String(r.Project_ID) === x.id; }).length;
+      if (nInv || nCf) catatan.push(nm + (nInv ? nInv + ' invoice' : '') + (nInv && nCf ? ' dan ' : '') + (nCf ? nCf + ' catatan uang/biaya' : '') + ' kartu ini sekarang dihitung ke ' + String(ind.NamaProyek || indukId) + '.');
+      var ubah = { Induk_ID: indukId, Grup: x.grup, TanggalUpdate: nowStr() };
+      if (String(ind.NamaKlien || '').trim()) ubah.NamaKlien = ind.NamaKlien;
+      mxTulis_(tb, pr, ubah);
+    });
+    data.id = banyak ? indukId : daftar[0].id;
+    return response({ status: 'ok', data: banyak ? { indukId: indukId, jumlah: daftar.length, grup: grupInduk } : { id: daftar[0].id, indukId: indukId, grup: daftar[0].grup }, catatan: catatan });
+  });
+}
+
+// Kartu dobel (mis. kartu lama ber-invoice + kartu baru yang dipakai tim): pindahkan uang & biayanya ke kartu yang
+// dipertahankan, lalu kartu lama bisa diarsipkan. Yang dipindah hanya Invoice, Kwitansi, catatan biaya (Cashflow), dan
+// tautan CRM; RAB, laporan, dan jadwal tetap di kartu asal (ikut arsip kalau kartunya dihapus). Kode proyek, alamat
+// klien, dan nilai kontrak kartu asal disalin bila kartu tujuan belum punya. Manajer Operasional & Finance (dan Owner).
+var MX_PINDAH_UANG = [['Invoice', 'Project_ID'], ['Kwitansi', 'Project_ID'], ['Cashflow', 'Project_ID'], ['Peluang', 'Proyek_ID']];
+function pindahUang(data) {
+  var dari = String(data.dari || data.id || '').trim(), ke = String(data.ke || '').trim();
+  if (!dari || !ke || dari === ke) return mxGagal_('Pilih kartu asal dan kartu tujuan yang berbeda');
+  return mxRpKunci_(function () {
+    var prSh = sheet('Projects'), prTb = mxTabel_(prSh), km = mxIndukMap_(prTb.rows), a = mxCari_(prTb, dari), b = mxCari_(prTb, ke);
+    if (!a || !b) return mxGagal_('Kartu tidak ditemukan. Muat ulang halaman.');
+    if (km.induk[ke] !== ke) return mxGagal_('Kartu tujuan harus proyek induk atau proyek biasa, bukan bagian');
+    var kA = String(a.NamaKlien || '').trim(), kB = String(b.NamaKlien || '').trim();
+    if (kA && kB && kA.toLowerCase() !== kB.toLowerCase() && !data.bedaKlien)
+      return response({ status: 'error', code: 'BEDA_KLIEN', message: 'Klien kedua kartu berbeda (' + kA + ' dan ' + kB + '). Kalau memang benar, centang "klien berbeda" lalu simpan lagi.' });
+    var hasil = {}, total = 0;
+    MX_PINDAH_UANG.forEach(function (s) {
+      var sh = sheet(s[0]); if (!sh) return;
+      var v = sh.getDataRange().getValues(), h = (v[0] || []).map(function (x) { return String(x).trim(); }), c = h.indexOf(s[1]), n = 0;
+      if (c < 0 || v.length < 2) return;
+      var kolom = v.slice(1).map(function (r) { if (String(r[c]).trim() === dari) { n++; return [mxSel_(ke)]; } return [r[c]]; });
+      if (n) sh.getRange(2, c + 1, kolom.length, 1).setValues(kolom);
+      hasil[s[0]] = n; total += n;
+    });
+    if (!total) return mxGagal_('Kartu ini tidak punya invoice, kwitansi, atau catatan biaya untuk dipindah');
+    var salin = {};
+    ['KodeProyek', 'AlamatKlien'].forEach(function (k) { if (!String(b[k] || '').trim() && String(a[k] || '').trim()) salin[k] = a[k]; });
+    if (!(mxNum_(b.NilaiKontrak) > 0) && mxNum_(a.NilaiKontrak) > 0) salin.NilaiKontrak = mxNum_(a.NilaiKontrak);
+    if (Object.keys(salin).length) { mxEnsureCols_(prSh, Object.keys(salin)); prTb = mxTabel_(prSh); mxTulis_(prTb, mxCari_(prTb, ke), salin); }
+    data.id = dari;
+    return response({ status: 'ok', data: { dari: dari, ke: ke, jumlah: hasil, disalin: Object.keys(salin) } });
   });
 }
 

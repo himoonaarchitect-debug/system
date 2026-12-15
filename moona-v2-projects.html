@@ -395,6 +395,12 @@ select.pm-st option{background:#fff;color:var(--text)}
 .pm-pilih button{display:block;width:100%;text-align:left;white-space:normal;line-height:1.4;padding:10px 12px;height:auto}
 .pm-pilih button .pm-sub{display:block;font-weight:500;margin-top:2px}
 .pm-pilih .btn-primary .pm-sub,.pm-pilih .btn-primary span{color:rgba(255,255,255,.86)}
+.pm-tarik{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(130px,190px);gap:10px;align-items:center;padding:8px 2px;border-top:1px solid var(--border);font-size:13px}
+.pm-tarik:first-child{border-top:0}
+.pm-tarik input[type=checkbox]{width:17px;height:17px;accent-color:var(--mx-blue,#406EB6)}
+.pm-tarik label{cursor:pointer;min-width:0}
+#mt-list{max-height:min(52vh,460px);overflow:auto;border:1px solid var(--border);border-radius:10px;padding:2px 10px;margin-top:8px}
+@media (max-width:640px){.pm-tarik{grid-template-columns:auto minmax(0,1fr)}.pm-tarik .form-input{grid-column:2}}
 @media (max-width:640px){.pm-lembar{grid-template-columns:minmax(0,1fr) auto}.pm-lembar .pm-progres{grid-column:1/-1}.pm-grup-h{flex-wrap:wrap}.pm-grup-h .pm-progres{flex:1 1 100%}.pm-add{grid-template-columns:minmax(0,1fr) auto}.pm-add .pm-aksi-kecil{grid-column:1/-1}.pm-tabel tr.pm-bag td:first-child{padding-left:28px}}
 .rp-tabel tr.t td{font-weight:700;border-top:1.5px solid var(--border2);border-bottom:0}
 .rp-tabel .kosong{color:var(--text3);font-weight:500}
@@ -778,6 +784,34 @@ select.pm-st option{background:#fff;color:var(--text)}
       <div class="pm-pilih" id="mk-pilihan"></div>
     </div>
     <div class="modal-footer"><button class="btn" type="button" onclick="closeModal('modal-klien')">Kembali ke form</button></div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-tarik" role="dialog" aria-modal="true" aria-labelledby="mt-t">
+  <div class="modal modal-lg">
+    <div class="modal-header"><span class="modal-title" id="mt-t">Tarik kartu lama</span><button class="modal-close" type="button" aria-label="Tutup" onclick="closeModal('modal-tarik')">✕</button></div>
+    <div class="modal-body">
+      <p class="form-hint" style="margin:0 0 10px">Centang kartu lama yang sebenarnya lembar kerja proyek ini. Kartu jadi bagian; RAB, laporan, dan jadwalnya tetap, uang &amp; biayanya dihitung ke proyek ini. Kartu total atau salinan jangan dicentang: hapus ke arsip.</p>
+      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><input id="mt-cari" class="form-input" style="flex:1;min-width:160px" type="search" placeholder="Cari kartu" aria-label="Cari kartu" oninput="renderTarik()"><label class="pm-cek"><input type="checkbox" id="mt-semua" onchange="renderTarik()">Semua klien</label></div>
+      <div class="pm-gl" style="margin-top:10px"><input id="mt-grup-semua" class="form-input" list="mt-grup-list" maxlength="60" placeholder="Grup untuk yang dicentang (yang grupnya masih kosong)" aria-label="Grup untuk kartu yang dicentang"><button class="btn btn-sm" type="button" onclick="terapkanGrupTarik()">Terapkan</button></div>
+      <datalist id="mt-grup-list"></datalist>
+      <div id="mt-list"></div>
+      <div id="mt-err" class="form-hint" style="color:var(--red)" hidden></div>
+    </div>
+    <div class="modal-footer"><button class="btn" type="button" onclick="closeModal('modal-tarik')">Batal</button><button class="btn btn-primary" type="button" id="mt-simpan" onclick="simpanTarik()">Jadikan bagian</button></div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-uang" role="dialog" aria-modal="true" aria-labelledby="mp-t">
+  <div class="modal" style="max-width:480px">
+    <div class="modal-header"><span class="modal-title" id="mp-t">Pindahkan uang &amp; biaya</span><button class="modal-close" type="button" aria-label="Tutup" onclick="closeModal('modal-uang')">✕</button></div>
+    <div class="modal-body">
+      <p class="form-hint" style="margin:0 0 12px">Untuk kartu dobel. Invoice, kwitansi, catatan biaya, dan tautan CRM kartu ini pindah ke kartu yang dipertahankan; kode proyek dan nilai kontrak ikut disalin kalau kartu tujuan belum punya. RAB, laporan, dan jadwal tidak ikut. Sesudah itu kartu ini bisa dihapus ke arsip.</p>
+      <div class="form-group"><label class="form-label" for="mp-ke">Pindahkan ke</label><select id="mp-ke" class="form-input"></select></div>
+      <label class="pm-cek" id="mp-beda-wrap" hidden><input type="checkbox" id="mp-beda">Klien kedua kartu memang berbeda</label>
+      <div id="mp-err" class="form-hint" style="color:var(--red)" hidden></div>
+    </div>
+    <div class="modal-footer"><button class="btn" type="button" onclick="closeModal('modal-uang')">Batal</button><button class="btn btn-primary" type="button" id="mp-simpan" onclick="simpanPindahUang()">Pindahkan</button></div>
   </div>
 </div>
 
@@ -2267,7 +2301,8 @@ function kartuInfo(pr,ks){
     ['Status',esc(STATUS_LABEL[st])],['Catatan',esc(p(pr,'CatatanProyek')||'–')]];
   if(p(pr,'FolderFoto'))baris.push(['Folder foto','<a href="'+esc(p(pr,'FolderFoto'))+'" target="_blank" rel="noopener">Buka di Drive</a>']);
   return '<div class="pm-box pm-info"><div class="pm-box-head"><div class="pm-box-title">Info proyek</div></div><dl>'+baris.map(([k,v])=>'<dt>'+k+'</dt><dd>'+v+'</dd>').join('')+'</dl>'+
-    (KELOLA_PM?'<div class="pm-ed-row"><button class="pm-link" onclick="openEditNama()">Ubah nama &amp; klien</button><button class="pm-link" onclick="openEditLayanan()">Ubah layanan</button><button class="pm-link" onclick="openStatusForm()">Status, PIC &amp; catatan</button></div>':'')+'</div>';
+    (KELOLA_PM?'<div class="pm-ed-row"><button class="pm-link" onclick="openEditNama()">Ubah nama &amp; klien</button><button class="pm-link" onclick="openEditLayanan()">Ubah layanan</button><button class="pm-link" onclick="openStatusForm()">Status, PIC &amp; catatan</button>'+
+      ((BISA_INDUK||PERAN==='Finance')&&!KEL.isBagian(p(pr,'ID'))?'<button class="pm-link" onclick="bukaPindahUang()" title="Untuk kartu dobel: invoice, kwitansi, dan biaya pindah ke kartu yang dipertahankan">Pindahkan uang &amp; biaya</button>':'')+'</div>':'')+'</div>';
 }
 function kartuBiaya(ks){
   const j=Object.keys(ks.biayaJenis||{}).sort((a,b)=>ks.biayaJenis[b]-ks.biayaJenis[a]);
@@ -2438,12 +2473,13 @@ function kartuStruktur(pr){
   }
   const bag=bagianUrut(id),tombol=[];
   if(BISA_BAGIAN)tombol.push('<button class="btn btn-sm" type="button" onclick="bukaBagian()">+ Tambah bagian</button>');
+  if(BISA_INDUK)tombol.push('<button class="btn btn-sm" type="button" onclick="bukaTarik()">Tarik kartu lama…</button>');
   if(BISA_INDUK&&bag.length)tombol.push('<button class="btn btn-sm" type="button" onclick="bukaGrup()">Atur grup</button>');
   if(BISA_INDUK)tombol.push('<button class="btn btn-sm" type="button" onclick="bukaAddendum()">+ Tambah addendum</button>');
   if(!bag.length){
     if(!tombol.length)return '';
     return '<div class="pm-box"><div class="pm-box-head" style="margin-bottom:6px"><div class="pm-box-title">Struktur proyek <span class="pm-box-sub">belum dibagi per area</span></div><div class="pm-aksi-kecil">'+tombol.join('')+'</div></div>'+
-      '<div class="pm-catatan" style="margin-top:0">Tambah bagian kalau pekerjaannya dibagi per area (mis. Cafe, Pool, Single cabin 5). Tambah addendum kalau ada surat tambah/kurang pekerjaan; nilai kontrak ikut berubah.</div></div>';
+      '<div class="pm-catatan" style="margin-top:0">Tambah bagian kalau pekerjaannya dibagi per area (mis. Cafe, Pool, Single cabin 5). Kartu lama yang sebenarnya lembar kerja proyek ini bisa ditarik masuk lewat "Tarik kartu lama". Tambah addendum kalau ada surat tambah/kurang pekerjaan; nilai kontrak ikut berubah.</div></div>';
   }
   const g0=progOf(id);
   let h='<div class="pm-box"><div class="pm-box-head"><div class="pm-box-title">Struktur proyek <span class="pm-box-sub">'+bag.length+' bagian · progres gabungan '+persen(g0.build||0)+'</span></div><div class="pm-aksi-kecil">'+tombol.join('')+'</div></div>';
@@ -2625,6 +2661,74 @@ async function pilihKlienAktif(jenis,id){
   }
   closeModal('modal-proj');selectProj(id);
   if(jenis==='bagian')bukaBagian(PROJ_TERTUNDA?PROJ_TERTUNDA.nama:'');else bukaAddendum();
+}
+
+// Tarik banyak kartu lama sekaligus jadi bagian induk yang sedang dibuka (mis. 29 kartu "BVW - Progress …")
+let TARIK={};
+function kandidatTarik(){
+  const ind=KEL.ada[selectedId]||{},klien=(p(ind,'NamaKlien')||'').trim().toLowerCase(),kode=(p(ind,'KodeProyek')||'').trim().toLowerCase();
+  const semua=document.getElementById('mt-semua').checked,q=(document.getElementById('mt-cari').value||'').trim().toLowerCase();
+  return projects.filter(x=>{
+    const id=p(x,'ID');if(!id||id===selectedId||KEL.isBagian(id)||KEL.bagianDari(id).length)return false;
+    const nm=p(x,'NamaProyek').toLowerCase();
+    if(!semua&&!((klien&&p(x,'NamaKlien').trim().toLowerCase()===klien)||(kode&&!/^https?:/.test(kode)&&nm.indexOf(kode+' ')===0)))return false;
+    return !q||(nm+' '+p(x,'NamaKlien').toLowerCase()).indexOf(q)>=0;
+  }).sort((a,b)=>p(a,'NamaProyek').localeCompare(p(b,'NamaProyek'),'id',{numeric:true}));
+}
+function bukaTarik(){
+  const ind=KEL.ada[selectedId];if(!ind)return;
+  TARIK={};document.getElementById('mt-t').textContent='Tarik kartu lama · '+p(ind,'NamaProyek');
+  document.getElementById('mt-cari').value='';document.getElementById('mt-semua').checked=false;document.getElementById('mt-grup-semua').value='';
+  isiPilihanGrup('mt-grup-list',selectedId);tampilErr('mt-err','');renderTarik();
+  document.getElementById('modal-tarik').classList.add('open');
+}
+function renderTarik(){
+  const list=kandidatTarik();
+  document.getElementById('mt-list').innerHTML=list.length?list.map(x=>{
+    const id=p(x,'ID'),t=TARIK[id]||{},nl=nilaiRab(id),nLap=lapBuild.filter(l=>p(l,'Project_ID')===id).length;
+    const info=[statusOf(x)!=='Aktif'?STATUS_LABEL[statusOf(x)]:'',nl?'RAB '+rpPenuh(nl):'RAB kosong',nLap?nLap+' laporan':'',p(x,'NamaKlien'),/total/i.test(p(x,'NamaProyek'))?'kartu total? jangan ditarik, hapus ke arsip':''].filter(Boolean).join(' · ');
+    return '<div class="pm-tarik"><input type="checkbox" id="mt-c-'+esc(id)+'" '+(t.cek?'checked ':'')+'onchange="tandaTarik(\''+esc(id)+'\',this.checked)"><label for="mt-c-'+esc(id)+'"><div style="font-weight:600">'+esc(p(x,'NamaProyek'))+'</div><div class="pm-sub">'+esc(info)+'</div></label>'+
+      '<input class="form-input" list="mt-grup-list" maxlength="60" placeholder="Grup" aria-label="Grup '+esc(p(x,'NamaProyek'))+'" value="'+esc(t.grup||'')+'" oninput="grupTarik(\''+esc(id)+'\',this.value)"></div>';
+  }).join(''):'<div class="pm-kosong" style="padding:12px 0">Tidak ada kartu lain untuk klien ini. Centang "Semua klien" untuk mencari kartu lain.</div>';
+  const n=Object.keys(TARIK).filter(k=>TARIK[k].cek).length;
+  document.getElementById('mt-simpan').textContent=n?'Jadikan '+n+' kartu bagian':'Jadikan bagian';
+}
+function tandaTarik(id,on){TARIK[id]=TARIK[id]||{};TARIK[id].cek=on;renderTarik();}
+function grupTarik(id,v){TARIK[id]=TARIK[id]||{};TARIK[id].grup=v;}
+// isi grup untuk kartu yang dicentang dan grupnya masih kosong (centang sekelompok → isi → Terapkan → lanjut kelompok berikutnya)
+function terapkanGrupTarik(){
+  const g=document.getElementById('mt-grup-semua').value.replace(/\s+/g,' ').trim();if(!g)return;
+  let n=0;Object.keys(TARIK).forEach(k=>{if(TARIK[k].cek&&!(TARIK[k].grup||'').trim()){TARIK[k].grup=g;n++;}});
+  document.getElementById('mt-grup-semua').value='';renderTarik();
+  showToast(n?'Grup '+g+' diisi untuk '+n+' kartu':'Centang kartu yang grupnya masih kosong dulu');
+}
+async function simpanTarik(){
+  const daftar=Object.keys(TARIK).filter(k=>TARIK[k].cek).map(k=>({id:k,grup:(TARIK[k].grup||'').trim()}));
+  if(!daftar.length){tampilErr('mt-err','Centang kartu yang mau dijadikan bagian');return;}
+  const b=document.getElementById('mt-simpan');b.disabled=true;
+  const d=await kirimPost({action:'aturBagian',indukId:selectedId,daftar});b.disabled=false;
+  if(d.status!=='ok'){tampilErr('mt-err',d.message||'Gagal menyimpan');return;}
+  closeModal('modal-tarik');showToast(daftar.length+' kartu jadi bagian '+p(KEL.ada[selectedId]||{},'NamaProyek'));await loadProjects();
+}
+// Kartu dobel: pindahkan invoice, kwitansi, catatan biaya, dan tautan CRM ke kartu yang dipertahankan
+function bukaPindahUang(){
+  const pr=KEL.ada[selectedId];if(!pr)return;
+  const klien=p(pr,'NamaKlien').trim().toLowerCase();
+  const pilihan=moonaProyekInduk(projects).filter(x=>p(x,'ID')!==selectedId).sort((a,b)=>{
+    const sa=p(a,'NamaKlien').trim().toLowerCase()===klien?0:1,sb=p(b,'NamaKlien').trim().toLowerCase()===klien?0:1;
+    return sa-sb||p(a,'NamaProyek').localeCompare(p(b,'NamaProyek'),'id',{numeric:true});});
+  document.getElementById('mp-t').textContent='Pindahkan uang & biaya · '+p(pr,'NamaProyek');
+  document.getElementById('mp-ke').innerHTML='<option value="">Pilih kartu yang dipertahankan</option>'+pilihan.map(x=>'<option value="'+esc(p(x,'ID'))+'">'+esc(p(x,'NamaProyek'))+(p(x,'NamaKlien')?' — '+esc(p(x,'NamaKlien')):'')+' ('+esc(STATUS_LABEL[statusOf(x)])+')</option>').join('');
+  document.getElementById('mp-beda-wrap').hidden=true;document.getElementById('mp-beda').checked=false;tampilErr('mp-err','');
+  document.getElementById('modal-uang').classList.add('open');
+}
+async function simpanPindahUang(){
+  const ke=document.getElementById('mp-ke').value;if(!ke){tampilErr('mp-err','Pilih kartu tujuannya');return;}
+  const b=document.getElementById('mp-simpan');b.disabled=true;
+  const d=await kirimPost({action:'pindahUang',dari:selectedId,ke,bedaKlien:document.getElementById('mp-beda').checked});b.disabled=false;
+  if(d.status!=='ok'){if(d.code==='BEDA_KLIEN')document.getElementById('mp-beda-wrap').hidden=false;tampilErr('mp-err',d.message||'Gagal memindahkan');return;}
+  const j=(d.data&&d.data.jumlah)||{},bag=[];if(j.Invoice)bag.push(j.Invoice+' invoice');if(j.Kwitansi)bag.push(j.Kwitansi+' kwitansi');if(j.Cashflow)bag.push(j.Cashflow+' catatan biaya');if(j.Peluang)bag.push('tautan CRM');
+  closeModal('modal-uang');showToast(bag.join(', ')+' pindah ke '+p(KEL.ada[ke]||{},'NamaProyek')+'. Kartu ini sekarang bisa dihapus ke arsip.');await loadProjects();
 }
 
 // PROYEK FORM
