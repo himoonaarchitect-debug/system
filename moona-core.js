@@ -49,6 +49,28 @@ function moonaBobotPaket(teks) {
   MOONA_FASE_DESAIN.forEach(function (f, i) { o[f] = sah ? a[i] : MOONA_BOBOT_FASE_DESAIN[f]; });
   return o;
 }
+// ── Struktur proyek (15 Des 2026): proyek induk = satu kontrak; bagian = lembar kerja di dalam induk (kolom Induk_ID).
+// Aturannya sama dengan server (mxIndukMap_): induk harus ada dan bukan bagian; selain itu kartu dihitung proyek sendiri.
+function moonaKeluarga(projects) {
+  var ada = {}, induk = {}, anak = {};
+  (projects || []).forEach(function (p) { var id = String((p && p.ID) || '').trim(); if (id) ada[id] = p; });
+  Object.keys(ada).forEach(function (id) {
+    var i = String(ada[id].Induk_ID || '').trim();
+    if (i && i !== id && ada[i] && !String(ada[i].Induk_ID || '').trim()) { induk[id] = i; (anak[i] = anak[i] || []).push(id); }
+    else induk[id] = id;
+  });
+  return { ada: ada, induk: induk, anak: anak,
+    isBagian: function (id) { id = String(id || ''); return !!induk[id] && induk[id] !== id; },
+    indukDari: function (id) { id = String(id || ''); return induk[id] || id; },
+    bagianDari: function (id) { return anak[String(id || '')] || []; },
+    // "Villa Wagir › Cafe" untuk bagian, nama biasa untuk induk/proyek biasa
+    nama: function (id) {
+      id = String(id || ''); var p = ada[id]; if (!p) return id;
+      var i = induk[id]; return i && i !== id ? String((ada[i] || {}).NamaProyek || '') + ' › ' + String(p.NamaProyek || '') : String(p.NamaProyek || '');
+    } };
+}
+// Hanya proyek induk & proyek biasa (untuk pilihan proyek di Finance, CRM, rapat, aset, portal klien)
+function moonaProyekInduk(projects) { var k = moonaKeluarga(projects); return (projects || []).filter(function (p) { return p && p.ID && !k.isBagian(p.ID); }); }
 // Urutan & judul kelompok menu
 var MOONA_GROUPS = [
   { key: 'Utama',       label: '' },

@@ -357,6 +357,7 @@ select.pm-st option{background:#fff;color:var(--text)}
 .pm-tgl-f label{font-size:12.5px;color:var(--text2);font-weight:600}
 .pm-tgl-f input[type=date]{width:auto;min-width:0}
 .pm-tgl-f[hidden]{display:none}
+[hidden]{display:none!important}
 .pm-kosongkan{border:0;background:none;color:var(--mx-blue,#406EB6);font:inherit;font-size:12.5px;font-weight:650;cursor:pointer;padding:4px 0}
 /* RAB & RAP */
 .rp-ring{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:2px 0 14px}
@@ -367,6 +368,34 @@ select.pm-st option{background:#fff;color:var(--text)}
 .rp-tabel td{padding:9px 10px;border-bottom:1px solid var(--border);vertical-align:middle}
 .rp-tabel th.n,.rp-tabel td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .rp-tabel tr.g td{background:var(--mx-head,#F7F9FC);font-weight:700}
+/* Struktur proyek: induk, bagian, grup, addendum (15 Des 2026) */
+.rp-tabel tr.rp-seksi td{background:#EEF3FB;color:var(--mx-blue,#406EB6);font-weight:700;font-size:12.5px}
+.pm-tabel tr.pm-bag td{background:#FBFCFE}
+.pm-tabel tr.pm-bag td:first-child{padding-left:34px;position:relative}
+.pm-tabel tr.pm-bag td:first-child:before{content:'';position:absolute;left:16px;top:0;height:50%;width:11px;border-left:1.5px solid var(--border2);border-bottom:1.5px solid var(--border2);border-bottom-left-radius:6px}
+.pm-tabel tr.pm-bag .pm-nama{font-size:13px}
+.pm-kartu.pm-bag{padding-left:30px;background:#FBFCFE}
+.pm-tag{display:inline-flex;align-items:center;padding:1px 7px;border-radius:6px;background:#EEF3FB;color:var(--mx-blue,#406EB6);font-size:11px;font-weight:700;margin-left:6px;vertical-align:1px}
+.pm-cek{display:inline-flex;align-items:center;gap:7px;font-size:13px;color:var(--text2);font-weight:600;cursor:pointer;user-select:none;min-height:36px}
+.pm-cek input{width:16px;height:16px;accent-color:var(--mx-blue,#406EB6)}
+.pm-aksi-kecil{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.pm-grup{border:1px solid var(--border);border-radius:10px;margin-top:10px;overflow:hidden}
+.pm-grup-h{display:flex;align-items:center;gap:10px;padding:9px 12px;background:var(--mx-head,#F7F9FC);font-size:12.5px;font-weight:700;color:var(--text2)}
+.pm-grup-h .pm-progres{flex:0 0 190px}
+.pm-lembar{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(120px,auto) minmax(150px,1fr);gap:12px;align-items:center;padding:9px 12px;border-top:1px solid var(--border);font-size:13px}
+.pm-lembar .nm{all:unset;cursor:pointer;font-weight:600;color:var(--mx-blue,#406EB6)}
+.pm-lembar .nm:hover{text-decoration:underline}
+.pm-lembar .nm:focus-visible{outline:2px solid var(--mx-blue,#406EB6);outline-offset:2px;border-radius:3px}
+.pm-add{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--border);font-size:13px}
+.pm-add:first-of-type{border-top:0}
+.pm-gl{display:flex;gap:6px;align-items:center;margin-bottom:6px}
+.pm-gl input{flex:1;min-width:0}
+.pm-gl .btn{min-width:34px;justify-content:center}
+.pm-pilih{display:flex;flex-direction:column;gap:8px}
+.pm-pilih button{display:block;width:100%;text-align:left;white-space:normal;line-height:1.4;padding:10px 12px;height:auto}
+.pm-pilih button .pm-sub{display:block;font-weight:500;margin-top:2px}
+.pm-pilih .btn-primary .pm-sub,.pm-pilih .btn-primary span{color:rgba(255,255,255,.86)}
+@media (max-width:640px){.pm-lembar{grid-template-columns:minmax(0,1fr) auto}.pm-lembar .pm-progres{grid-column:1/-1}.pm-grup-h{flex-wrap:wrap}.pm-grup-h .pm-progres{flex:1 1 100%}.pm-add{grid-template-columns:minmax(0,1fr) auto}.pm-add .pm-aksi-kecil{grid-column:1/-1}.pm-tabel tr.pm-bag td:first-child{padding-left:28px}}
 .rp-tabel tr.t td{font-weight:700;border-top:1.5px solid var(--border2);border-bottom:0}
 .rp-tabel .kosong{color:var(--text3);font-weight:500}
 .rp-tabel input{width:118px;text-align:right;min-height:34px;padding:5px 8px;font-size:13px}
@@ -405,7 +434,7 @@ select.pm-st option{background:#fff;color:var(--text)}
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="moona-ui.css?v=17">
+<link rel="stylesheet" href="moona-ui.css?v=18">
 </head>
 <body>
 <div class="app">
@@ -445,7 +474,7 @@ select.pm-st option{background:#fff;color:var(--text)}
 <div id="v-daftar">
   <div class="topbar">
     <div><div class="page-title">Proyek &amp; lapangan</div><div class="page-sub">Proyek pembangunan: progres, biaya, dan termin · proyek desain ada di <a href="moona-v2-studio.html" style="color:var(--brand)">Studio desain</a></div></div>
-    <button class="btn btn-primary kelola" onclick="openProjForm()">+ Proyek baru</button>
+    <button class="btn btn-primary kelola" id="btn-proyek-baru" onclick="openProjForm()">+ Proyek baru</button>
   </div>
 
   <div class="pm-kpi" id="pm-kpi"></div>
@@ -467,6 +496,7 @@ select.pm-st option{background:#fff;color:var(--text)}
       <select class="form-input pm-sel" id="pm-f-masuk" onchange="gantiMasuk()" aria-label="Filter tanggal masuk"><option value="">Masuk kapan saja</option><option value="bulan">Masuk bulan ini</option><option value="lalu">Masuk bulan lalu</option><option value="3">Masuk 3 bulan terakhir</option><option value="tahun">Masuk tahun ini</option><option value="pilih">Pilih tanggal masuk…</option></select>
       <span class="pm-tgl-f" id="pm-tgl-f" hidden><label for="pm-dari">Dari</label><input type="date" class="form-input" id="pm-dari" onchange="renderDaftar()"><label for="pm-sampai">sampai</label><input type="date" class="form-input" id="pm-sampai" onchange="renderDaftar()"></span>
       <select class="form-input pm-sel" id="pm-urut" onchange="gantiUrut(this.value)" aria-label="Urutkan"><option value="perhatian">Urut: perlu perhatian dulu</option><option value="awal">Urut: masuk paling awal</option><option value="baru">Urut: masuk paling baru</option><option value="target">Urut: target selesai terdekat</option><option value="nama">Urut: nama A–Z</option></select>
+      <label class="pm-cek" id="pm-lembar-wrap" hidden><input type="checkbox" id="pm-lembar" onchange="gantiSemuaLembar(this.checked)">Tampilkan semua lembar kerja</label>
     </div>
     <div class="card">
       <div class="card-header"><span class="card-title">Proyek</span><span class="pm-muted" id="pm-jumlah"></span></div>
@@ -518,6 +548,7 @@ select.pm-st option{background:#fff;color:var(--text)}
     </div>
     <div class="pm-aksi">
       <a class="btn" id="btn-portal" href="moona-v2-client-portal.html" style="display:none">Portal klien</a>
+      <button class="btn kelola" id="btn-susun" style="display:none" onclick="bukaSusun()">Jadikan bagian…</button>
       <button class="btn btn-primary kelola" onclick="openStatusForm()">Update status</button>
       <button class="btn pm-btn-hapus" id="btn-hapus-proyek" style="display:none" onclick="confirmDeleteProject()" title="Hapus proyek (pindah ke Arsip)">Hapus</button>
     </div>
@@ -620,6 +651,8 @@ select.pm-st option{background:#fff;color:var(--text)}
         <datalist id="rab-kelompok-list"></datalist>
         <div id="rab-kelompok-hint" style="font-size:10px;color:var(--text3);margin-top:4px;display:none"></div>
       </div>
+      <div class="form-group" id="rab-add-wrap" hidden><label class="form-label" for="rab-addendum">Masuk ke</label><select id="rab-addendum" class="form-input"></select>
+        <div class="form-hint">Item addendum dihitung terpisah dari pekerjaan utama (kontrak awal).</div></div>
       <div style="font-size:11px;font-weight:500;color:var(--text2);margin-bottom:8px">Item pekerjaan <span class="req">*</span></div>
       <div style="display:grid;grid-template-columns:2.5fr 0.8fr 0.8fr 1.2fr auto;gap:6px;margin-bottom:6px;font-size:10px;font-weight:600;color:var(--text3);padding:0 2px">
         <span>Nama item</span><span>Volume</span><span>Satuan</span><span>Harga/satuan</span><span></span>
@@ -657,8 +690,99 @@ select.pm-st option{background:#fff;color:var(--text)}
   </div>
 </div>
 
+<!-- STRUKTUR PROYEK (15 Des 2026): tambah bagian, atur grup, addendum, susun kartu lama, klien yang sudah punya proyek -->
+<div class="modal-overlay" id="modal-bagian" role="dialog" aria-modal="true" aria-labelledby="mb-t">
+  <div class="modal" style="max-width:480px">
+    <div class="modal-header"><span class="modal-title" id="mb-t">Tambah bagian</span><button class="modal-close" type="button" aria-label="Tutup" onclick="closeModal('modal-bagian')">✕</button></div>
+    <div class="modal-body">
+      <p class="form-hint" style="margin:0 0 12px">Bagian = lembar kerja di dalam proyek ini (per area). RAB, laporan lapangan, dan jadwalnya terpisah; nilai kontrak dan termin tetap di proyek induk.</p>
+      <div class="form-group"><label class="form-label" for="mb-nama">Nama bagian <span class="req">*</span></label><input id="mb-nama" class="form-input" maxlength="120" placeholder="mis. Cafe, Pool, Single cabin 5"></div>
+      <div class="form-group"><label class="form-label" for="mb-grup">Grup (opsional)</label><input id="mb-grup" class="form-input" list="mb-grup-list" maxlength="60" placeholder="Pilih atau ketik nama grup baru" autocomplete="off"><datalist id="mb-grup-list"></datalist>
+        <div class="form-hint">Grup mengumpulkan beberapa bagian, mis. Area publik, Cabin, Lanskap. Subtotal RAB &amp; progres per grup muncul otomatis.</div></div>
+      <div class="form-group"><label class="form-label" for="mb-pic">PIC lapangan</label><select id="mb-pic" class="form-input"></select></div>
+      <div class="form-group" style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px">
+        <div style="min-width:0"><label class="form-label" for="mb-mulai">Mulai</label><input id="mb-mulai" class="form-input" type="date" style="min-width:0;width:100%"></div>
+        <div style="min-width:0"><label class="form-label" for="mb-target">Target selesai</label><input id="mb-target" class="form-input" type="date" style="min-width:0;width:100%"></div>
+      </div>
+      <div class="form-group"><label class="form-label" for="mb-catatan">Catatan (opsional)</label><textarea id="mb-catatan" class="form-input" rows="2" maxlength="1000"></textarea></div>
+      <div id="mb-err" class="form-hint" style="color:var(--red)" hidden></div>
+    </div>
+    <div class="modal-footer"><button class="btn" type="button" onclick="closeModal('modal-bagian')">Batal</button><button class="btn btn-primary" type="button" id="mb-simpan" onclick="simpanBagian()">Simpan bagian</button></div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-grup" role="dialog" aria-modal="true" aria-labelledby="mg-t">
+  <div class="modal" style="max-width:480px">
+    <div class="modal-header"><span class="modal-title" id="mg-t">Atur grup</span><button class="modal-close" type="button" aria-label="Tutup" onclick="closeModal('modal-grup')">✕</button></div>
+    <div class="modal-body">
+      <p class="form-hint" style="margin:0 0 12px">Nama grup bebas. Ganti nama langsung di kotaknya (bagian di grup itu ikut), urutkan dengan panah. Grup yang masih dipakai bagian tidak bisa dibuang.</p>
+      <div id="mg-list"></div>
+      <div class="pm-gl" style="margin-top:10px"><input id="mg-baru" class="form-input" maxlength="60" placeholder="Nama grup baru" aria-label="Nama grup baru" onkeydown="if(event.key==='Enter'){event.preventDefault();tambahGrupBaru();}"><button class="btn btn-sm" type="button" onclick="tambahGrupBaru()">+ Tambah</button></div>
+      <div id="mg-err" class="form-hint" style="color:var(--red)" hidden></div>
+    </div>
+    <div class="modal-footer"><button class="btn" type="button" onclick="closeModal('modal-grup')">Batal</button><button class="btn btn-primary" type="button" id="mg-simpan" onclick="simpanGrup()">Simpan grup</button></div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-addendum" role="dialog" aria-modal="true" aria-labelledby="ma-t">
+  <div class="modal" style="max-width:480px">
+    <div class="modal-header"><span class="modal-title" id="ma-t">Tambah addendum</span><button class="modal-close" type="button" aria-label="Tutup" onclick="closeModal('modal-addendum')">✕</button></div>
+    <div class="modal-body">
+      <input type="hidden" id="ma-id">
+      <p class="form-hint" style="margin:0 0 12px" id="ma-info"></p>
+      <div class="form-group" style="display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:10px">
+        <div style="min-width:0"><label class="form-label" for="ma-nomor">Nomor surat <span class="req">*</span></label><input id="ma-nomor" class="form-input" maxlength="60" placeholder="mis. 001/ADD/MOONA/XII/2026"></div>
+        <div style="min-width:0"><label class="form-label" for="ma-tanggal">Tanggal surat <span class="req">*</span></label><input id="ma-tanggal" class="form-input" type="date" style="min-width:0;width:100%"></div>
+      </div>
+      <div class="form-group" style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:10px">
+        <div style="min-width:0"><label class="form-label" for="ma-arah">Jenis</label><select id="ma-arah" class="form-input"><option value="tambah">Tambah pekerjaan</option><option value="kurang">Kurang pekerjaan</option></select></div>
+        <div style="min-width:0"><label class="form-label" for="ma-nilai">Nilai (Rp) <span class="req">*</span></label><input id="ma-nilai" class="form-input" inputmode="numeric" placeholder="0" oninput="moonaFormatInputAngka(this)"></div>
+      </div>
+      <div class="form-group"><label class="form-label" for="ma-ket">Keterangan</label><textarea id="ma-ket" class="form-input" rows="2" maxlength="500" placeholder="mis. tambah kanopi teras belakang"></textarea></div>
+      <div id="ma-batal-wrap" hidden>
+        <div id="ma-batal-konfirm" hidden style="background:var(--red-bg,#FDECEC);border-radius:8px;padding:10px 12px;margin-bottom:8px">
+          <label class="form-label" for="ma-alasan">Alasan batal</label><input id="ma-alasan" class="form-input" maxlength="300" placeholder="mis. salah catat, surat dibatalkan">
+          <div class="form-hint">Klik "Batalkan addendum" sekali lagi untuk memastikan. Item RAB di addendum ini harus dipindah dulu.</div>
+        </div>
+      </div>
+      <div id="ma-err" class="form-hint" style="color:var(--red)" hidden></div>
+    </div>
+    <div class="modal-footer" style="justify-content:space-between">
+      <span><button class="btn" type="button" id="ma-batal" style="color:var(--red);border-color:var(--red)" onclick="batalkanAddendum()" hidden>Batalkan addendum</button></span>
+      <span style="display:flex;gap:6px"><button class="btn" type="button" onclick="closeModal('modal-addendum')">Tutup</button><button class="btn btn-primary" type="button" id="ma-simpan" onclick="simpanAddendumForm()">Simpan addendum</button></span>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-susun" role="dialog" aria-modal="true" aria-labelledby="ms-t">
+  <div class="modal" style="max-width:480px">
+    <div class="modal-header"><span class="modal-title" id="ms-t">Jadikan bagian dari proyek induk</span><button class="modal-close" type="button" aria-label="Tutup" onclick="closeModal('modal-susun')">✕</button></div>
+    <div class="modal-body">
+      <p class="form-hint" style="margin:0 0 12px" id="ms-info"></p>
+      <div class="form-group"><label class="form-label" for="ms-induk">Proyek induk</label><select id="ms-induk" class="form-input" onchange="gantiIndukSusun()"></select></div>
+      <div class="form-group" id="ms-grup-wrap"><label class="form-label" for="ms-grup">Grup (opsional)</label><input id="ms-grup" class="form-input" list="ms-grup-list" maxlength="60" placeholder="Pilih atau ketik nama grup" autocomplete="off"><datalist id="ms-grup-list"></datalist></div>
+      <div id="ms-err" class="form-hint" style="color:var(--red)" hidden></div>
+    </div>
+    <div class="modal-footer" style="justify-content:space-between">
+      <span><button class="btn" type="button" id="ms-lepas" onclick="simpanSusun(true)" hidden>Lepas jadi proyek sendiri</button></span>
+      <span style="display:flex;gap:6px"><button class="btn" type="button" onclick="closeModal('modal-susun')">Batal</button><button class="btn btn-primary" type="button" id="ms-simpan" onclick="simpanSusun(false)">Simpan</button></span>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-klien" role="dialog" aria-modal="true" aria-labelledby="mk-t">
+  <div class="modal" style="max-width:460px">
+    <div class="modal-header"><span class="modal-title" id="mk-t">Klien ini sudah punya proyek aktif</span><button class="modal-close" type="button" aria-label="Tutup" onclick="closeModal('modal-klien')">✕</button></div>
+    <div class="modal-body">
+      <p class="form-hint" style="margin:0 0 12px" id="mk-pesan"></p>
+      <div class="pm-pilih" id="mk-pilihan"></div>
+    </div>
+    <div class="modal-footer"><button class="btn" type="button" onclick="closeModal('modal-klien')">Kembali ke form</button></div>
+  </div>
+</div>
+
 <div class="toast" id="toast"></div>
-<script src="moona-core.js?v=17"></script>
+<script src="moona-core.js?v=18"></script>
 <script>
 const API=MOONA_API;
 
@@ -683,7 +807,7 @@ const API=MOONA_API;
     return _f(url, opts);
   };
 })();
-let projects=[],rabData=[],lapDesign=[],lapBuild=[],users=[],progresSrv=null;
+let projects=[],rabData=[],lapDesign=[],lapBuild=[],users=[],progresSrv=null,addendumData=[],KEL=moonaKeluarga([]);
 let selectedId=null,filterTipe='',filterLayanan='',rabRowCount=0;
 
 function getSession(){try{return JSON.parse(localStorage.getItem('moona_v2_session'));}catch(e){return null;}}
@@ -1456,6 +1580,7 @@ function openEditRAB(id){
   document.getElementById('er-vol').value=p(r,'Volume');
   document.getElementById('er-sat').value=p(r,'Satuan');
   document.getElementById('er-harga').value=p(r,'HargaSatuan');
+  isiPilihanAddendum('er-addendum','er-add-wrap',p(r,'Addendum_ID'));
   // Refresh datalist kelompok pada modal edit
   const dl=document.getElementById('er-kelompok-list');
   if(dl){const list=getKelompokListForCurrent();dl.innerHTML=list.map(k=>`<option value="${k.replace(/"/g,'&quot;')}">`).join('');}
@@ -1472,7 +1597,8 @@ async function saveEditRAB(){
   const btn=document.getElementById('save-edit-rab-btn');
   btn.textContent='Menyimpan...';btn.disabled=true;
   try{
-    const r=await fetch(API,{method:'POST',body:JSON.stringify({action:'updateRABItem',id,nama,kelompok,volume:vol,satuan:sat,harga})});
+    const kirimAdd=!document.getElementById('er-add-wrap').hidden;
+    const r=await fetch(API,{method:'POST',body:JSON.stringify({action:'updateRABItem',id,nama,kelompok,volume:vol,satuan:sat,harga,addendumId:kirimAdd?document.getElementById('er-addendum').value:undefined})});
     const d=await r.json();
     if(d.status==='ok'){closeModal('modal-edit-rab');showToast('RAB diperbarui!');await loadProjects();bukaTab('rab');}
     else showToast('Gagal: '+d.message);
@@ -1667,12 +1793,20 @@ async function doDeleteItem(){
 // Angka uang (biaya vs anggaran, termin) hanya untuk yang punya akses Finance (getKesehatanProyek).
 const KELOLA_PM=moonaCanManage('projects');
 const LIHAT_KEU=moonaLevel('finance')!=='none';
+// Struktur proyek: induk (kontrak) & susunan bagian/grup/addendum oleh Manajer Operasional; bagian juga oleh Estimator; cek addendum oleh Finance
+const PERAN=S?S.role:'';
+const BISA_INDUK=KELOLA_PM&&['Owner','OperasionalManager'].indexOf(PERAN)>=0;
+const BISA_BAGIAN=KELOLA_PM&&['Owner','OperasionalManager','Estimator'].indexOf(PERAN)>=0;
+const BISA_CEK_ADD=['Owner','Finance'].indexOf(PERAN)>=0;
+let SEMUA_LEMBAR=false;try{SEMUA_LEMBAR=localStorage.getItem('moona_pm_lembar')==='1';}catch(e){}
 let KS=null;              // kesehatan proyek dari server: {targetMargin, batas, proyek:{ID:{...}}}
 let fStatus='Aktif';      // filter status di daftar
 
 window.onload=async()=>{
   document.getElementById('pf-mulai').value=moonaToday();
   if(!KELOLA_PM)document.querySelectorAll('.kelola').forEach(x=>{x.style.display='none';});
+  if(!BISA_INDUK){const b=document.getElementById('btn-proyek-baru');if(b)b.style.display='none';}
+  document.getElementById('pm-lembar').checked=SEMUA_LEMBAR;
   if(moonaHas('client-portal'))document.getElementById('btn-portal').style.display='';
   renderSegStatus();
   await Promise.all([loadProjects(),loadUsers()]);
@@ -1690,13 +1824,14 @@ window.addEventListener('popstate',()=>{
 async function loadProjects(){
   try{
     const minta=a=>fetch(API+'?action='+a).then(r=>r.json()).catch(()=>({}));
-    const [pr,rd,ld,lb,pg,ks]=await Promise.all([
+    const [pr,rd,ld,lb,pg,ks,,ad]=await Promise.all([
       fetch(API+'?action=getProjects').then(r=>r.json()),
       minta('getRAB'),minta('getLaporanDesign'),minta('getLaporanBuild'),minta('getProgresProyek'),
       LIHAT_KEU?minta('getKesehatanProyek'):Promise.resolve(null),
-      muatRap(),
+      muatRap(),minta('getAddendum'),
     ]);
-    if(pr.status==='ok')projects=pr.data;
+    if(pr.status==='ok'){projects=pr.data;KEL=moonaKeluarga(projects);}
+    if(ad&&ad.status==='ok'&&Array.isArray(ad.data))addendumData=ad.data;
     if(rd.status==='ok')rabData=rd.data;
     if(ld.status==='ok')lapDesign=ld.data;
     if(lb.status==='ok')lapBuild=lb.data;
@@ -1770,7 +1905,7 @@ function statusOf(pr){const s=p(pr,'StatusProyek')||'Aktif';return STATUS_LABEL[
 // Rupiah selalu ditulis penuh (Rp 312.000.000)
 function rpPenuh(n){const v=Math.round(Number(n)||0);return (v<0?'−':'')+'Rp '+Math.abs(v).toLocaleString('id-ID');}
 function persen(n,desimal){if(n===null||n===undefined||isNaN(n))return '—';const f=desimal?Math.round(n*10)/10:Math.round(n);return f.toLocaleString('id-ID')+'%';}
-function layananOf(pr){const s=((p(pr,'TipeProyek')||'')+'|'+(p(pr,'TipeLayanan')||'')).toLowerCase();const d=s.indexOf('design')>=0;return {build:s.indexOf('build')>=0||!d,desain:d};}
+function layananOf(pr){const s=((p(pr,'TipeProyek')||'')+'|'+(p(pr,'TipeLayanan')||'')).toLowerCase();const d=s.indexOf('design')>=0;return {build:s.indexOf('build')>=0||!d||KEL.bagianDari(p(pr,'ID')).length>0,desain:d};}
 function labelJenis(pr){const t=p(pr,'TipeProyek'),l=(p(pr,'TipeLayanan')||'').toLowerCase();return (t==='Design'?'Desain':t==='Design+Build'?'Desain + build':'Build')+(l?' '+l:'');}
 function tglPendek(v){const d=moonaParseDate(v);return d?d.toLocaleDateString('id-ID',{day:'numeric',month:'short'}):'';}
 function progOf(id){
@@ -1817,7 +1952,7 @@ function bar(pct,warna){const w=Math.max(0,Math.min(100,Number(pct)||0));return 
 
 // ── DAFTAR ──
 function renderSegStatus(){
-  const n={Aktif:0,Hold:0,Finish:0,Cancel:0},dasar=projects.filter(lolosTipe);dasar.forEach(pr=>{n[statusOf(pr)]++;});
+  const n={Aktif:0,Hold:0,Finish:0,Cancel:0},dasar=projects.filter(pr=>!KEL.isBagian(p(pr,'ID'))&&lolosTipe(pr));dasar.forEach(pr=>{n[statusOf(pr)]++;});
   const opsi=[['Aktif','Aktif'],['Hold','Hold'],['Finish','Finish'],['Cancel','Cancel'],['Semua','Semua']];
   document.getElementById('pm-seg-status').innerHTML=opsi.map(([k,l])=>'<button type="button" class="'+(fStatus===k?'on':'')+'" aria-pressed="'+(fStatus===k)+'" onclick="fStatus=\''+k+'\';renderDaftar()">'+l+'<small>'+(k==='Semua'?dasar.length:n[k])+'</small></button>').join('');
 }
@@ -1858,6 +1993,7 @@ function filterDaftar(){
   const q=(document.getElementById('pm-cari').value||'').trim().toLowerCase();
   const lay=document.getElementById('pm-f-layanan').value;
   return projects.filter(pr=>{
+    if(KEL.isBagian(p(pr,'ID')))return false;          // bagian tampil di bawah induknya (Tampilkan semua lembar kerja)
     if(fStatus!=='Semua'&&statusOf(pr)!==fStatus)return false;
     if(!lolosTipe(pr))return false;
     if(lay&&p(pr,'TipeLayanan')!==lay)return false;
@@ -1867,7 +2003,7 @@ function filterDaftar(){
   });
 }
 function renderKpi(){
-  const aktif=projects.filter(pr=>statusOf(pr)==='Aktif'&&lolosTipe(pr));
+  const aktif=projects.filter(pr=>statusOf(pr)==='Aktif'&&lolosTipe(pr)&&!KEL.isBagian(p(pr,'ID')));
   const nb=aktif.filter(pr=>faseBuild(progOf(p(pr,'ID')))).length;
   const k=[['Proyek aktif',String(aktif.length),nb+' tahap build · '+(aktif.length-nb)+' tahap desain','']];
   const sehat=aktif.map(pr=>sehatOf(pr));
@@ -1877,7 +2013,7 @@ function renderKpi(){
     k.push(['Nilai kontrak build',rpPenuh(nilai),nama.length?nama.slice(0,3).join(', ')+(nama.length>3?' +'+(nama.length-3)+' lagi':''):'Belum ada proyek build aktif','']);
     k.push(['Belum ditagih',rpPenuh(belum),piutang>0?'Piutang '+rpPenuh(piutang)+' (sudah ditagih, belum dibayar)':'Sisa nilai kontrak yang belum dibuat invoice',piutang>0?'warn':'']);
   }else{
-    const aktifId={};aktif.forEach(pr=>{aktifId[p(pr,'ID')]=1;});
+    const aktifId={};aktif.forEach(pr=>{aktifId[p(pr,'ID')]=1;KEL.bagianDari(p(pr,'ID')).forEach(b=>{aktifId[b]=1;});});
     const lb=lapBuild.filter(l=>aktifId[p(l,'Project_ID')]&&(p(l,'StatusApproval')||'Pending')==='Pending');
     const nLap={};lb.forEach(l=>{nLap[p(l,'Laporan_ID')||p(l,'ID')]=1;});
     const ld=lapDesign.filter(l=>aktifId[p(l,'Project_ID')]&&(p(l,'StatusApproval')||'Pending')==='Pending').length;
@@ -1906,31 +2042,36 @@ function renderDaftar(){
     if(a.s.urut!==b.s.urut)return a.s.urut-b.s.urut;
     return (moonaISODate(p(a.pr,'TanggalMulai'))||'9').localeCompare(moonaISODate(p(b.pr,'TanggalMulai'))||'9');
   });
-  const dasar=projects.filter(lolosTipe),total=fStatus==='Semua'?dasar.length:dasar.filter(pr=>statusOf(pr)===fStatus).length;
+  const dasar=projects.filter(pr=>!KEL.isBagian(p(pr,'ID'))&&lolosTipe(pr)),total=fStatus==='Semua'?dasar.length:dasar.filter(pr=>statusOf(pr)===fStatus).length;
+  const adaBagian=Object.keys(KEL.anak).length>0,wrapL=document.getElementById('pm-lembar-wrap');if(wrapL)wrapL.hidden=!adaBagian;
+  // Tampilkan semua lembar kerja: tiap induk diikuti bagian-bagiannya (urut grup, lalu nama)
+  const tampil=[];list.forEach(x=>{tampil.push(x);if(SEMUA_LEMBAR&&adaBagian)bagianUrut(x.id).forEach(b=>{const bid=p(b,'ID');tampil.push({pr:b,id:bid,g:progOf(bid),s:sehatOf(b),ks:null,bag:true});});});
   const tipeNow=document.getElementById('pm-f-tipe').value,info=document.getElementById('pm-info-studio');
   if(info)info.hidden=tipeNow!=='Design';
   document.getElementById('pm-jumlah').textContent=list.length+(list.length!==total?' dari '+total:'')+' proyek'+(fStatus!=='Semua'?' '+STATUS_LABEL[fStatus].toLowerCase():'');
   document.getElementById('pm-catatan').innerHTML=KS?'Kesehatan proyek build: <strong>Sehat</strong> kalau biaya terpakai tidak melebihi progres fisik, <strong>Waspada</strong> kalau lebih '+KS.batas.waspada+'–'+(KS.batas.boncos-1)+' poin, <strong>Boncos</strong> kalau lebih '+KS.batas.boncos+' poin. Anggaran biaya = RAP proyek; kalau RAP belum diisi, sementara nilai kontrak dikurangi target margin '+KS.targetMargin+'%. Proyek desain dinilai dari target selesai.':'Status kesehatan dinilai dari target selesai dan progres.';
   if(!list.length){el.innerHTML='<div class="empty">'+(projects.length?'Tidak ada proyek yang cocok dengan filter.':'Belum ada proyek.')+'</div>';return;}
-  const sub=x=>esc(labelJenis(x.pr))+(p(x.pr,'NamaKlien')?' · '+esc(p(x.pr,'NamaKlien')):'');
+  const sub=x=>x.bag?'Bagian'+(p(x.pr,'Grup')?' · grup '+esc(p(x.pr,'Grup')):'')+(p(x.pr,'PIC')?' · '+esc(p(x.pr,'PIC')):''):
+    esc(labelJenis(x.pr))+(p(x.pr,'NamaKlien')?' · '+esc(p(x.pr,'NamaKlien')):'')+(KEL.bagianDari(x.id).length?' · '+KEL.bagianDari(x.id).length+' bagian':'');
   const thMasuk='<th><button type="button" class="pm-th-urut'+(urut==='awal'||urut==='baru'?' on':'')+'" onclick="gantiUrut(\''+(urut==='awal'?'baru':'awal')+'\')" title="Urutkan menurut tanggal masuk">Masuk '+(urut==='awal'?'↑':urut==='baru'?'↓':'↕')+'</button></th>';
   const kolomUang=x=>{
+    if(x.bag)return '<td class="pm-num lemah" colspan="2">di induk</td>';
     if(!x.ks)return '<td class="pm-num lemah">—</td><td class="pm-num lemah">—</td>';
     const b=faseBuild(x.g)&&x.ks.biayaPct!==null&&(x.ks.biaya>0||x.g.progres>0)?persen(x.ks.biayaPct):'—';
     return '<td class="pm-num'+(b==='—'?' lemah':'')+'">'+b+'</td><td class="pm-num'+(x.ks.diterimaPct===null?' lemah':'')+'">'+persen(x.ks.diterimaPct)+'</td>';
   };
   let h='<div class="pm-tabel-wrap" style="overflow-x:auto"><table class="pm-tabel"><thead><tr><th>Proyek</th><th>Status</th>'+thMasuk+'<th>Tahap</th><th style="min-width:150px">Progres</th>'+
     (KS?'<th class="pm-num">Biaya vs anggaran</th><th class="pm-num">Termin diterima</th>':'<th>PIC</th><th>Target selesai</th>')+'<th>Kesehatan</th><th></th></tr></thead><tbody>';
-  h+=list.map(x=>'<tr class="klik" onclick="selectProj(\''+esc(x.id)+'\')"><td><div class="pm-nama">'+esc(p(x.pr,'NamaProyek'))+'</div><div class="pm-sub">'+sub(x)+'</div></td>'+
+  h+=tampil.map(x=>'<tr class="klik'+(x.bag?' pm-bag':'')+'" onclick="selectProj(\''+esc(x.id)+'\')"><td><div class="pm-nama">'+esc(p(x.pr,'NamaProyek'))+'</div><div class="pm-sub">'+sub(x)+'</div></td>'+
     '<td onclick="event.stopPropagation()">'+chipStatus(x.pr)+'</td><td>'+selMasuk(x.pr)+'</td><td>'+esc(tahapOf(x.pr))+'</td>'+
     '<td><div class="pm-progres">'+bar(x.g.progres)+'<b>'+persen(x.g.progres)+'</b></div></td>'+
     (KS?kolomUang(x):'<td>'+esc(p(x.pr,'PIC')||'–')+'</td><td>'+esc(fmtDate(p(x.pr,'TargetSelesai')))+'</td>')+
     '<td>'+badgeSehat(x.s)+'</td><td style="text-align:right"><a class="pm-buka" href="moona-v2-projects.html?project='+encodeURIComponent(x.id)+'" onclick="event.stopPropagation();selectProj(\''+esc(x.id)+'\');return false">Buka</a></td></tr>').join('');
   h+='</tbody></table></div><div class="pm-kartu-list">';
-  h+=list.map(x=>'<div class="pm-kartu" onclick="selectProj(\''+esc(x.id)+'\')"><div class="pm-kartu-top"><div style="min-width:0"><div class="pm-nama">'+esc(p(x.pr,'NamaProyek'))+'</div><div class="pm-sub">'+esc(labelJenis(x.pr))+' · '+esc(tahapOf(x.pr))+'</div></div>'+badgeSehat(x.s)+'</div>'+
+  h+=tampil.map(x=>'<div class="pm-kartu'+(x.bag?' pm-bag':'')+'" onclick="selectProj(\''+esc(x.id)+'\')"><div class="pm-kartu-top"><div style="min-width:0"><div class="pm-nama">'+esc(p(x.pr,'NamaProyek'))+'</div><div class="pm-sub">'+(x.bag?sub(x):esc(labelJenis(x.pr))+(KEL.bagianDari(x.id).length?' · '+KEL.bagianDari(x.id).length+' bagian':''))+' · '+esc(tahapOf(x.pr))+'</div></div>'+badgeSehat(x.s)+'</div>'+
     '<div class="pm-kartu-meta" style="align-items:center" onclick="event.stopPropagation()">'+chipStatus(x.pr)+'<span>Masuk '+esc(fmtDate(masukDari(x.pr)))+'</span></div>'+
     '<div class="pm-progres">'+bar(x.g.progres)+'<b>'+persen(x.g.progres)+'</b></div>'+
-    (x.ks?'<div class="pm-kartu-meta">'+(faseBuild(x.g)&&(x.ks.biaya>0||x.g.progres>0)?'<span>Biaya '+persen(x.ks.biayaPct)+' dari anggaran</span>':'')+'<span>Termin diterima '+persen(x.ks.diterimaPct)+'</span></div>':
+    (x.bag?'':x.ks?'<div class="pm-kartu-meta">'+(faseBuild(x.g)&&(x.ks.biaya>0||x.g.progres>0)?'<span>Biaya '+persen(x.ks.biayaPct)+' dari anggaran</span>':'')+'<span>Termin diterima '+persen(x.ks.diterimaPct)+'</span></div>':
       '<div class="pm-kartu-meta"><span>PIC '+esc(p(x.pr,'PIC')||'–')+'</span><span>Target '+esc(fmtDate(p(x.pr,'TargetSelesai')))+'</span></div>')+'</div>').join('');
   el.innerHTML=h+'</div>';
 }
@@ -1963,12 +2104,15 @@ function kembaliKeDaftar(e){
 }
 function closeDetail(){kembaliKeDaftar();}
 function renderDetailHead(pr){
-  const st=statusOf(pr),target=p(pr,'TargetSelesai');
-  document.getElementById('dp-crumb').textContent=p(pr,'NamaProyek');
+  const st=statusOf(pr),target=p(pr,'TargetSelesai'),id=p(pr,'ID'),bag=KEL.isBagian(id),nBag=KEL.bagianDari(id).length,nAdd=addendumAktif(id).length;
+  if(bag){const iid=KEL.indukDari(id);document.getElementById('dp-crumb').innerHTML='<a href="moona-v2-projects.html?project='+encodeURIComponent(iid)+'" onclick="selectProj(\''+esc(iid)+'\');return false">'+esc(p(KEL.ada[iid]||{},'NamaProyek'))+'</a><span aria-hidden="true">/</span>'+esc(p(pr,'NamaProyek'));}
+  else document.getElementById('dp-crumb').textContent=p(pr,'NamaProyek');
+  const bs=document.getElementById('btn-susun');if(bs){bs.style.display=BISA_INDUK&&!nBag?'':'none';bs.textContent=bag?'Pindah / lepas':'Jadikan bagian…';}
   document.getElementById('dp-name').textContent=p(pr,'NamaProyek');
   document.title='Moona v2 — '+p(pr,'NamaProyek');
   const chip=(t,c)=>'<span class="pm-chip'+(c?' '+c:'')+'">'+esc(t)+'</span>';
-  document.getElementById('dp-badges').innerHTML=chip(labelJenis(pr),'biru')+
+  document.getElementById('dp-badges').innerHTML=(bag?chip('Bagian dari '+p(KEL.ada[KEL.indukDari(id)]||{},'NamaProyek')+(p(pr,'Grup')?' · grup '+p(pr,'Grup'):''),'biru'):chip(labelJenis(pr),'biru'))+
+    (nBag?chip(nBag+' bagian'):'')+(nAdd?chip(nAdd+' addendum'):'')+
     '<span class="pm-st pm-st-'+st+'">'+STATUS_LABEL[st]+'</span>'+(st==='Aktif'?chip('Tahap: '+tahapOf(pr)):'')+chip('Masuk '+fmtDate(p(pr,'TanggalMulai')))+
     (p(pr,'PIC')?chip('PIC: '+p(pr,'PIC')):'')+
     (target?chip('Target selesai '+fmtDate(target),lewatTarget(pr)?'merah':''):'');
@@ -1976,9 +2120,9 @@ function renderDetailHead(pr){
 function renderRingkasan(){
   const pr=projects.find(x=>p(x,'ID')===selectedId);if(!pr)return;
   const id=selectedId,g=progOf(id),ks=KS&&KS.proyek[id],lay=layananOf(pr);
-  const adaRab=rabData.some(r=>p(r,'Project_ID')===id);
-  let utama=kartuKesehatan(pr,g,ks,lay);
-  const kRab=lay.build&&(adaRab||faseBuild(g))?kartuRab(pr,g):'', kFase=lay.desain?kartuFase(g):'';
+  const adaRab=rabData.some(r=>p(r,'Project_ID')===id),fam=KEL.bagianDari(id).length>0;
+  let utama=KEL.isBagian(id)?kartuStruktur(pr)+kartuKesehatan(pr,g,ks,lay):kartuKesehatan(pr,g,ks,lay)+kartuStruktur(pr)+kartuAddendum(pr);
+  const kRab=lay.build&&(adaRab||(faseBuild(g)&&!fam))?kartuRab(pr,g):'', kFase=lay.desain?kartuFase(g):'';
   utama+=faseBuild(g)?kRab+kFase:kFase+kRab;
   utama+=kartuLaporan(pr,lay);
   let samping=kartuInfo(pr,ks);
@@ -2022,24 +2166,24 @@ function kartuKesehatan(pr,g,ks,lay){
       const rencana=ks.nilai>0?Math.round((ks.nilai-ks.anggaran)/ks.nilai*1000)/10:null,pasang=Math.round(ks.nilai*(g.build||0)/100),laba=pasang-ks.biaya,dariRap=ks.anggaranDari==='RAP';
       const tanda=v=>'<span style="color:'+(v<0?'var(--red)':'var(--green)')+'">'+rpPenuh(v)+'</span>';
       kanan='<div class="pm-tiles">'+
-      t('Nilai kontrak (RAB)',rpPenuh(ks.nilai),ks.nilaiDariRab?'Dari total RAB, nilai kontrak belum diisi':'Harga jual ke klien')+
+      t('Nilai kontrak (RAB)',rpPenuh(ks.nilai),ks.addendumN?'Awal '+rpPenuh(ks.nilaiAwal)+' '+rpTanda(ks.addendum)+' addendum':ks.nilaiDariRab?'Dari total RAB, nilai kontrak belum diisi':'Harga jual ke klien')+
       t('RAP (HPP)',rpPenuh(ks.anggaran),dariRap?'Rencana biaya'+(ks.rapTerisi<ks.rapItem?', '+ks.rapTerisi+' dari '+ks.rapItem+' item terisi':'')+' · margin '+persen(rencana,1):'RAP belum diisi, sementara memakai target margin '+KS.targetMargin+'%')+
       t('Biaya sampai hari ini',rpPenuh(ks.biaya),dariRap&&ks.hppProgres!==null?'Menurut RAP semestinya '+rpPenuh(ks.hppProgres)+' di progres '+persen(g.build):'Dari pengeluaran di Finance proyek')+
       t('Laba berjalan',tanda(laba),'Nilai terpasang '+rpPenuh(pasang)+' dikurangi biaya')+
       '</div><div class="pm-catatan">Saldo kas proyek '+rpPenuh(ks.saldoKas)+': termin diterima '+rpPenuh(ks.diterima)+' dikurangi biaya'+(ks.setoranHO>0?' dan setoran ke HO '+rpPenuh(ks.setoranHO):'')+'.'+(moonaHas('finance')?' <a class="pm-link" href="moona-v2-finance.html?proyek='+encodeURIComponent(p(pr,'ID'))+'">Lihat laba rugi proyek →</a>':'')+'</div>';
     }
     else kanan='<div class="pm-tiles">'+
-      t('Nilai kontrak',rpPenuh(ks.nilai),'Fee desain')+t('Sudah ditagih',rpPenuh(ks.ditagih),'Invoice terbit')+
+      t('Nilai kontrak',rpPenuh(ks.nilai),ks.addendumN?'Awal '+rpPenuh(ks.nilaiAwal)+' '+rpTanda(ks.addendum)+' addendum':'Fee desain')+t('Sudah ditagih',rpPenuh(ks.ditagih),'Invoice terbit')+
       t('Diterima',rpPenuh(ks.diterima),ks.bayarTerakhir?'Terakhir '+esc(fmtDate(ks.bayarTerakhir)):'Belum ada pembayaran')+
       t('Piutang',rpPenuh(ks.piutang),'Sudah ditagih, belum dibayar')+'</div>';
   }
   return '<div class="pm-box"><div class="pm-box-head"><div class="pm-box-title">Kesehatan proyek '+badgeSehat(s)+'</div>'+
-    (ks?'':'<span class="pm-box-sub">'+(LIHAT_KEU?'':'Angka biaya &amp; termin hanya untuk akses Finance')+'</span>')+'</div>'+
+    (ks?'':'<span class="pm-box-sub">'+(KEL.isBagian(p(pr,'ID'))?'Uang &amp; biaya dicatat di proyek induk':LIHAT_KEU?'':'Angka biaya &amp; termin hanya untuk akses Finance')+'</span>')+'</div>'+
     '<div class="pm-sehat">'+kiri+kanan+'</div></div>';
 }
 function kartuRab(pr,g){
-  const items=rabData.filter(r=>p(r,'Project_ID')===selectedId);
-  const head='<div class="pm-box-head"><div class="pm-box-title">RAB per kelompok <span class="pm-box-sub">harga jual ke klien</span></div><button class="pm-link" onclick="bukaTab(\'rab\')">Buka RAB lengkap →</button></div>';
+  const items=rabData.filter(r=>p(r,'Project_ID')===selectedId),fam=KEL.bagianDari(selectedId).length>0;
+  const head='<div class="pm-box-head"><div class="pm-box-title">'+(fam?'RAB pekerjaan utama <span class="pm-box-sub">item milik induk; RAB tiap bagian ada di halaman bagiannya</span>':'RAB per kelompok <span class="pm-box-sub">harga jual ke klien</span>')+'</div><button class="pm-link" onclick="bukaTab(\'rab\')">Buka RAB lengkap →</button></div>';
   if(!items.length)return '<div class="pm-box">'+head+'<div class="pm-kosong">Belum ada RAB. Progres fisik dihitung dari RAB berbobot dan laporan lapangan yang disetujui.'+(KELOLA_PM?' <button class="pm-link" onclick="openRABForm()">+ Item RAB</button>':'')+'</div></div>';
   const grup={},urut=[];
   items.forEach(r=>{const k=p(r,'KelompokPekerjaan')||'Lainnya';if(!grup[k]){grup[k]={total:0,bobot:0,real:0,realT:0};urut.push(k);}const t=parseFloat(p(r,'Total'))||0,b=parseFloat(p(r,'Bobot'))||0,re=Math.max(0,Math.min(100,parseFloat(p(r,'Realisasi'))||0));grup[k].total+=t;grup[k].bobot+=b;grup[k].real+=b*re/100;grup[k].realT+=t*re/100;});
@@ -2047,7 +2191,7 @@ function kartuRab(pr,g){
   const baris=urut.map(k=>{const x=grup[k],pr2=x.bobot>0?x.real/x.bobot*100:x.total>0?x.realT/x.total*100:0;tt+=x.total;tb+=x.bobot;tr+=x.realT;
     return '<tr><td style="font-weight:600">'+esc(k)+'<div class="pm-sub pm-hp-saja">'+rpPenuh(x.total)+' · bobot '+persen(x.bobot,1)+'</div></td><td class="pm-num pm-sembunyi-hp">'+rpPenuh(x.total)+'</td><td class="pm-num pm-sembunyi-hp">'+persen(x.bobot,1)+'</td><td><div class="pm-progres">'+bar(pr2)+'<b>'+persen(pr2)+'</b></div></td><td class="pm-num pm-sembunyi-hp">'+rpPenuh(x.realT)+'</td></tr>';}).join('');
   return '<div class="pm-box">'+head+'<div class="pm-mini-wrap"><table class="pm-mini"><thead><tr><th>Kelompok pekerjaan</th><th class="pm-num pm-sembunyi-hp">RAB jual</th><th class="pm-num pm-sembunyi-hp">Bobot</th><th>Progres</th><th class="pm-num pm-sembunyi-hp">Nilai terpasang</th></tr></thead><tbody>'+baris+
-    '<tr class="total"><td>Total<div class="pm-sub pm-hp-saja">'+rpPenuh(tt)+'</div></td><td class="pm-num pm-sembunyi-hp">'+rpPenuh(tt)+'</td><td class="pm-num pm-sembunyi-hp">'+persen(tb,1)+'</td><td><div class="pm-progres">'+bar(g.build)+'<b>'+persen(g.build)+'</b></div></td><td class="pm-num pm-sembunyi-hp">'+rpPenuh(tr)+'</td></tr></tbody></table></div>'+
+    '<tr class="total"><td>Total<div class="pm-sub pm-hp-saja">'+rpPenuh(tt)+'</div></td><td class="pm-num pm-sembunyi-hp">'+rpPenuh(tt)+'</td><td class="pm-num pm-sembunyi-hp">'+persen(tb,1)+'</td><td><div class="pm-progres">'+bar(fam?(tt>0?tr/tt*100:0):g.build)+'<b>'+persen(fam?(tt>0?tr/tt*100:0):g.build)+'</b></div></td><td class="pm-num pm-sembunyi-hp">'+rpPenuh(tr)+'</td></tr></tbody></table></div>'+
     '<div class="pm-catatan">Nilai terpasang = RAB × progres lapangan. '+(BOLEH_RAP?'RAP (HPP) per item ada di <button class="pm-link" onclick="bukaTab(\'rab\')">tab RAB &amp; RAP</button>.':'')+'</div></div>';
 }
 function kartuFase(g){
@@ -2058,17 +2202,19 @@ function kartuFase(g){
 }
 // Laporan harian build dikelompokkan per kiriman (Laporan_ID); laporan lama tanpa ID per baris
 function grupLaporanBuild(id){
-  const grup={},urut=[];
+  const grup={},urut=[],anggota={};anggota[id]=1;KEL.bagianDari(id).forEach(b=>{anggota[b]=1;});
+  const fam=Object.keys(anggota).length>1;
   lapBuild.forEach((l,i)=>{
-    if(p(l,'Project_ID')!==id)return;
+    if(!anggota[p(l,'Project_ID')])return;
     const k=p(l,'Laporan_ID')||p(l,'ID');
-    if(!grup[k]){grup[k]={items:[],tgl:moonaISODate(p(l,'TanggalLaporan')||p(l,'Tanggal'))||'',urut:i,foto:'',kendala:'',tukang:p(l,'JumlahTukang')||'',pic:p(l,'PIC')};urut.push(k);}
+    if(!grup[k]){grup[k]={items:[],tgl:moonaISODate(p(l,'TanggalLaporan')||p(l,'Tanggal'))||'',urut:i,foto:'',kendala:'',tukang:p(l,'JumlahTukang')||'',pic:p(l,'PIC'),lembar:p(l,'Project_ID')};urut.push(k);}
     grup[k].items.push(l);
     if(p(l,'FotoURL')&&grup[k].foto.indexOf(p(l,'FotoURL'))<0)grup[k].foto+=(grup[k].foto?'\n':'')+p(l,'FotoURL');
     if(p(l,'Kendala'))grup[k].kendala=p(l,'Kendala');
   });
   // kenaikan progres proyek dari tiap laporan: Σ bobot item × (progres − progres disetujui sebelumnya) ÷ Σ bobot
-  const bobot={},tb=rabData.filter(r=>p(r,'Project_ID')===id).reduce((s,r)=>{bobot[p(r,'ID')]=parseFloat(p(r,'Bobot'))||0;return s+bobot[p(r,'ID')];},0);
+  // keluarga: bobot tiap lembar berjumlah 100 sendiri-sendiri, jadi ditimbang nilai item
+  const bobot={},tb=rabData.filter(r=>anggota[p(r,'Project_ID')]).reduce((s,r)=>{bobot[p(r,'ID')]=parseFloat(p(r,fam?'Total':'Bobot'))||0;return s+bobot[p(r,'ID')];},0);
   const kronologi=urut.map(k=>grup[k]).sort((a,b)=>a.tgl===b.tgl?a.urut-b.urut:(a.tgl<b.tgl?-1:1)),terakhir={};
   kronologi.forEach(gr=>{
     let naik=0;
@@ -2087,7 +2233,7 @@ function htmlLapBuild(gr){
   const judul=ket||Object.keys(kel).join(', ')||gr.items.map(l=>p(l,'NamaItem')).join(', ');
   const nFoto=moonaFotoList(gr.foto).length;
   return '<div class="pm-lap"><div class="pm-lap-tgl">'+esc(gr.tgl?moonaParseDate(gr.tgl).toLocaleDateString('id-ID',{weekday:'short',day:'numeric',month:'short'}):'–')+'</div><div style="min-width:0">'+
-    '<div class="pm-lap-judul">'+esc(judul)+(gr.naik>=0.05?'<em title="Kenaikan progres fisik proyek dari laporan ini">+'+persen(gr.naik,1)+' progres</em>':'')+'</div>'+
+    '<div class="pm-lap-judul">'+(gr.lembar&&gr.lembar!==selectedId?'<span class="pm-tag" style="margin:0 6px 0 0">'+esc(p(KEL.ada[gr.lembar]||{},'NamaProyek'))+'</span>':'')+esc(judul)+(gr.naik>=0.05?'<em title="Kenaikan progres fisik proyek dari laporan ini">+'+persen(gr.naik,1)+' progres</em>':'')+'</div>'+
     '<div class="pm-lap-item">'+gr.items.map(l=>esc(p(l,'NamaItem'))+' '+esc(p(l,'ProgressItem')||'0')+'%').join(' · ')+'</div>'+
     '<div class="pm-lap-meta">'+[gr.pic?esc(gr.pic):'',gr.tukang&&gr.tukang!=='0'?esc(gr.tukang)+' tukang':'',nFoto?nFoto+' foto':''].filter(Boolean).join(' · ')+'</div>'+
     (gr.kendala?'<div class="pm-lap-kendala">Kendala: '+esc(gr.kendala)+'</div>':'')+
@@ -2115,7 +2261,8 @@ function kartuInfo(pr,ks){
   const st=statusOf(pr),ed=(f,t)=>KELOLA_PM?'<button class="pm-ed" onclick="'+f+'()">'+t+'</button>':'';
   const nilai=p(pr,'NilaiKontrak');
   const baris=[['Klien',esc(p(pr,'NamaKlien')||'–')],['PIC',esc(p(pr,'PIC')||'–')],['Layanan',esc(labelJenis(pr))+(p(pr,'Segmen')?' · '+esc(p(pr,'Segmen')):'')],
-    ['Nilai kontrak',(nilai?rpPenuh(nilai):'<span style="color:var(--text3);font-weight:500">Belum diisi</span>')+ed('openEditNilai','Ubah')],
+    KEL.isBagian(p(pr,'ID'))?['Proyek induk','<button class="pm-link" onclick="selectProj(\''+esc(KEL.indukDari(p(pr,'ID')))+'\')">'+esc(p(KEL.ada[KEL.indukDari(p(pr,'ID'))]||{},'NamaProyek'))+'</button>']:
+    ['Nilai kontrak',(nilai?rpPenuh(nilai):'<span style="color:var(--text3);font-weight:500">Belum diisi</span>')+ed('openEditNilai','Ubah')+(addendumAktif(p(pr,'ID')).length&&nilai?'<div class="pm-sub" style="font-weight:500">+ addendum '+rpTanda(addendumAktif(p(pr,'ID')).reduce((s2,a)=>s2+(Number(p(a,'Nilai'))||0),0))+' = '+rpPenuh(Number(nilai)+addendumAktif(p(pr,'ID')).reduce((s2,a)=>s2+(Number(p(a,'Nilai'))||0),0))+'</div>':'')],
     ['Masuk / mulai',esc(fmtDate(p(pr,'TanggalMulai')))+ed('openEditTanggal','Ubah')],['Target selesai',esc(fmtDate(p(pr,'TargetSelesai')))],
     ['Status',esc(STATUS_LABEL[st])],['Catatan',esc(p(pr,'CatatanProyek')||'–')]];
   if(p(pr,'FolderFoto'))baris.push(['Folder foto','<a href="'+esc(p(pr,'FolderFoto'))+'" target="_blank" rel="noopener">Buka di Drive</a>']);
@@ -2159,26 +2306,42 @@ function renderRAB(){
   const bEdit=S&&['Owner','OperasionalManager','StudioHead','Estimator'].indexOf(S.role)>=0&&KELOLA_PM;
   const btn=document.getElementById('btn-isi-rap');if(btn)btn.style.display=BOLEH_RAP&&items.length&&!RAP_MODE?'':'none';
   if(!items.length){RAP_MODE=false;el.innerHTML='<div class="empty">Belum ada item RAB. Klik "+ Item RAB" untuk mulai.</div>';return;}
-  const pr=projects.find(x=>p(x,'ID')===selectedId)||{},o=rapHitung(items),ks=KS&&KS.proyek[selectedId],nilai=parseFloat(p(pr,'NilaiKontrak'))||o.rab,g=progOf(selectedId);
+  const pr=projects.find(x=>p(x,'ID')===selectedId)||{},o=rapHitung(items),ks=KS&&KS.proyek[selectedId],g=progOf(selectedId);
+  const bagN=KEL.isBagian(selectedId),fam=KEL.bagianDari(selectedId).length>0,awal=parseFloat(p(pr,'NilaiKontrak'))||0;
+  const totAdd=addendumAktif(selectedId).reduce((s2,a)=>s2+(Number(p(a,'Nilai'))||0),0);
+  const rabFam=fam?[selectedId].concat(KEL.bagianDari(selectedId)).reduce((s2,b)=>s2+nilaiRab(b),0):o.rab,nilai=awal>0?awal+totAdd:rabFam;
   const t=(l,v,sub)=>'<div class="pm-tile"><div class="pm-tile-l">'+l+'</div><div class="pm-tile-v">'+v+'</div><div class="pm-tile-s">'+sub+'</div></div>';
-  let h='<div class="rp-ring">'+t('Nilai kontrak (RAB)',rpPenuh(nilai),p(pr,'NilaiKontrak')?(Math.abs(nilai-o.rab)>1000?'Total RAB '+rpPenuh(o.rab):'Sama dengan total RAB'):'Dari total RAB, nilai kontrak belum diisi');
+  let h='';
+  if(fam)h+='<div class="pm-alert info" style="margin:0 0 12px">Ini RAB <b>pekerjaan utama</b> (item milik induk). RAB tiap bagian ada di halaman bagiannya: '+bagianUrut(selectedId).map(b=>'<button class="pm-link" onclick="selectProj(\''+esc(p(b,'ID'))+'\',{tab:\'rab\'})">'+esc(p(b,'NamaProyek'))+'</button>').join(', ')+'.</div>';
+  h+='<div class="rp-ring">'+(bagN?t('RAB bagian ini',rpPenuh(o.rab),'Nilai kontrak dicatat di '+esc(p(KEL.ada[KEL.indukDari(selectedId)]||{},'NamaProyek'))):
+    t('Nilai kontrak (RAB)',rpPenuh(nilai),awal>0?(totAdd?'Awal '+rpPenuh(awal)+' '+rpTanda(totAdd)+' addendum · ':'')+(Math.abs(nilai-rabFam)>1000?'Total RAB '+(fam?'semua bagian ':'')+rpPenuh(rabFam):'Sama dengan total RAB'):'Dari total RAB'+(fam?' semua bagian':'')+', nilai kontrak belum diisi'));
   if(BOLEH_RAP){
     const mg=o.rabIsi>0?(o.rabIsi-o.rapIsi)/o.rabIsi*100:null;
     h+=t('RAP (HPP)',o.isi?rpPenuh(o.rapIsi):'Belum diisi',o.isi?(o.isi<o.n?o.isi+' dari '+o.n+' item terisi':'Semua item terisi'):'Klik Isi RAP untuk mulai')+
       t('Margin rencana',mg===null?'–':persen(mg,1),mg===null?'RAB dikurangi RAP':rpPenuh(o.rabIsi-o.rapIsi)+(o.isi<o.n?' dari item terisi':''));
   }
-  h+=t('Progres lapangan',persen(g.build||0),'Nilai terpasang '+rpPenuh(o.pasang)+(BOLEH_RAP&&o.isi?' · HPP semestinya '+rpPenuh(o.hpp):''));
+  h+=t(fam?'Progres pekerjaan utama':'Progres lapangan',persen(fam?progresSendiri(selectedId):(g.build||0)),'Nilai terpasang '+rpPenuh(o.pasang)+(BOLEH_RAP&&o.isi?' · HPP semestinya '+rpPenuh(o.hpp):'')+(fam?' · gabungan semua bagian '+persen(g.build||0):''));
   if(!BOLEH_RAP)h+=t('Jumlah item',String(o.n),'Item pekerjaan di RAB');
   h+='</div>';
   if(BOLEH_RAP&&o.isi&&ks){const sel=ks.biaya-o.hpp;if(o.isi===o.n&&o.hpp>0)h+='<div class="pm-alert '+(sel>o.hpp*0.15?'bad':sel>0?'warn':'ok')+'" style="margin:0 0 14px">Biaya nyata '+rpPenuh(ks.biaya)+(sel>0?', lebih tinggi '+rpPenuh(sel):', lebih hemat '+rpPenuh(-sel))+' dari HPP yang semestinya terpakai di progres '+persen(g.build)+'.</div>';}
   if(RAP_MODE)h+='<div class="rp-alat"><span>Isi cepat: RAP =</span><input class="form-input" id="rp-persen" type="number" min="1" max="100" value="'+(100-((KS&&KS.targetMargin)||25))+'" aria-label="Persen dari RAB"><span>% dari harga RAB</span><button class="btn btn-sm" type="button" onclick="isiCepatRap()">Isi item yang kosong</button><span style="flex:1"></span><button class="btn btn-sm" type="button" onclick="modeRap(false)">Batal</button><button class="btn btn-sm btn-primary" type="button" id="rp-simpan" onclick="simpanRap()">Simpan RAP</button></div>';
-  const grup={},urut=[];items.forEach(r=>{const k=p(r,'KelompokPekerjaan')||'Umum';if(!grup[k]){grup[k]=[];urut.push(k);}grup[k].push(r);});
-  const kol=BOLEH_RAP?9:6;
+  const kol=BOLEH_RAP?9:6,nKol=5+(BOLEH_RAP?3:0)+(bEdit&&!RAP_MODE?1:0);
+  // Ada item addendum → RAB terbagi "Pekerjaan utama (kontrak awal)" + tiap addendum
+  const adds=addendumOf(KEL.indukDari(selectedId)),seksi=[];
+  if(items.some(r=>p(r,'Addendum_ID'))){
+    seksi.push({judul:'Pekerjaan utama (kontrak awal)',add:'',items:items.filter(r=>!p(r,'Addendum_ID'))});
+    adds.forEach(a=>{const it=items.filter(r=>p(r,'Addendum_ID')===p(a,'ID'));if(it.length)seksi.push({judul:'Addendum '+p(a,'Nomor')+' · '+fmtDate(p(a,'Tanggal'))+' · '+rpTanda(p(a,'Nilai'))+(p(a,'Status')==='Batal'?' (batal)':''),add:p(a,'ID'),items:it});});
+    const lain=items.filter(r=>p(r,'Addendum_ID')&&!adds.some(a=>p(a,'ID')===p(r,'Addendum_ID')));if(lain.length)seksi.push({judul:'Addendum lain',add:'',items:lain});
+  }else seksi.push({judul:'',add:'',items});
   h+='<div style="overflow-x:auto"><table class="rp-tabel"><thead><tr><th>Item pekerjaan</th><th class="n">Volume</th><th class="n">RAB / sat</th><th class="n">Total RAB</th>'+(BOLEH_RAP?'<th class="n">RAP / sat</th><th class="n">Total RAP</th><th class="n">Margin</th>':'')+'<th>Progres</th>'+(bEdit&&!RAP_MODE?'<th></th>':'')+'</tr></thead><tbody>';
+  seksi.forEach(sk=>{
+  if(sk.judul)h+='<tr class="rp-seksi"><td colspan="'+nKol+'">'+esc(sk.judul)+'</td></tr>';
+  if(!sk.items.length)return;
+  const grup={},urut=[];sk.items.forEach(r=>{const k=p(r,'KelompokPekerjaan')||'Umum';if(!grup[k]){grup[k]=[];urut.push(k);}grup[k].push(r);});
   urut.forEach(k=>{
-    const x=rapHitung(grup[k]),ks2=esc(JSON.stringify(k));
+    const x=rapHitung(grup[k]),ks2=esc(JSON.stringify(k)),ka=esc(JSON.stringify(sk.add));
     h+='<tr class="g"><td colspan="3">'+esc(k)+'</td><td class="n">'+rpPenuh(x.rab)+'</td>'+(BOLEH_RAP?'<td></td><td class="n">'+(x.isi?rpPenuh(x.rapIsi):'<span class="kosong">–</span>')+'</td><td class="n">'+(x.isi&&x.rabIsi?persen((x.rabIsi-x.rapIsi)/x.rabIsi*100,0):'')+'</td>':'')+'<td>'+(x.rab?persen(x.pasang/x.rab*100):'')+'</td>'+
-      (bEdit&&!RAP_MODE?'<td class="n"><span class="rp-aksi"><button type="button" onclick="openAddItemToKelompok('+ks2+')">+ Item</button><button type="button" onclick="openRenameKelompok('+ks2+')">Ubah nama</button><button type="button" class="hapus" onclick="confirmDeleteKelompok('+ks2+')">Hapus</button></span></td>':'')+'</tr>';
+      (bEdit&&!RAP_MODE?'<td class="n"><span class="rp-aksi"><button type="button" onclick="openAddItemToKelompok('+ks2+','+ka+')">+ Item</button><button type="button" onclick="openRenameKelompok('+ks2+')">Ubah nama</button><button type="button" class="hapus" onclick="confirmDeleteKelompok('+ks2+')">Hapus</button></span></td>':'')+'</tr>';
     grup[k].forEach(r=>{
       const id=p(r,'ID'),vol=parseFloat(p(r,'Volume'))||0,jual=parseFloat(p(r,'Total'))||0,re=parseFloat(p(r,'Realisasi'))||0,hg=RAP_UBAH[id]!==undefined?RAP_UBAH[id]:RAP[id],ada=hg!==undefined&&hg!=='',pk=ada?vol*Number(hg):0;
       h+='<tr><td style="font-weight:600;min-width:150px">'+esc(p(r,'NamaItem'))+'</td><td class="n">'+esc(p(r,'Volume'))+' '+esc(p(r,'Satuan'))+'</td><td class="n">'+rpPenuh(p(r,'HargaSatuan'))+'</td><td class="n">'+rpPenuh(jual)+'</td>';
@@ -2186,7 +2349,8 @@ function renderRAB(){
       h+='<td><div class="pm-progres" style="min-width:104px">'+bar(re)+'<b>'+persen(re)+'</b></div></td>'+(bEdit&&!RAP_MODE?'<td class="n"><span class="rp-aksi"><button type="button" onclick="openEditRAB(\''+esc(id)+'\')">Ubah</button><button type="button" class="hapus" onclick="confirmDeleteItem(\''+esc(id)+'\')">Hapus</button></span></td>':'')+'</tr>';
     });
   });
-  h+='<tr class="t"><td colspan="3">Total</td><td class="n">'+rpPenuh(o.rab)+'</td>'+(BOLEH_RAP?'<td></td><td class="n">'+(o.isi?rpPenuh(o.rapIsi):'–')+'</td><td class="n">'+(o.rabIsi?persen((o.rabIsi-o.rapIsi)/o.rabIsi*100,1):'')+'</td>':'')+'<td>'+persen(g.build||0)+'</td>'+(bEdit&&!RAP_MODE?'<td></td>':'')+'</tr></tbody></table></div>';
+  });
+  h+='<tr class="t"><td colspan="3">Total</td><td class="n">'+rpPenuh(o.rab)+'</td>'+(BOLEH_RAP?'<td></td><td class="n">'+(o.isi?rpPenuh(o.rapIsi):'–')+'</td><td class="n">'+(o.rabIsi?persen((o.rabIsi-o.rapIsi)/o.rabIsi*100,1):'')+'</td>':'')+'<td>'+persen(fam?progresSendiri(selectedId):(g.build||0))+'</td>'+(bEdit&&!RAP_MODE?'<td></td>':'')+'</tr></tbody></table></div>';
   el.innerHTML=h;
 }
 document.addEventListener('input',e=>{
@@ -2235,6 +2399,234 @@ function renderLapBuild(){
   el.innerHTML=g.map(htmlLapBuild).join('');
 }
 
+// ── STRUKTUR PROYEK: induk, bagian, grup, addendum (15 Des 2026) ──
+// Proyek induk = satu kontrak; bagian = lembar kerja di dalam induk (RAB, laporan, jadwal); grup = nama bebas per induk;
+// addendum = tambahan/kurang pekerjaan dari surat addendum (nilai kontrak ikut berubah).
+let PROJ_TERTUNDA=null,GRUP_EDIT=[];
+function gantiSemuaLembar(on){SEMUA_LEMBAR=!!on;try{localStorage.setItem('moona_pm_lembar',on?'1':'0');}catch(e){}renderDaftar();}
+function kirimPost(body){return fetch(API,{method:'POST',body:JSON.stringify(body)}).then(r=>r.json()).catch(()=>({status:'error',message:'Koneksi terputus, coba lagi'}));}
+function rpTanda(n){n=Math.round(Number(n)||0);return (n>0?'+':n<0?'−':'')+'Rp '+Math.abs(n).toLocaleString('id-ID');}
+function grupDaftarOf(pr){try{const a=JSON.parse(p(pr||{},'GrupDaftar')||'[]');return Array.isArray(a)?a.map(x=>String(x==null?'':x).trim()).filter(Boolean):[];}catch(e){return [];}}
+function bagianUrut(indukId){
+  const urut=grupDaftarOf(KEL.ada[indukId]),rank=g=>!g?1e6:(urut.indexOf(g)>=0?urut.indexOf(g):5e5);
+  return KEL.bagianDari(indukId).map(id=>KEL.ada[id]).filter(Boolean).sort((a,b)=>rank(p(a,'Grup'))-rank(p(b,'Grup'))||p(a,'Grup').localeCompare(p(b,'Grup'))||p(a,'NamaProyek').localeCompare(p(b,'NamaProyek'),'id',{numeric:true}));
+}
+function addendumOf(indukId){return addendumData.filter(a=>p(a,'Project_ID')===indukId).sort((a,b)=>(moonaISODate(p(a,'Tanggal'))||'').localeCompare(moonaISODate(p(b,'Tanggal'))||'')||p(a,'Nomor').localeCompare(p(b,'Nomor')));}
+function addendumAktif(indukId){return addendumOf(indukId).filter(a=>p(a,'Status')!=='Batal');}
+function nilaiRab(id){return rabData.filter(r=>p(r,'Project_ID')===id).reduce((s,r)=>s+(parseFloat(p(r,'Total'))||0),0);}
+// progres satu lembar ditimbang nilai item (sama dengan server untuk keluarga)
+function progresSendiri(id){let t=0,re=0;rabData.forEach(r=>{if(p(r,'Project_ID')!==id)return;const v=parseFloat(p(r,'Total'))||0;t+=v;re+=v*Math.max(0,Math.min(100,parseFloat(p(r,'Realisasi'))||0))/100;});return t>0?Math.round(re/t*100):0;}
+function lapTerakhir(id){let t='';lapBuild.forEach(l=>{if(p(l,'Project_ID')!==id)return;const d=moonaISODate(p(l,'TanggalLaporan')||p(l,'Tanggal'))||'';if(d>t)t=d;});return t;}
+// Ringkasan per grup dari server (getProgresProyek); server lama → dihitung di sini dengan aturan yang sama
+function ringkasGrup(indukId){
+  const srv=progresSrv&&progresSrv[indukId]&&progresSrv[indukId].grup;if(srv)return srv;
+  const per={},urut=grupDaftarOf(KEL.ada[indukId]);
+  [indukId].concat(KEL.bagianDari(indukId)).forEach(id=>{
+    const utama=id===indukId,nl=nilaiRab(id);if(utama&&!nl)return;
+    const g=utama?'Pekerjaan utama':(p(KEL.ada[id],'Grup')||'Tanpa grup'),x=per[g]=per[g]||{nama:g,nilai:0,real:0,bagian:[]};
+    x.nilai+=nl;x.real+=nl*progresSendiri(id)/100;x.bagian.push({id,nama:utama?'Pekerjaan utama':p(KEL.ada[id],'NamaProyek'),nilai:nl,progres:progresSendiri(id)});
+  });
+  const rank=g=>g==='Pekerjaan utama'?-1:g==='Tanpa grup'?1e6:(urut.indexOf(g)>=0?urut.indexOf(g):5e5);
+  return Object.keys(per).sort((a,b)=>rank(a)-rank(b)||a.localeCompare(b)).map(g=>({nama:g,nilai:per[g].nilai,progres:per[g].nilai?Math.round(per[g].real/per[g].nilai*100):0,bagian:per[g].bagian}));
+}
+function kartuStruktur(pr){
+  const id=p(pr,'ID');
+  if(KEL.isBagian(id)){
+    const iid=KEL.indukDari(id),ind=KEL.ada[iid]||{},g=p(pr,'Grup');
+    return '<div class="pm-box"><div class="pm-box-head" style="margin-bottom:6px"><div class="pm-box-title">Bagian dari proyek induk</div>'+(BISA_INDUK?'<button class="pm-link" onclick="bukaSusun()">Pindah / lepas</button>':'')+'</div>'+
+      '<div class="pm-catatan" style="margin-top:0">Lembar kerja <b>'+esc(p(pr,'NamaProyek'))+'</b>'+(g?' (grup '+esc(g)+')':'')+' di dalam <button class="pm-link" onclick="selectProj(\''+esc(iid)+'\')">'+esc(p(ind,'NamaProyek'))+'</button>. Nilai kontrak, termin, invoice, dan biaya dicatat di proyek induk. RAB, laporan lapangan, dan jadwal bagian ini ada di sini.</div></div>';
+  }
+  const bag=bagianUrut(id),tombol=[];
+  if(BISA_BAGIAN)tombol.push('<button class="btn btn-sm" type="button" onclick="bukaBagian()">+ Tambah bagian</button>');
+  if(BISA_INDUK&&bag.length)tombol.push('<button class="btn btn-sm" type="button" onclick="bukaGrup()">Atur grup</button>');
+  if(BISA_INDUK)tombol.push('<button class="btn btn-sm" type="button" onclick="bukaAddendum()">+ Tambah addendum</button>');
+  if(!bag.length){
+    if(!tombol.length)return '';
+    return '<div class="pm-box"><div class="pm-box-head" style="margin-bottom:6px"><div class="pm-box-title">Struktur proyek <span class="pm-box-sub">belum dibagi per area</span></div><div class="pm-aksi-kecil">'+tombol.join('')+'</div></div>'+
+      '<div class="pm-catatan" style="margin-top:0">Tambah bagian kalau pekerjaannya dibagi per area (mis. Cafe, Pool, Single cabin 5). Tambah addendum kalau ada surat tambah/kurang pekerjaan; nilai kontrak ikut berubah.</div></div>';
+  }
+  const g0=progOf(id);
+  let h='<div class="pm-box"><div class="pm-box-head"><div class="pm-box-title">Struktur proyek <span class="pm-box-sub">'+bag.length+' bagian · progres gabungan '+persen(g0.build||0)+'</span></div><div class="pm-aksi-kecil">'+tombol.join('')+'</div></div>';
+  ringkasGrup(id).forEach(gr=>{
+    const utamaG=gr.nama==='Pekerjaan utama';
+    h+='<div class="pm-grup"><div class="pm-grup-h"><span style="flex:1;min-width:0">'+esc(gr.nama)+' <span style="font-weight:500">· '+(utamaG?'item milik induk':gr.bagian.length+' bagian')+' · '+rpPenuh(gr.nilai)+'</span></span><div class="pm-progres">'+bar(gr.progres)+'<b>'+persen(gr.progres)+'</b></div></div>';
+    if(!utamaG)gr.bagian.forEach(b=>{
+      const pr2=KEL.ada[b.id]||{},tl=lapTerakhir(b.id),st=statusOf(pr2);
+      const info=[p(pr2,'PIC')?'PIC '+p(pr2,'PIC'):'',tl?'laporan terakhir '+tglPendek(tl):'belum ada laporan',st!=='Aktif'?STATUS_LABEL[st]:''].filter(Boolean).join(' · ');
+      h+='<div class="pm-lembar"><div style="min-width:0"><button class="nm" type="button" onclick="selectProj(\''+esc(b.id)+'\')">'+esc(b.nama)+'</button><div class="pm-sub">'+esc(info)+'</div></div><div class="pm-num">'+(b.nilai?rpPenuh(b.nilai):'<span class="lemah">RAB belum ada</span>')+'</div><div class="pm-progres">'+bar(b.progres)+'<b>'+persen(b.progres)+'</b></div></div>';
+    });
+    h+='</div>';
+  });
+  return h+'<div class="pm-catatan">Progres induk = semua item RAB bagian digabung, ditimbang nilai item. Subtotal per grup menggantikan kartu total.</div></div>';
+}
+function kartuAddendum(pr){
+  const id=p(pr,'ID'),adds=addendumOf(id);if(!adds.length)return '';
+  const aktif=adds.filter(a=>p(a,'Status')!=='Batal'),tot=aktif.reduce((s,a)=>s+(Number(p(a,'Nilai'))||0),0),awal=parseFloat(p(pr,'NilaiKontrak'))||0;
+  let h='<div class="pm-box"><div class="pm-box-head"><div class="pm-box-title">Addendum <span class="pm-box-sub">'+aktif.length+' surat · '+rpTanda(tot)+'</span></div>'+(BISA_INDUK?'<button class="pm-link" type="button" onclick="bukaAddendum()">+ Tambah addendum</button>':'')+'</div>';
+  h+=awal>0?'<div class="pm-catatan" style="margin:0 0 6px">Nilai kontrak awal '+rpPenuh(awal)+' '+rpTanda(tot)+' addendum = <b>'+rpPenuh(awal+tot)+'</b></div>':
+    '<div class="pm-alert warn" style="margin:0 0 8px">Nilai kontrak awal belum diisi, jadi nilai kontrak masih dibaca dari total RAB.</div>';
+  adds.forEach(a=>{
+    const st=p(a,'Status')||'Dicatat',kode=st==='Dicek'?'sehat':st==='Batal'?'netral':'waspada',lbl=st==='Dicek'?'Dicek Finance':st==='Batal'?'Batal':'Menunggu cek Finance';
+    const nItem=rabData.filter(r=>p(r,'Addendum_ID')===p(a,'ID')).length;
+    h+='<div class="pm-add"><div style="min-width:0"><div style="font-weight:600">'+esc(p(a,'Nomor'))+' · '+esc(fmtDate(p(a,'Tanggal')))+'</div><div class="pm-sub">'+esc([p(a,'Keterangan'),nItem?nItem+' item RAB':'',p(a,'DicatatOleh')?'dicatat '+p(a,'DicatatOleh'):''].filter(Boolean).join(' · '))+'</div></div>'+
+      '<div class="pm-num" style="font-weight:700'+(st==='Batal'?';text-decoration:line-through;color:var(--text3)':'')+'">'+rpTanda(p(a,'Nilai'))+'</div>'+
+      '<div class="pm-aksi-kecil"><span class="pm-badge pm-b-'+kode+'">'+lbl+'</span>'+(st!=='Batal'&&BISA_INDUK?'<button class="pm-link" type="button" onclick="bukaAddendum(\''+esc(p(a,'ID'))+'\')">Ubah</button>':'')+(st==='Dicatat'&&BISA_CEK_ADD?'<button class="pm-link" type="button" onclick="tandaiAddendumDicek(\''+esc(p(a,'ID'))+'\')">Tandai sudah dicek</button>':'')+'</div></div>';
+  });
+  return h+'</div>';
+}
+function isiPilihanGrup(dlId,indukId){
+  const punya=grupDaftarOf(KEL.ada[indukId]),lain=new Set();
+  projects.forEach(x=>grupDaftarOf(x).forEach(g=>lain.add(g)));
+  const semua=punya.concat([...lain].filter(g=>punya.indexOf(g)<0).sort());
+  document.getElementById(dlId).innerHTML=semua.map(g=>'<option value="'+esc(g)+'">').join('');
+}
+function isiPilihanAddendum(selId,wrapId,nilai){
+  const adds=addendumAktif(KEL.indukDari(selectedId)),sel=document.getElementById(selId),wrap=document.getElementById(wrapId);
+  const kini=nilai&&!adds.some(a=>p(a,'ID')===nilai)?addendumData.filter(a=>p(a,'ID')===nilai):[];
+  wrap.hidden=!adds.length&&!kini.length;
+  sel.innerHTML='<option value="">Pekerjaan utama (kontrak awal)</option>'+adds.concat(kini).map(a=>'<option value="'+esc(p(a,'ID'))+'">Addendum '+esc(p(a,'Nomor'))+' ('+rpTanda(p(a,'Nilai'))+')</option>').join('');
+  sel.value=nilai||'';
+}
+function tampilErr(id,m){const e=document.getElementById(id);e.textContent=m;e.hidden=!m;}
+// Tambah bagian (lembar kerja) di induk yang sedang dibuka
+function bukaBagian(namaAwal){
+  const ind=KEL.ada[selectedId];if(!ind)return;
+  document.getElementById('mb-t').textContent='Tambah bagian · '+p(ind,'NamaProyek');
+  document.getElementById('mb-nama').value=namaAwal||'';document.getElementById('mb-catatan').value='';document.getElementById('mb-grup').value='';
+  isiPilihanGrup('mb-grup-list',selectedId);
+  document.getElementById('mb-pic').innerHTML='<option value="">Pilih PIC lapangan</option>'+users.map(u=>'<option value="'+esc(u.nama)+'">'+esc(u.nama)+' — '+esc(u.role)+'</option>').join('');
+  document.getElementById('mb-mulai').value=moonaISODate(p(ind,'TanggalMulai'))||moonaToday();
+  document.getElementById('mb-target').value=moonaISODate(p(ind,'TargetSelesai'))||'';
+  tampilErr('mb-err','');
+  document.getElementById('modal-bagian').classList.add('open');
+  setTimeout(()=>document.getElementById('mb-nama').focus(),40);
+}
+async function simpanBagian(){
+  const nama=document.getElementById('mb-nama').value.trim();
+  if(!nama){tampilErr('mb-err','Isi nama bagian, mis. Cafe atau Single cabin 5');return;}
+  const mulai=document.getElementById('mb-mulai').value,target=document.getElementById('mb-target').value;
+  if(mulai&&target&&target<mulai){tampilErr('mb-err','Target selesai tidak boleh sebelum tanggal mulai');return;}
+  const b=document.getElementById('mb-simpan');b.disabled=true;
+  const d=await kirimPost({action:'addProject',indukId:selectedId,nama,grup:document.getElementById('mb-grup').value.trim(),pic:document.getElementById('mb-pic').value,mulai,target,catatan:document.getElementById('mb-catatan').value.trim()});
+  b.disabled=false;
+  if(d.status!=='ok'){tampilErr('mb-err',d.message||'Gagal menyimpan');return;}
+  closeModal('modal-bagian');showToast('Bagian '+nama+' ditambahkan');await loadProjects();
+}
+// Atur grup: tambah, ganti nama, urutkan; grup kosong boleh dibuang
+function bukaGrup(){
+  const ind=KEL.ada[selectedId];if(!ind)return;
+  const dipakai={};KEL.bagianDari(selectedId).forEach(b=>{const g=p(KEL.ada[b],'Grup');if(g)dipakai[g]=(dipakai[g]||0)+1;});
+  const daftar=grupDaftarOf(ind);Object.keys(dipakai).forEach(g=>{if(daftar.indexOf(g)<0)daftar.push(g);});
+  GRUP_EDIT=daftar.map(g=>({asal:g,nama:g,n:dipakai[g]||0}));
+  document.getElementById('mg-t').textContent='Atur grup · '+p(ind,'NamaProyek');
+  document.getElementById('mg-baru').value='';renderGrupEdit();tampilErr('mg-err','');
+  document.getElementById('modal-grup').classList.add('open');
+}
+function renderGrupEdit(){
+  document.getElementById('mg-list').innerHTML=GRUP_EDIT.length?GRUP_EDIT.map((g,i)=>'<div class="pm-gl"><input class="form-input" value="'+esc(g.nama)+'" aria-label="Nama grup '+(i+1)+'" oninput="GRUP_EDIT['+i+'].nama=this.value">'+
+    '<span class="pm-sub" style="min-width:62px;text-align:right">'+(g.n?g.n+' bagian':'kosong')+'</span>'+
+    '<button class="btn btn-sm" type="button" aria-label="Naikkan '+esc(g.nama)+'" '+(i?'':'disabled ')+'onclick="geserGrup('+i+',-1)">↑</button>'+
+    '<button class="btn btn-sm" type="button" aria-label="Turunkan '+esc(g.nama)+'" '+(i<GRUP_EDIT.length-1?'':'disabled ')+'onclick="geserGrup('+i+',1)">↓</button>'+
+    '<button class="btn btn-sm" type="button" aria-label="Buang grup '+esc(g.nama)+'" '+(g.n?'disabled title="Masih dipakai bagian" ':'')+'onclick="GRUP_EDIT.splice('+i+',1);renderGrupEdit()">✕</button></div>').join(''):'<div class="pm-kosong">Belum ada grup.</div>';
+}
+function geserGrup(i,d){const j=i+d;if(j<0||j>=GRUP_EDIT.length)return;const t=GRUP_EDIT[i];GRUP_EDIT[i]=GRUP_EDIT[j];GRUP_EDIT[j]=t;renderGrupEdit();}
+function tambahGrupBaru(){
+  const inp=document.getElementById('mg-baru'),v=inp.value.replace(/\s+/g,' ').trim();if(!v)return;
+  if(GRUP_EDIT.some(g=>g.nama.trim().toLowerCase()===v.toLowerCase())){tampilErr('mg-err','Grup '+v+' sudah ada');return;}
+  GRUP_EDIT.push({asal:'',nama:v,n:0});inp.value='';tampilErr('mg-err','');renderGrupEdit();
+}
+async function simpanGrup(){
+  if(GRUP_EDIT.some(g=>!g.nama.trim())){tampilErr('mg-err','Nama grup tidak boleh kosong');return;}
+  const ganti={};GRUP_EDIT.forEach(g=>{if(g.asal&&g.nama.trim()!==g.asal)ganti[g.asal]=g.nama.trim();});
+  const b=document.getElementById('mg-simpan');b.disabled=true;
+  const d=await kirimPost({action:'aturGrup',indukId:selectedId,grup:GRUP_EDIT.map(g=>g.nama.trim()),ganti});
+  b.disabled=false;
+  if(d.status!=='ok'){tampilErr('mg-err',d.message||'Gagal menyimpan');return;}
+  closeModal('modal-grup');showToast('Grup tersimpan');await loadProjects();
+}
+// Addendum: nomor & tanggal surat, nilai tambah/kurang
+function bukaAddendum(addId){
+  const ind=KEL.ada[selectedId];if(!ind)return;
+  const a=addId?addendumData.find(x=>p(x,'ID')===addId):null,v=a?Number(p(a,'Nilai'))||0:0;
+  document.getElementById('ma-id').value=a?p(a,'ID'):'';
+  document.getElementById('ma-t').textContent=(a?'Ubah addendum':'Tambah addendum')+' · '+p(ind,'NamaProyek');
+  document.getElementById('ma-nomor').value=a?p(a,'Nomor'):'';
+  document.getElementById('ma-tanggal').value=a?moonaISODate(p(a,'Tanggal')):moonaToday();
+  document.getElementById('ma-arah').value=v<0?'kurang':'tambah';
+  document.getElementById('ma-nilai').value=a?Math.abs(v).toLocaleString('id-ID'):'';
+  document.getElementById('ma-ket').value=a?p(a,'Keterangan'):'';
+  document.getElementById('ma-info').textContent=a&&p(a,'Status')==='Dicek'?'Addendum ini sudah dicek Finance. Kalau diubah, Finance perlu mengecek lagi.':'Nilai kontrak proyek ikut berubah. Finance mengecek addendum dengan surat aslinya sebelum ditagih. Item pekerjaannya ditambah di RAB (pilih "Masuk ke: Addendum").';
+  document.getElementById('ma-batal-wrap').hidden=!a;document.getElementById('ma-batal').hidden=!a;document.getElementById('ma-batal-konfirm').hidden=true;document.getElementById('ma-alasan').value='';
+  tampilErr('ma-err','');
+  document.getElementById('modal-addendum').classList.add('open');
+}
+async function simpanAddendumForm(){
+  const n=moonaBacaAngka(document.getElementById('ma-nilai').value),arah=document.getElementById('ma-arah').value==='kurang'?-1:1;
+  const body={action:'simpanAddendum',projectId:selectedId,nomor:document.getElementById('ma-nomor').value.trim(),tanggal:document.getElementById('ma-tanggal').value,nilai:arah*(Number(n)||0),keterangan:document.getElementById('ma-ket').value.trim()};
+  const id=document.getElementById('ma-id').value;if(id)body.id=id;
+  if(!body.nomor||!body.tanggal||!body.nilai){tampilErr('ma-err','Isi nomor surat, tanggal, dan nilai addendum');return;}
+  const b=document.getElementById('ma-simpan');b.disabled=true;const d=await kirimPost(body);b.disabled=false;
+  if(d.status!=='ok'){tampilErr('ma-err',d.message||'Gagal menyimpan');return;}
+  closeModal('modal-addendum');showToast('Addendum '+body.nomor+' tersimpan');await loadProjects();
+}
+async function batalkanAddendum(){
+  const box=document.getElementById('ma-batal-konfirm');
+  if(box.hidden){box.hidden=false;document.getElementById('ma-alasan').focus();return;}
+  const d=await kirimPost({action:'batalAddendum',id:document.getElementById('ma-id').value,alasan:document.getElementById('ma-alasan').value.trim()});
+  if(d.status!=='ok'){tampilErr('ma-err',d.message||'Gagal membatalkan');return;}
+  closeModal('modal-addendum');showToast('Addendum dibatalkan');await loadProjects();
+}
+async function tandaiAddendumDicek(id){
+  const d=await kirimPost({action:'cekAddendum',id});
+  if(d.status!=='ok'){showToast(d.message||'Gagal menyimpan');return;}
+  showToast('Addendum ditandai sudah dicek');await loadProjects();
+}
+// Susun kartu lama: jadikan bagian dari induk, pindah ke induk lain, atau lepas jadi proyek sendiri
+function bukaSusun(){
+  const pr=KEL.ada[selectedId];if(!pr)return;
+  const bag=KEL.isBagian(selectedId),kini=bag?KEL.indukDari(selectedId):'',nilai=parseFloat(p(pr,'NilaiKontrak'))||0;
+  const pilihan=moonaProyekInduk(projects).filter(x=>p(x,'ID')!==selectedId&&(['Aktif','Hold'].indexOf(statusOf(x))>=0||p(x,'ID')===kini))
+    .sort((a,b)=>p(a,'NamaProyek').localeCompare(p(b,'NamaProyek'),'id',{numeric:true}));
+  document.getElementById('ms-t').textContent=(bag?'Pindah atau lepas bagian':'Jadikan bagian dari proyek induk')+' · '+p(pr,'NamaProyek');
+  document.getElementById('ms-induk').innerHTML='<option value="">Pilih proyek induk</option>'+pilihan.map(x=>'<option value="'+esc(p(x,'ID'))+'"'+(p(x,'ID')===kini?' selected':'')+'>'+esc(p(x,'NamaProyek'))+(p(x,'NamaKlien')?' — '+esc(p(x,'NamaKlien')):'')+'</option>').join('');
+  document.getElementById('ms-grup').value=bag?p(pr,'Grup'):'';
+  gantiIndukSusun();
+  document.getElementById('ms-lepas').hidden=!bag;
+  document.getElementById('ms-info').innerHTML=bag?'RAB, laporan lapangan, dan jadwal bagian ini ikut pindah. Uang &amp; biaya yang tercatat di kartu ini dihitung ke induk barunya.':
+    'Kartu ini jadi lembar kerja di dalam proyek induk. RAB, laporan, dan jadwalnya tetap; progresnya digabung ke induk.'+(nilai>0?' <b>Nilai kontrak kartu ini ('+rpPenuh(nilai)+') tidak dihitung lagi</b>; nilai kontrak dibaca dari induk.':'')+' Invoice &amp; biaya yang sudah tercatat di kartu ini ikut dihitung ke induk. Bisa dilepas lagi kapan saja.';
+  tampilErr('ms-err','');
+  document.getElementById('modal-susun').classList.add('open');
+}
+function gantiIndukSusun(){const v=document.getElementById('ms-induk').value;isiPilihanGrup('ms-grup-list',v);document.getElementById('ms-grup-wrap').hidden=!v;}
+async function simpanSusun(lepas){
+  const indukId=lepas?'':document.getElementById('ms-induk').value;
+  if(!lepas&&!indukId){tampilErr('ms-err','Pilih proyek induknya');return;}
+  const d=await kirimPost({action:'aturBagian',id:selectedId,indukId,grup:lepas?'':document.getElementById('ms-grup').value.trim()});
+  if(d.status!=='ok'){tampilErr('ms-err',d.message||'Gagal menyimpan');return;}
+  closeModal('modal-susun');
+  showToast(lepas?'Kartu dilepas jadi proyek sendiri':'Kartu jadi bagian dari '+p(KEL.ada[indukId]||{},'NamaProyek'));
+  await loadProjects();
+}
+// Proyek baru untuk klien yang sudah punya proyek aktif: kontrak baru, bagian, atau addendum?
+function tawarKlienAktif(d){
+  document.getElementById('mk-pesan').textContent=d.message||'';
+  const pil=(d.proyek||[]).map(x=>'<button class="btn" type="button" onclick="pilihKlienAktif(\'bagian\',\''+esc(x.id)+'\')"><b>Bagian dari '+esc(x.nama)+'</b><span class="pm-sub">Lembar kerja area baru di kontrak yang sama</span></button>'+
+    (BISA_INDUK?'<button class="btn" type="button" onclick="pilihKlienAktif(\'addendum\',\''+esc(x.id)+'\')"><b>Addendum dari '+esc(x.nama)+'</b><span class="pm-sub">Ada surat tambah/kurang pekerjaan</span></button>':'')).join('');
+  document.getElementById('mk-pilihan').innerHTML='<button class="btn btn-primary" type="button" onclick="pilihKlienAktif(\'baru\')"><b>Kontrak baru</b><span class="pm-sub">Kontrak terpisah dengan klien yang sama: jadi proyek induk sendiri</span></button>'+pil;
+  document.getElementById('modal-klien').classList.add('open');
+}
+async function pilihKlienAktif(jenis,id){
+  closeModal('modal-klien');
+  if(jenis==='baru'){
+    const b=document.getElementById('save-proj-btn');b.disabled=true;
+    const d=await kirimPost(Object.assign({},PROJ_TERTUNDA,{kontrakBaru:true}));b.disabled=false;
+    if(d.status==='ok'){closeModal('modal-proj');showToast('Proyek berhasil disimpan!');await loadProjects();}else showToast('Gagal: '+(d.message||''));
+    return;
+  }
+  closeModal('modal-proj');selectProj(id);
+  if(jenis==='bagian')bukaBagian(PROJ_TERTUNDA?PROJ_TERTUNDA.nama:'');else bukaAddendum();
+}
+
 // PROYEK FORM
 function openProjForm(){
   ['pf-nama','pf-klien','pf-nilai','pf-catatan','pf-folder-foto'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
@@ -2255,9 +2647,11 @@ async function saveProj(){
   if(!nama||!klien||!tipe||!layanan||!segmen||!pic||!mulai||!target){showToast('Lengkapi semua field wajib');return;}
   const btn=document.getElementById('save-proj-btn');btn.textContent='Menyimpan...';btn.disabled=true;
   try{
-    const r=await fetch(API,{method:'POST',body:JSON.stringify({action:'addProject',nama,klien,tipeProyek:tipe,tipeLayanan:layanan,segmen,pic,mulai,target,nilai:document.getElementById('pf-nilai').value||'',catatan:document.getElementById('pf-catatan').value.trim(),folderFoto:document.getElementById('pf-folder-foto')?.value.trim()||''})});
+    PROJ_TERTUNDA={action:'addProject',nama,klien,tipeProyek:tipe,tipeLayanan:layanan,segmen,pic,mulai,target,nilai:document.getElementById('pf-nilai').value||'',catatan:document.getElementById('pf-catatan').value.trim(),folderFoto:document.getElementById('pf-folder-foto')?.value.trim()||''};
+    const r=await fetch(API,{method:'POST',body:JSON.stringify(PROJ_TERTUNDA)});
     const d=await r.json();
     if(d.status==='ok'){closeModal('modal-proj');showToast('Proyek berhasil disimpan!');await loadProjects();}
+    else if(d.code==='KLIEN_AKTIF')tawarKlienAktif(d);
     else showToast('Gagal: '+d.message);
   }catch(e){showToast('Error: '+e.message);}
   btn.textContent='Simpan Proyek';btn.disabled=false;
@@ -2283,13 +2677,15 @@ function openRABForm(){
   document.getElementById('rab-kelompok').style.background='';
   document.getElementById('rab-kelompok-hint').style.display='none';
   document.getElementById('rab-modal-title').textContent='Tambah Item RAB';
+  isiPilihanAddendum('rab-addendum','rab-add-wrap','');
   refreshRABDatalist();
   document.getElementById('rab-items-wrap').innerHTML='';
   rabRowCount=0;addRABRow();addRABRow();addRABRow();
   document.getElementById('modal-rab').classList.add('open');
 }
 // Dipanggil dari tombol "+ Item" di header kelompok pada tabel RAB
-function openAddItemToKelompok(kelompokName){
+function openAddItemToKelompok(kelompokName,addId){
+  isiPilihanAddendum('rab-addendum','rab-add-wrap',addId||'');
   const inp=document.getElementById('rab-kelompok');
   inp.value=kelompokName;
   inp.readOnly=true;
@@ -2336,7 +2732,7 @@ async function saveRABItems(){
   if(!items.length){showToast('Tambahkan minimal 1 item RAB');return;}
   const btn=document.getElementById('save-rab-btn');btn.textContent='Menyimpan...';btn.disabled=true;
   try{
-    const r=await fetch(API,{method:'POST',body:JSON.stringify({action:'addRABItemsBatch',projectId:selectedId,kelompok,items})});
+    const r=await fetch(API,{method:'POST',body:JSON.stringify({action:'addRABItemsBatch',projectId:selectedId,kelompok,items,addendumId:document.getElementById('rab-addendum').value||''})});
     const d=await r.json();
     if(d.status==='ok'){
       closeModal('modal-rab');
@@ -2477,6 +2873,7 @@ async function saveStatus(){
         <input id="er-kelompok" class="form-input" list="er-kelompok-list" placeholder="Pilih dari yang sudah ada atau ketik baru…" autocomplete="off">
         <datalist id="er-kelompok-list"></datalist>
       </div>
+      <div class="form-group" id="er-add-wrap" hidden><label class="form-label" for="er-addendum">Masuk ke</label><select id="er-addendum" class="form-input"></select></div>
       <div class="form-row">
         <div class="form-group"><label class="form-label">Volume <span class="req">*</span></label>
           <input id="er-vol" class="form-input" type="number" placeholder="0"></div>

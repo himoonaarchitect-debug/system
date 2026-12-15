@@ -167,7 +167,7 @@ select.sd-st option{background:#fff;color:var(--text)}
 @media (max-width:768px){.main{margin-left:0;padding:14px}.pk-grid{grid-template-columns:1fr}.form-row{grid-template-columns:1fr}.sd-card{padding:14px}.sd-fase-k{max-width:45%}}
 @media (max-width:420px){.sd-kpi .stat-val{font-size:22px}.sd-kpi{gap:8px}.sd-kpi .stat{padding:12px}}
 </style>
-<link rel="stylesheet" href="moona-ui.css?v=17">
+<link rel="stylesheet" href="moona-ui.css?v=18">
 </head>
 <body>
 <div class="app">
@@ -364,7 +364,7 @@ select.sd-st option{background:#fff;color:var(--text)}
   </div>
 </div>
 
-<script src="moona-core.js?v=17"></script>
+<script src="moona-core.js?v=18"></script>
 <script>
 var API = MOONA_API;
 if (!moonaRequireAccess('laporan-design')) throw new Error('Akses ditolak');
@@ -436,7 +436,8 @@ function tugasUtama(pid) {
 }
 function telat(t) { return !!t && p(t, 'Status') !== 'Selesai' && p(t, 'Status') !== 'Paused' && tglIso(p(t, 'TanggalSelesai')) && tglIso(p(t, 'TanggalSelesai')) < hariIni(); }
 
-function proyekDesain() { return PROYEK.filter(function (pr) { return p(pr, 'ID') && layananProyek(pr).desain; }); }
+// Bagian (lembar kerja di dalam proyek induk) bukan proyek desain sendiri
+function proyekDesain() { var k = moonaKeluarga(PROYEK); return PROYEK.filter(function (pr) { return p(pr, 'ID') && layananProyek(pr).desain && !k.isBagian(p(pr, 'ID')); }); }
 // Status di Studio: status proyek; desain yang sudah 100% ikut kelompok Finish walau pembangunannya masih jalan
 function statusAsli(pr) { var st = p(pr, 'StatusProyek') || 'Aktif'; return ['Aktif', 'Hold', 'Finish', 'Cancel'].indexOf(st) >= 0 ? st : 'Aktif'; }
 function kelompok(pr) { var st = statusAsli(pr); return st === 'Aktif' && desainPct(p(pr, 'ID')) >= 100 ? 'Finish' : st; }

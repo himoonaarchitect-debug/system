@@ -136,7 +136,7 @@ textarea.form-input{resize:vertical;min-height:56px;line-height:1.5}
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="moona-ui.css?v=17">
+<link rel="stylesheet" href="moona-ui.css?v=18">
 </head>
 <body>
 <div class="app">
@@ -274,7 +274,7 @@ textarea.form-input{resize:vertical;min-height:56px;line-height:1.5}
 </div>
 
 <div class="toast" id="toast"></div>
-<script src="moona-core.js?v=17"></script>
+<script src="moona-core.js?v=18"></script>
 <script>
 var API = MOONA_API;
 
@@ -299,7 +299,7 @@ var API = MOONA_API;
     return _f(url, opts);
   };
 })();
-var laps = [], projects = [], rabAll = [], users = [];
+var laps = [], projects = [], rabAll = [], users = [], KEL = moonaKeluarga([]);   // KEL: induk › bagian (struktur proyek)
 var filterStatus = '', itemRowCount = 0, selectedLapId = null;
 var groups = [], groupById = {}, selectedGroup = null;   // satu grup = satu kiriman laporan (banyak item)
 var fotoPicker = null, formLaporanId = '';
@@ -353,7 +353,7 @@ function setProjectFilter(v) {
   history.replaceState(null, '', u.toString());
   renderProjectFilter(); renderLaps(); updateStats();
 }
-function projName(id) { for (var i = 0; i < projects.length; i++) if (p(projects[i],'ID') === id) return p(projects[i],'NamaProyek') + (p(projects[i],'NamaKlien') ? ' — ' + p(projects[i],'NamaKlien') : ''); return id; }
+function projName(id) { for (var i = 0; i < projects.length; i++) if (p(projects[i],'ID') === id) return KEL.nama(id) + (p(projects[i],'NamaKlien') ? ' — ' + p(projects[i],'NamaKlien') : ''); return id; }
 // Dropdown berisi proyek yang punya laporan + proyek aktif yang relevan
 function renderProjectFilter() {
   var sel = document.getElementById('f-project'); if (!sel) return;
@@ -385,14 +385,16 @@ function loadLaps() {
 function loadProjects() {
   return fetch(API + '?action=getProjects').then(function(r){return r.json();}).then(function(d){
     if (d.status === 'ok') {
-      projects = d.data;
+      projects = d.data; KEL = moonaKeluarga(projects);
       var build = [];
       for (var i = 0; i < d.data.length; i++) {
         var x = d.data[i];
         if (['Build','Design+Build'].indexOf(p(x,'TipeProyek')) >= 0 && (p(x,'StatusProyek') === 'Aktif' || !p(x,'StatusProyek'))) build.push(x);
       }
+      // bagian (lembar kerja) tampil sesudah induknya: "Villa Wagir › Cafe"
+      build.sort(function(a, b){ return KEL.nama(p(a,'ID')).localeCompare(KEL.nama(p(b,'ID')), 'id', { numeric: true }); });
       var html = '<option value="">Pilih proyek build</option>';
-      for (var j = 0; j < build.length; j++) html += '<option value="' + p(build[j],'ID') + '">' + p(build[j],'NamaProyek') + ' - ' + p(build[j],'NamaKlien') + '</option>';
+      for (var j = 0; j < build.length; j++) html += '<option value="' + p(build[j],'ID') + '">' + moonaEsc(KEL.nama(p(build[j],'ID'))) + ' - ' + moonaEsc(p(build[j],'NamaKlien')) + '</option>';
       document.getElementById('lf-project').innerHTML = html;
       updateStats();
     }
@@ -493,7 +495,7 @@ function renderGroup(g) {
   var beda = g.dikirim && moonaISODate(g.dikirim) && moonaISODate(g.dikirim) !== moonaISODate(g.tanggal);
   var html = '<div class="lap-card">';
   html += '<div class="lap-head"><div style="flex:1;min-width:0">';
-  html += '<div class="lap-title">' + e(pr ? p(pr,'NamaProyek') : (g.projectId || '-')) + '</div>';
+  html += '<div class="lap-title">' + e(pr ? KEL.nama(g.projectId) : (g.projectId || '-')) + '</div>';
   html += '<div class="lb-meta"><span>' + e(fmtTgl(g.tanggal)) + '</span>' + (beda ? '<span>dikirim ' + e(fmtDT(g.dikirim)) + '</span>' : '') +
     '<span>PIC: ' + e(g.pic || '-') + '</span><span>' + e(g.tukang || '0') + ' tukang</span>' + (g.rows.length > 1 ? '<span>' + g.rows.length + ' item</span>' : '') + '</div>';
   html += '</div><span class="lap-status-badge ' + stClass(g.status) + '">' + e(label) + '</span></div>';
@@ -684,7 +686,7 @@ function openApproval(key) {
   var g = groupById[key]; if (!g) return;
   selectedGroup = g;
   var e = moonaEsc, pr = projById(g.projectId);
-  document.getElementById('ap-info').innerHTML = '<strong>' + e(pr ? p(pr,'NamaProyek') : (g.projectId || '-')) + '</strong><br>' +
+  document.getElementById('ap-info').innerHTML = '<strong>' + e(pr ? KEL.nama(g.projectId) : (g.projectId || '-')) + '</strong><br>' +
     e(fmtTgl(g.tanggal)) + ' &middot; PIC: ' + e(g.pic || '-') + ' &middot; ' + e(g.tukang || '0') + ' tukang' +
     (g.kendala ? '<div class="lb-kendala"><strong>Kendala:</strong> ' + e(g.kendala) + '</div>' : '');
   document.getElementById('ap-items').innerHTML = '<div class="ap-list">' + perKelompok(g.rows, g.projectId).map(function(k) {
