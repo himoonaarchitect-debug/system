@@ -20,8 +20,9 @@ function doPost(e) {
     data.actor = u;          // identitas pelaku dari sesi (tidak bisa dipalsukan dari browser)
     delete data.sid;
     mxMulaiLacak_();
+    MX_LOG_RINGKAS = '';     // diisi aksi tertentu (mis. revisi laporan) untuk kolom Ringkasan Log Aktivitas
     var res = dispatchPost(action, data);
-    logActivity(u.id, u.role, action, data.id || '', 'ok', '');
+    logActivity(u.id, u.role, action, data.id || '', 'ok', MX_LOG_RINGKAS || '');
     mxSelesaiTulis_();       // data berubah → cache jawaban GET lama tidak dipakai lagi
     return res;
   } catch (err) {
@@ -84,6 +85,8 @@ function dispatchPost(action, data) {
     if (action === 'addLaporanBuildBatch') return addLaporanBuildBatch(data);
     if (action === 'approvalLaporanBuild') return approvalLaporanBuild(data);
     if (action === 'approvalLaporanBuildBatch') return approvalLaporanBuildBatch(data);
+    if (action === 'revisiLaporanBuild') return revisiLaporanBuild(data);
+    if (action === 'revisiLaporanDesign') return revisiLaporanDesign(data);
     if (action === 'uploadFoto') return mxUploadFoto(data);
     // MEETINGS
     if (action === 'addMeeting') return addMeeting(data);
@@ -541,7 +544,7 @@ function response(data) {
 // Kunci rahasia dibuat otomatis sekali di Script Properties (MOONA_SESSION_SECRET).
 var MX_SESSION_DAYS = 30;
 // Penanda versi backend (tampil di <URL web app> tanpa parameter) — untuk cek deploy sudah masuk
-var MX_VERSI = '2026-12-15 struktur-proyek-2';
+var MX_VERSI = '2026-12-15 revisi-laporan';
 
 // Aksi → modul yang boleh memakainya. Baca = punya akses modul (Lihat/Kelola).
 // Tulis = level Kelola. '*' = semua akun yang login. Owner selalu boleh.
@@ -582,6 +585,7 @@ var MX_PERM = {
   addLaporanDesign: 'laporan-design', approvalLaporanDesign: 'laporan-design',
   addLaporanBuild: 'laporan-build', addLaporanBuildBatch: 'laporan-build', approvalLaporanBuild: 'laporan-build',
   approvalLaporanBuildBatch: 'laporan-build',
+  revisiLaporanBuild: 'laporan-build,projects', revisiLaporanDesign: 'laporan-design,projects',
   uploadFoto: 'laporan-design,laporan-build',
   addMeeting: 'meetings,crm', deleteMeeting: 'meetings', updateMeeting: 'meetings',
   addActionItem: 'meetings', updateActionStatus: 'meetings',
@@ -611,6 +615,8 @@ var MX_ROLE_ONLY = {
   ubahProyekDesain: ['StudioHead', 'OperasionalManager'], hapusProyekDesain: ['StudioHead', 'OperasionalManager'],
   approvalLaporanBuild: ['OperasionalManager'],
   approvalLaporanBuildBatch: ['OperasionalManager'],
+  // Revisi laporan design & lapangan yang sudah diputuskan (15 Des 2026): Manajer Operasional (dan Owner)
+  revisiLaporanBuild: ['OperasionalManager'], revisiLaporanDesign: ['OperasionalManager'],
   approvalSOP: [],
   deleteSOP: [],
   // Rekening tujuan transfer & pembatalan dokumen keuangan: hanya Finance (dan Owner)
@@ -2756,6 +2762,142 @@ function approvalLaporanBuildBatch(data) {
   } finally {
     lock.releaseLock();
   }
+}
+
+// ════════════════════════════════════════════════════
+// REVISI LAPORAN — laporan yang sudah diputuskan bisa direvisi Manajer Operasional (15 Des 2026)
+// ════════════════════════════════════════════════════
+// Permintaan Adhim: laporan design & lapangan bisa direvisi Nuli walau sudah di-approve.
+// - Hanya laporan berstatus Approved / Rejected (yang masih Pending lewat Review & approve biasa).
+// - Build: progres item, item RAB (dalam lembar kerja yang sama), keputusan, catatan approval.
+//   Design: persentase, tahap, keputusan, catatan approval. Alasan revisi wajib.
+// - Setiap revisi dicatat di sheet RevisiLaporan (nilai lama → baru per kolom, siapa, kapan, alasan) dan
+//   ringkasan revisi terakhir di baris laporan (RevisiKe, RevisiOleh, RevisiPada, RevisiCatatan, RevisiAlasan).
+// - Build: Realisasi item RAB dihitung ulang dari laporan disetujui bertanggal terbaru (mxRealisasiTerbaru_).
+//   Item yang tidak punya laporan disetujui lagi dan Realisasi-nya masih angka dari laporan lama → 0.
+// - Design: progres dihitung langsung dari laporan disetujui (mxProgresProyek_), jadi otomatis ikut.
+var MX_REVISI_LAP_HEAD = ['ID', 'Jenis', 'Baris_ID', 'Laporan_ID', 'Project_ID', 'Perubahan', 'Alasan', 'Oleh', 'Oleh_ID', 'Pada'];
+var MX_REVISI_LAP_KOLOM = ['RevisiKe', 'RevisiOleh', 'RevisiPada', 'RevisiCatatan', 'RevisiAlasan'];
+var MX_LOG_RINGKAS = '';
+
+function revisiLaporanBuild(data) { return mxRevisiLaporan_('Build', data); }
+function revisiLaporanDesign(data) { return mxRevisiLaporan_('Design', data); }
+
+function mxRevisiLaporan_(jenis, data) {
+  var build = jenis === 'Build';
+  var id = String(data.id || '').trim(), alasan = String(data.alasan || '').trim().slice(0, 500);
+  if (!id) return mxGagal_('Pilih laporan yang mau direvisi');
+  if (alasan.length < 3) return mxGagal_('Tulis alasan revisi');
+  return mxRpKunci_(function () {
+    var sh = sheet(build ? 'LaporanBuild' : 'LaporanDesign');
+    if (!sh) return mxGagal_('Laporan tidak ditemukan. Muat ulang halaman.');
+    mxEnsureCols_(sh, MX_REVISI_LAP_KOLOM);
+    var rows = sh.getDataRange().getValues(), c = {};
+    rows[0].forEach(function (x, j) { var k = String(x).trim(); if (k && !c.hasOwnProperty(k)) c[k] = j; });
+    var kAngka = build ? 'ProgressItem' : 'Persentase';
+    if (!c.hasOwnProperty('StatusApproval') || !c.hasOwnProperty(kAngka)) return mxGagal_('Kolom laporan tidak lengkap (StatusApproval / ' + kAngka + ')');
+    var i = -1;
+    for (var r = 1; r < rows.length; r++) if (String(rows[r][0]) === id) { i = r; break; }
+    if (i < 0) return mxGagal_('Laporan tidak ditemukan. Muat ulang halaman.');
+    var row = rows[i];
+    function ambil(k) { return c.hasOwnProperty(k) ? row[c[k]] : ''; }
+    var stLama = String(ambil('StatusApproval') || 'Pending').trim();
+    if (stLama !== 'Approved' && stLama !== 'Rejected') return mxGagal_('Laporan ini masih menunggu approval. Pakai tombol Review & approve.');
+    // Penjaga: isi laporan berubah sejak halaman dibuka (mis. direvisi dari HP lain)
+    var sb = data.sebelum;
+    if (sb && typeof sb === 'object') {
+      var beda = (sb.status !== undefined && String(sb.status) !== stLama) ||
+        (sb.angka !== undefined && mxNum_(sb.angka) !== mxNum_(ambil(kAngka))) ||
+        (build && sb.rabId !== undefined && String(sb.rabId).trim() !== String(ambil('RAB_ID') || '').trim()) ||
+        (!build && sb.fase !== undefined && String(sb.fase).trim() !== String(ambil('FaseDesign') || '').trim()) ||
+        (sb.revisiKe !== undefined && Math.round(mxNum_(sb.revisiKe)) !== Math.round(mxNum_(ambil('RevisiKe'))));
+      if (beda) return response({ status: 'error', code: 'BERUBAH', message: 'Laporan ini baru saja diubah. Data dimuat ulang, cek lalu ulangi revisinya.' });
+    }
+    var ubah = {}, ringkas = [];
+    // 1. angka progres / persentase
+    if (data.angka !== undefined && data.angka !== null && String(data.angka).trim() !== '') {
+      var nb = Number(String(data.angka).trim().replace(',', '.'));
+      if (!isFinite(nb) || nb < 0 || nb > 100) return mxGagal_((build ? 'Progres' : 'Persentase') + ' harus 0–100');
+      nb = Math.round(nb * 100) / 100;
+      var nl = mxNum_(ambil(kAngka));
+      if (nb !== nl) { ubah[kAngka] = [nl, nb]; ringkas.push((build ? 'Progres ' : 'Persentase ') + mxAngkaID_(nl) + '% → ' + mxAngkaID_(nb) + '%'); }
+    }
+    // 2. build: item RAB (lembar kerja yang sama) · design: tahap
+    if (build && data.rabId !== undefined && String(data.rabId || '').trim() !== String(ambil('RAB_ID') || '').trim()) {
+      var rabBaru = String(data.rabId || '').trim();
+      if (!rabBaru) return mxGagal_('Pilih item pekerjaan');
+      var item = norm(sheet('RAB').getDataRange().getValues()).filter(function (x) { return String(x.ID) === rabBaru; })[0];
+      if (!item) return mxGagal_('Item RAB tidak ditemukan. Muat ulang halaman.');
+      if (String(item.Project_ID) !== String(ambil('Project_ID'))) return mxGagal_('Item itu milik proyek / lembar kerja lain');
+      ubah.RAB_ID = [String(ambil('RAB_ID') || ''), rabBaru];
+      if (c.hasOwnProperty('NamaItem')) ubah.NamaItem = [String(ambil('NamaItem') || ''), String(item.NamaItem || '')];
+      ringkas.push('Item ' + (String(ambil('NamaItem') || '') || '–') + ' → ' + (String(item.NamaItem || '') || '–'));
+    }
+    if (!build && data.fase !== undefined && String(data.fase || '').trim() !== '') {
+      var fb = String(data.fase).trim(), mentah = String(ambil('FaseDesign') || '').trim();
+      if (MX_FASE_DESAIN.indexOf(fb) < 0) return mxGagal_('Tahap tidak dikenal: ' + fb);
+      if (!c.hasOwnProperty('FaseDesign')) return mxGagal_('Kolom FaseDesign tidak ditemukan');
+      if (fb !== mxFaseDesain_(mentah)) { ubah.FaseDesign = [mentah, fb]; ringkas.push('Tahap ' + (mxFaseDesain_(mentah) || '–') + ' → ' + fb); }
+    }
+    // 3. keputusan
+    var stBaru = data.status ? String(data.status).trim() : stLama;
+    if (stBaru !== 'Approved' && stBaru !== 'Rejected') return mxGagal_('Keputusan tidak valid');
+    if (stBaru !== stLama) { ubah.StatusApproval = [stLama, stBaru]; ringkas.push(stBaru === 'Approved' ? 'Ditolak → Disetujui' : 'Disetujui → Ditolak'); }
+    // 4. catatan approval (dibaca pelapor). Ditolak tanpa catatan → alasan revisi jadi catatannya.
+    if (c.hasOwnProperty('CatatanApproval')) {
+      var catLama = String(ambil('CatatanApproval') || ''), catBaru = data.catatan !== undefined && data.catatan !== null ? String(data.catatan).trim().slice(0, 2000) : catLama;
+      if (stBaru === 'Rejected' && !catBaru.trim()) catBaru = alasan;
+      if (catBaru !== catLama) { ubah.CatatanApproval = [catLama, catBaru]; ringkas.push('Catatan approval diubah'); }
+    }
+    if (!ringkas.length) return mxGagal_('Belum ada yang diubah');
+    var a = data.actor || {}, pada = crmSekarang_(), ke = Math.round(mxNum_(ambil('RevisiKe'))) + 1;
+    var tulis = {}, rowBaru = row.slice();
+    Object.keys(ubah).forEach(function (k) { tulis[k] = ubah[k][1]; });
+    tulis.RevisiKe = ke; tulis.RevisiOleh = String(a.nama || ''); tulis.RevisiPada = pada;
+    tulis.RevisiCatatan = ringkas.join('; '); tulis.RevisiAlasan = alasan;
+    Object.keys(tulis).forEach(function (k) {
+      if (!c.hasOwnProperty(k)) return;
+      var v = tulis[k];
+      rowBaru[c[k]] = v;
+      sh.getRange(i + 1, c[k] + 1).setValue(typeof v === 'number' ? v : mxSel_(v));
+    });
+    var log = mxSheet_('RevisiLaporan', MX_REVISI_LAP_HEAD), lh = mxEnsureCols_(log, MX_REVISI_LAP_HEAD);
+    var catat = { ID: mxRpId_('RVL'), Jenis: jenis, Baris_ID: id, Laporan_ID: String(ambil('Laporan_ID') || ''), Project_ID: String(ambil('Project_ID') || ''),
+      Perubahan: JSON.stringify(ubah), Alasan: alasan, Oleh: String(a.nama || ''), Oleh_ID: String(a.id || ''), Pada: pada };
+    log.appendRow(lh.map(function (k) { return mxSel_(catat.hasOwnProperty(k) ? catat[k] : ''); }));
+    // Realisasi RAB ikut laporan yang disetujui
+    var rabN = 0;
+    if (build && (ubah.ProgressItem || ubah.RAB_ID || ubah.StatusApproval)) {
+      var ids = {};
+      [String(ambil('RAB_ID') || '').trim(), ubah.RAB_ID ? ubah.RAB_ID[1] : ''].forEach(function (x) { if (x) ids[x] = 1; });
+      var sesudah = rows.slice(); sesudah[i] = rowBaru;
+      rabN = mxRealisasiUlang_(rows, sesudah, Object.keys(ids));
+    }
+    data.id = id;
+    MX_LOG_RINGKAS = ringkas.join('; ') + ' · alasan: ' + alasan;
+    return response({ status: 'ok', data: { id: id, ringkas: ringkas.join('; '), revisiKe: ke, oleh: String(a.nama || ''), pada: pada, rabUpdated: rabN } });
+  });
+}
+// Angka Indonesia ringkas: 12.5 → "12,5"
+function mxAngkaID_(n) { return String(Math.round(Number(n) * 100) / 100).replace('.', ','); }
+// Hitung ulang Realisasi item RAB sesudah laporan build diubah. rowsLama / rowsBaru = isi sheet LaporanBuild (dengan header).
+function mxRealisasiUlang_(rowsLama, rowsBaru, rabIds) {
+  if (!rabIds || !rabIds.length) return 0;
+  var lama = mxRealisasiTerbaru_(rowsLama, rabIds), baru = mxRealisasiTerbaru_(rowsBaru, rabIds);
+  var rs = sheet('RAB'); if (!rs) return 0;
+  var rr = rs.getDataRange().getValues(), cReal = rr[0].map(function (x) { return String(x).trim(); }).indexOf('Realisasi');
+  if (cReal < 0) return 0;
+  var mau = {}; rabIds.forEach(function (x) { mau[String(x)] = 1; });
+  var n = 0;
+  for (var j = 1; j < rr.length; j++) {
+    var rid = String(rr[j][0]), v;
+    if (!mau[rid]) continue;
+    if (baru[rid]) v = baru[rid].v;
+    else if (lama[rid] && mxNum_(rr[j][cReal]) === lama[rid].v) v = 0;   // laporan disetujui satu-satunya dibatalkan / dipindah
+    else continue;
+    if (String(rr[j][cReal]) !== String(v)) { rs.getRange(j + 1, cReal + 1).setValue(v); n++; }
+  }
+  return n;
 }
 
 // ════════════════════════════════════════════════════

@@ -2266,10 +2266,12 @@ function htmlLapBuild(gr){
   const ket=gr.items.map(l=>p(l,'Keterangan')).filter(Boolean)[0];
   const judul=ket||Object.keys(kel).join(', ')||gr.items.map(l=>p(l,'NamaItem')).join(', ');
   const nFoto=moonaFotoList(gr.foto).length;
+  // revisi oleh Manops sesudah diputuskan (15 Des 2026): tandai di daftar, rinciannya di halaman Laporan Build
+  const rev=gr.items.filter(l=>(parseInt(p(l,'RevisiKe'),10)||0)>0),revOleh=rev.length?(p(rev[rev.length-1],'RevisiOleh')||''):'';
   return '<div class="pm-lap"><div class="pm-lap-tgl">'+esc(gr.tgl?moonaParseDate(gr.tgl).toLocaleDateString('id-ID',{weekday:'short',day:'numeric',month:'short'}):'–')+'</div><div style="min-width:0">'+
     '<div class="pm-lap-judul">'+(gr.lembar&&gr.lembar!==selectedId?'<span class="pm-tag" style="margin:0 6px 0 0">'+esc(p(KEL.ada[gr.lembar]||{},'NamaProyek'))+'</span>':'')+esc(judul)+(gr.naik>=0.05?'<em title="Kenaikan progres fisik proyek dari laporan ini">+'+persen(gr.naik,1)+' progres</em>':'')+'</div>'+
     '<div class="pm-lap-item">'+gr.items.map(l=>esc(p(l,'NamaItem'))+' '+esc(p(l,'ProgressItem')||'0')+'%').join(' · ')+'</div>'+
-    '<div class="pm-lap-meta">'+[gr.pic?esc(gr.pic):'',gr.tukang&&gr.tukang!=='0'?esc(gr.tukang)+' tukang':'',nFoto?nFoto+' foto':''].filter(Boolean).join(' · ')+'</div>'+
+    '<div class="pm-lap-meta">'+[gr.pic?esc(gr.pic):'',gr.tukang&&gr.tukang!=='0'?esc(gr.tukang)+' tukang':'',nFoto?nFoto+' foto':'',rev.length?'<span title="'+esc(rev.map(l=>p(l,'NamaItem')+': '+p(l,'RevisiCatatan')+(p(l,'RevisiAlasan')?' ('+p(l,'RevisiAlasan')+')':'')).join('\n'))+'">'+(rev.length>1?rev.length+' item ':'')+'direvisi'+(revOleh?' '+esc(revOleh):'')+'</span>':''].filter(Boolean).join(' · ')+'</div>'+
     (gr.kendala?'<div class="pm-lap-kendala">Kendala: '+esc(gr.kendala)+'</div>':'')+
     (typeof moonaFotoStrip==='function'?moonaFotoStrip(gr.foto,{max:4,size:240}):'')+'</div><div>'+badgeLap(gr.status)+'</div></div>';
 }
@@ -2278,6 +2280,7 @@ function htmlLapDesign(l){
     (p(l,'Deskripsi')?'<div class="pm-lap-item">'+esc(p(l,'Deskripsi'))+'</div>':'')+
     '<div class="pm-lap-meta">'+esc(p(l,'PIC')||'–')+(p(l,'AssignKe')?' → '+esc(p(l,'AssignKe')):'')+'</div>'+
     (p(l,'CatatanApproval')?'<div class="pm-lap-kendala">Catatan: '+esc(p(l,'CatatanApproval'))+'</div>':'')+
+    ((parseInt(p(l,'RevisiKe'),10)||0)>0?'<div class="pm-lap-meta">Direvisi '+esc(p(l,'RevisiOleh')||'–')+': '+esc(p(l,'RevisiCatatan')||'')+(p(l,'RevisiAlasan')?' — '+esc(p(l,'RevisiAlasan')):'')+'</div>':'')+
     (typeof moonaFotoStrip==='function'?moonaFotoStrip(p(l,'FotoURL'),{max:4,size:240}):'')+'</div><div>'+badgeLap(p(l,'StatusApproval')||'Pending')+'</div></div>';
 }
 function kartuLaporan(pr,lay){

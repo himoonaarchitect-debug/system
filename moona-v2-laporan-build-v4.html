@@ -132,6 +132,14 @@ textarea.form-input{resize:vertical;min-height:56px;line-height:1.5}
 .ap-kel{padding:7px 12px;background:var(--mx-bg-2,#F4F7FB);border-top:1px solid var(--mx-line,#E2E8F1);font-size:11.5px;font-weight:700;color:var(--mx-ink-2,#4D5C74)}
 .ap-list .ap-kel:first-child{border-top:0}
 .ap-kel + .ap-row{border-top:1px solid var(--mx-line,#E2E8F1)}
+/* Revisi laporan yang sudah diputuskan (15 Des 2026) */
+.lb-rev{margin-left:8px;padding:2px 9px;font:600 11px/1.5 inherit;font-family:inherit;color:var(--mx-brand,#406EB6);background:#fff;border:1px solid var(--mx-line,#E2E8F1);border-radius:7px;cursor:pointer;vertical-align:1px}
+.lb-rev:hover,.lb-rev:focus-visible{border-color:var(--mx-brand,#406EB6);outline:none}
+.lb-item-rev{color:#8A5A00;background:#FFF6E5;border-radius:7px;padding:4px 8px;margin-top:3px}
+.rv-pilih{display:flex;gap:6px;flex-wrap:wrap}
+.rv-pilih label{display:flex;align-items:center;gap:6px;padding:7px 12px;border:1px solid var(--mx-line,#E2E8F1);border-radius:8px;font-size:12.5px;cursor:pointer;min-height:42px}
+.rv-pilih label:has(input:checked){border-color:var(--mx-brand,#406EB6);background:var(--brand-bg,#EEF3FA)}
+.rv-catat{font-size:11px;color:var(--text3);line-height:1.5;margin-top:4px}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -273,6 +281,39 @@ textarea.form-input{resize:vertical;min-height:56px;line-height:1.5}
   </div>
 </div>
 
+<div class="modal-overlay" id="modal-revisi" role="dialog" aria-modal="true" aria-labelledby="rv-judul">
+  <div class="modal" style="max-width:460px">
+    <div class="modal-header"><span class="modal-title" id="rv-judul">Revisi laporan</span><button class="modal-close" onclick="closeModal('modal-revisi')" aria-label="Tutup">&times;</button></div>
+    <div class="modal-body">
+      <div id="rv-info" class="ap-head"></div>
+      <div class="form-group"><label class="form-label" for="rv-item">Item pekerjaan</label>
+        <select id="rv-item" class="form-input"></select>
+        <div class="form-hint">Hanya item RAB lembar kerja ini. Ganti kalau SE salah pilih item.</div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label" for="rv-angka">Progres item (%)</label>
+          <input id="rv-angka" class="form-input" type="number" min="0" max="100" step="any" inputmode="decimal">
+        </div>
+        <div class="form-group"><span class="form-label">Keputusan</span>
+          <div class="rv-pilih"><label><input type="radio" name="rv-status" value="Approved"> Disetujui</label><label><input type="radio" name="rv-status" value="Rejected"> Ditolak</label></div>
+        </div>
+      </div>
+      <div class="form-group"><label class="form-label" for="rv-catatan">Catatan approval (dibaca SE)</label>
+        <textarea id="rv-catatan" class="form-input" style="min-height:44px"></textarea>
+      </div>
+      <div class="form-group"><label class="form-label" for="rv-alasan">Alasan revisi <span class="req">*</span></label>
+        <textarea id="rv-alasan" class="form-input" style="min-height:52px" placeholder="Misal: cek lapangan 16 Des, sloof as D belum dicor"></textarea>
+        <div class="rv-catat">Nilai lama &rarr; baru, nama kamu, waktu, dan alasan ini tercatat. Progres item RAB dihitung ulang dari laporan disetujui yang tanggalnya paling baru.</div>
+      </div>
+      <div id="rv-error" class="info-alert" style="display:none;margin:4px 0 0"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn" onclick="closeModal('modal-revisi')">Batal</button>
+      <button class="btn btn-primary" id="rv-simpan" onclick="simpanRevisi()">Simpan revisi</button>
+    </div>
+  </div>
+</div>
+
 <div class="toast" id="toast"></div>
 <script src="moona-core.js?v=18"></script>
 <script>
@@ -362,7 +403,7 @@ function renderProjectFilter() {
   projects.forEach(function(x){ var id = p(x,'ID'); if (!ids[id] && TIPE_OK.indexOf(p(x,'TipeProyek')) >= 0 && (p(x,'StatusProyek') === 'Aktif' || !p(x,'StatusProyek'))) { ids[id] = 1; list.push(id); } });
   if (filterProject && !ids[filterProject]) list.push(filterProject);
   list.sort(function(a,b){ return projName(a).localeCompare(projName(b)); });
-  var cnt = {}; laps.forEach(function(l){ var id = p(l,'Project_ID'); cnt[id] = (cnt[id]||0) + 1; });
+  var cnt = {}; laps.forEach(function(l){ var id = p(l,'Project_ID'), ik = KEL.indukDari(id); cnt[id] = (cnt[id]||0) + 1; if (ik !== id) cnt[ik] = (cnt[ik]||0) + 1; });
   sel.innerHTML = '<option value="">Semua proyek</option>' + list.map(function(id){ return '<option value="' + id + '"' + (id === filterProject ? ' selected' : '') + '>' + projName(id) + ' (' + (cnt[id]||0) + ')</option>'; }).join('');
   var bn = document.getElementById('proj-banner');
   if (filterProject) { bn.style.display = 'block'; bn.innerHTML = 'Menampilkan laporan untuk <strong>' + projName(filterProject) + '</strong> · <a href="#" onclick="setProjectFilter(\'\');return false" style="color:inherit">lihat semua proyek</a>'; }
@@ -482,7 +523,7 @@ function renderLaps() {
   buildGroups();
   var el = document.getElementById('lap-list');
   var list = groups.filter(function(g) {
-    if (filterProject && g.projectId !== filterProject) return false;
+    if (filterProject && g.projectId !== filterProject && KEL.indukDari(g.projectId) !== filterProject) return false;
     return !filterStatus || g.rows.some(function(r){ return (p(r,'StatusApproval') || 'Pending') === filterStatus; });
   });
   if (!list.length) { el.innerHTML = '<div class="empty">' + (filterProject ? 'Belum ada laporan untuk proyek ini.' : 'Belum ada laporan.') + '</div>'; return; }
@@ -504,10 +545,11 @@ function renderGroup(g) {
       var s = p(r,'StatusApproval') || 'Pending', pct = parseFloat(p(r,'ProgressItem') || 0) || 0;
       var note = p(r,'Keterangan'), cat = p(r,'CatatanApproval');
       return '<div class="lb-item"><div class="lb-item-name">' + e(p(r,'NamaItem') || '-') + '</div>' +
-        '<div class="lb-item-pct">' + pct + '%' + (g.campur ? ' <span class="lap-status-badge ' + stClass(s) + '">' + e(s) + '</span>' : '') + '</div>' +
+        '<div class="lb-item-pct">' + pct + '%' + (g.campur ? ' <span class="lap-status-badge ' + stClass(s) + '">' + e(s) + '</span>' : '') +
+        (bisaRevisi() && s !== 'Pending' ? '<button type="button" class="lb-rev" onclick="openRevisi(\'' + e(p(r,'ID')) + '\')" aria-label="Revisi ' + e(p(r,'NamaItem') || 'item') + '">Revisi</button>' : '') + '</div>' +
         (note ? '<div class="lb-item-note">Catatan SE: ' + e(note) + '</div>' : '') +
         (cat ? '<div class="lb-item-note" style="color:' + (s === 'Rejected' ? 'var(--red)' : 'var(--teal)') + '">Catatan: ' + e(cat) + '</div>' : '') +
-        '</div>';
+        infoRevisi(r) + '</div>';
     }).join('');
   }).join('') + '</div>';
   if (g.kendala) html += '<div class="lb-kendala"><strong>Kendala:</strong> ' + e(g.kendala) + '</div>';
@@ -753,6 +795,78 @@ function doApproval(status) {
     })
     .catch(function(){ showToast('Gagal: koneksi terputus, coba lagi'); })
     .then(function(){ ab.disabled = rb.disabled = false; setApproveLabels(); });
+}
+// ── Revisi laporan yang sudah disetujui / ditolak (15 Des 2026) ──
+// Manajer Operasional & Owner bisa membetulkan progres, item, keputusan, dan catatan approval.
+// Server mencatat nilai lama → baru + alasan (sheet RevisiLaporan) dan menghitung ulang progres item RAB.
+var revisiId = null;
+function bisaRevisi() { return canApprove(); }
+function lapById(id) { for (var i = 0; i < laps.length; i++) if (p(laps[i],'ID') === id) return laps[i]; return null; }
+function labelSt(s) { return s === 'Approved' ? 'disetujui' : s === 'Rejected' ? 'ditolak' : 'menunggu'; }
+function fmtPada(s) {
+  var m = String(s || '').match(/^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})/);
+  if (!m) return String(s || '');
+  return new Date(+m[1], +m[2] - 1, +m[3]).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' }) + ' ' + m[4] + '.' + m[5];
+}
+function infoRevisi(r) {
+  var n = parseInt(p(r,'RevisiKe'), 10) || 0;
+  if (!n) return '';
+  var e = moonaEsc;
+  return '<div class="lb-item-note lb-item-rev">Direvisi ' + e(p(r,'RevisiOleh') || '-') + ' &middot; ' + e(fmtPada(p(r,'RevisiPada'))) + (n > 1 ? ' (' + n + '&times;)' : '') +
+    ': ' + e(p(r,'RevisiCatatan') || '') + (p(r,'RevisiAlasan') ? ' &mdash; ' + e(p(r,'RevisiAlasan')) : '') + '</div>';
+}
+function rvError(m) { var el = document.getElementById('rv-error'); el.textContent = m; el.style.display = m ? 'block' : 'none'; }
+function openRevisi(id) {
+  var r = lapById(id); if (!r) return;
+  revisiId = id;
+  var e = moonaEsc, pid = p(r,'Project_ID'), s = p(r,'StatusApproval') || 'Pending', cur = p(r,'RAB_ID');
+  document.getElementById('rv-judul').textContent = 'Revisi laporan · ' + (p(r,'NamaItem') || 'item');
+  document.getElementById('rv-info').innerHTML = '<strong>' + e(KEL.nama(pid) || pid || '-') + '</strong><br>' +
+    e(fmtTgl(p(r,'TanggalLaporan') || p(r,'Tanggal'))) + ' &middot; PIC: ' + e(p(r,'PIC') || '-') + ' &middot; sekarang ' + e(labelSt(s)) + ', ' + e(p(r,'ProgressItem') || '0') + '%' +
+    (p(r,'Keterangan') ? '<div class="ap-row-note">Catatan SE: ' + e(p(r,'Keterangan')) + '</div>' : '');
+  var html = '', ada = false;
+  perKelompok(rabAll.filter(function(x){ return p(x,'Project_ID') === pid; }).map(function(x){ return { RAB_ID: p(x,'ID'), _x: x }; }), pid).forEach(function(k) {
+    html += '<optgroup label="' + e(k.nama) + '">' + k.rows.map(function(o) {
+      var xid = o.RAB_ID; if (xid === cur) ada = true;
+      return '<option value="' + e(xid) + '"' + (xid === cur ? ' selected' : '') + '>' + e(p(o._x,'NamaItem') || xid) + ' · ' + e(p(o._x,'Realisasi') || '0') + '%</option>';
+    }).join('') + '</optgroup>';
+  });
+  if (!ada) html = '<option value="' + e(cur) + '" selected>' + e(p(r,'NamaItem') || '(tanpa item RAB)') + '</option>' + html;
+  document.getElementById('rv-item').innerHTML = html;
+  document.getElementById('rv-angka').value = String(p(r,'ProgressItem') || '0').replace(',', '.');
+  Array.prototype.forEach.call(document.querySelectorAll('input[name=rv-status]'), function(x){ x.checked = x.value === s; });
+  document.getElementById('rv-catatan').value = p(r,'CatatanApproval') || '';
+  document.getElementById('rv-alasan').value = '';
+  rvError('');
+  var b = document.getElementById('rv-simpan'); b.disabled = false; b.textContent = 'Simpan revisi';
+  document.getElementById('modal-revisi').classList.add('open');
+  setTimeout(function(){ var a = document.getElementById('rv-angka'); try { a.focus(); a.select(); } catch (er) {} }, 60);
+}
+function simpanRevisi() {
+  var r = lapById(revisiId); if (!r) { closeModal('modal-revisi'); return; }
+  var angka = document.getElementById('rv-angka').value.trim().replace(',', '.'), n = Number(angka);
+  var alasan = document.getElementById('rv-alasan').value.trim();
+  var stEl = document.querySelector('input[name=rv-status]:checked'), st = stEl ? stEl.value : (p(r,'StatusApproval') || 'Approved');
+  if (angka === '' || !isFinite(n) || n < 0 || n > 100) { rvError('Progres harus angka 0–100.'); document.getElementById('rv-angka').focus(); return; }
+  if (alasan.length < 3) { rvError('Tulis alasan revisi (minimal 3 huruf).'); document.getElementById('rv-alasan').focus(); return; }
+  rvError('');
+  var b = document.getElementById('rv-simpan'); b.disabled = true; b.textContent = 'Menyimpan…';
+  postJSON({ action: 'revisiLaporanBuild', id: revisiId, angka: angka, rabId: document.getElementById('rv-item').value, status: st,
+    catatan: document.getElementById('rv-catatan').value.trim(), alasan: alasan,
+    sebelum: { status: p(r,'StatusApproval') || 'Pending', angka: p(r,'ProgressItem') || '0', rabId: p(r,'RAB_ID') || '', revisiKe: p(r,'RevisiKe') || 0 } })
+    .then(function(d) {
+      if (d.status === 'ok') {
+        closeModal('modal-revisi');
+        showToast('Laporan direvisi' + (d.data && d.data.rabUpdated ? ', progres RAB dihitung ulang' : ''));
+        loadLaps(); loadRAB();
+      } else if (d.code === 'BERUBAH') {
+        closeModal('modal-revisi'); showToast(d.message); muatSemua();
+      } else if (/tidak dikenal/i.test(d.message || '')) {
+        rvError('Server belum versi revisi laporan. Hubungi admin sistem untuk merilis backend terbaru.');
+      } else rvError(d.message || 'Gagal menyimpan revisi');
+    })
+    .catch(function(){ rvError('Koneksi terputus, revisi belum tersimpan. Coba lagi.'); })
+    .then(function(){ b.disabled = false; b.textContent = 'Simpan revisi'; });
 }
 </script>
 </body>
