@@ -141,6 +141,13 @@ textarea.form-input{resize:vertical;min-height:50px;line-height:1.5}
 .s-sebagian{background:var(--blue-bg);color:var(--blue)}
 .s-batal{background:var(--gray-bg);color:var(--text3);text-decoration:line-through}
 .row-batal td{color:var(--text3)}
+/* Saring per proyek & kelompok (17 Des 2026) */
+.fp-cari{min-width:200px;flex:1;max-width:320px;padding:6px 10px;font-size:12px}
+.fp-proyek{max-width:280px;padding:6px 10px;font-size:12px}
+.fp-grup{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--text2);cursor:pointer;min-height:32px}
+tr.grp td{background:var(--bg);font-size:12px;color:var(--text2);padding-top:10px;padding-bottom:8px;border-top:1px solid var(--border2)}
+tr.grp td b{color:var(--text);font-size:13px}
+.ud-catat{font-size:11px;color:var(--text3);line-height:1.5;margin-top:6px}
 .inv-no{font-weight:500;font-variant-numeric:tabular-nums;white-space:nowrap}
 .act{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
 .btn-ghost-red{background:none;color:var(--red)}
@@ -192,7 +199,7 @@ textarea.form-input#if-alamat{min-height:58px}
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="moona-ui.css?v=18">
-<link rel="stylesheet" href="moona-keuangan.css?v=18">
+<link rel="stylesheet" href="moona-keuangan.css?v=19">
 </head>
 <body>
 <div class="app">
@@ -279,6 +286,10 @@ textarea.form-input#if-alamat{min-height:58px}
       <div class="fpill" onclick="setInvFilter('Lunas',this)">Lunas</div>
       <div class="fpill" onclick="setInvFilter('Late',this)">Terlambat</div>
       <div class="fpill" onclick="setInvFilter('Batal',this)">Batal</div>
+      <span class="fsep"></span>
+      <input type="search" id="inv-cari" class="form-input fp-cari" placeholder="Cari proyek, klien, atau nomor" aria-label="Cari invoice" oninput="renderInvoices()">
+      <select id="inv-proyek" class="form-input fp-proyek" aria-label="Saring proyek" onchange="renderInvoices()"><option value="">Semua proyek</option></select>
+      <label class="fp-grup"><input type="checkbox" id="inv-grup" onchange="renderInvoices()"> Kelompokkan per proyek</label>
     </div>
     <div class="card">
       <div class="card-header"><span class="card-title">Daftar invoice</span><span class="card-sum" id="inv-sum"></span></div>
@@ -293,6 +304,11 @@ textarea.form-input#if-alamat{min-height:58px}
 
   <!-- KWITANSI TAB -->
   <div id="tab-kwitansi" style="display:none">
+    <div class="filter-bar">
+      <input type="search" id="kwi-cari" class="form-input fp-cari" placeholder="Cari proyek, klien, atau nomor" aria-label="Cari kwitansi" oninput="renderKwitansi()">
+      <select id="kwi-proyek" class="form-input fp-proyek" aria-label="Saring proyek" onchange="renderKwitansi()"><option value="">Semua proyek</option></select>
+      <label class="fp-grup"><input type="checkbox" id="kwi-grup" onchange="renderKwitansi()"> Kelompokkan per proyek</label>
+    </div>
     <div class="card">
       <div class="card-header"><span class="card-title">Daftar kwitansi</span><span class="card-sum" id="kwi-sum"></span></div>
       <div style="overflow-x:auto">
@@ -406,6 +422,42 @@ textarea.form-input#if-alamat{min-height:58px}
 </div>
 
 <!-- MODAL ALASAN BATAL -->
+<div class="modal-overlay" id="modal-ubahdok" role="dialog" aria-modal="true" aria-labelledby="ud-judul">
+  <div class="modal">
+    <div class="modal-header"><span class="modal-title" id="ud-judul">Ubah dokumen</span><button class="modal-close" onclick="closeModal('modal-ubahdok')" aria-label="Tutup">✕</button></div>
+    <div class="modal-body">
+      <div id="ud-info" style="margin-bottom:12px;font-size:12px;line-height:1.5;color:var(--text2)"></div>
+      <div id="ud-inv">
+        <div class="form-row">
+          <div class="form-group"><label class="form-label" for="ud-tgl">Tanggal invoice <span class="req">*</span></label><input type="date" id="ud-tgl" class="form-input"></div>
+          <div class="form-group"><label class="form-label" for="ud-tempo">Jatuh tempo</label><input type="date" id="ud-tempo" class="form-input"></div>
+        </div>
+        <div class="form-row">
+          <div class="form-group"><label class="form-label" for="ud-termin">Termin <span class="req">*</span></label><input id="ud-termin" class="form-input" maxlength="60"></div>
+          <div class="form-group"><label class="form-label" for="ud-kepada">Kepada <span class="req">*</span></label><input id="ud-kepada" class="form-input" maxlength="120"></div>
+        </div>
+        <div class="form-group"><label class="form-label" for="ud-alamat">Alamat klien</label><textarea id="ud-alamat" class="form-input" maxlength="300" style="min-height:44px"></textarea></div>
+        <div class="form-group"><label class="form-label" for="ud-catatan">Catatan</label><textarea id="ud-catatan" class="form-input" maxlength="500" style="min-height:44px"></textarea></div>
+      </div>
+      <div id="ud-kwi">
+        <div class="form-row">
+          <div class="form-group"><label class="form-label" for="ud-ktgl">Tanggal bayar <span class="req">*</span></label><input type="date" id="ud-ktgl" class="form-input"></div>
+          <div class="form-group"><label class="form-label" for="ud-metode">Metode</label><select id="ud-metode" class="form-input"><option>Transfer</option><option>Tunai</option></select></div>
+        </div>
+        <div class="form-group"><label class="form-label" for="ud-rek">Rekening tujuan</label><input id="ud-rek" class="form-input" maxlength="150"></div>
+        <div class="form-group"><label class="form-label" for="ud-ket">Keterangan <span class="req">*</span></label><input id="ud-ket" class="form-input" maxlength="200"></div>
+      </div>
+      <div class="form-group"><label class="form-label" for="ud-alasan">Alasan perubahan <span class="req">*</span></label><textarea id="ud-alasan" class="form-input" maxlength="300" style="min-height:44px" placeholder="Misal: tanggal disesuaikan dengan tanggal kirim ke klien"></textarea>
+        <div class="ud-catat">Nomor dan nominal tidak berubah; kalau nominalnya salah, batalkan lalu buat dokumen baru. Nilai lama → baru, nama kamu, waktu, dan alasan tercatat.</div></div>
+      <div class="form-error" id="ud-error"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn" onclick="closeModal('modal-ubahdok')">Batal</button>
+      <button class="btn btn-primary" id="ud-btn" onclick="simpanUbahDok()">Simpan perubahan</button>
+    </div>
+  </div>
+</div>
+
 <div class="modal-overlay" id="modal-alasan">
   <div class="modal">
     <div class="modal-header"><span class="modal-title" id="al-judul">Batalkan</span><button class="modal-close" onclick="closeModal('modal-alasan')" aria-label="Tutup">✕</button></div>
@@ -464,7 +516,7 @@ textarea.form-input#if-alamat{min-height:58px}
 
 <div class="toast" id="toast"></div>
 <script src="moona-core.js?v=18"></script>
-<script src="moona-keuangan.js?v=18"></script>
+<script src="moona-keuangan.js?v=19"></script>
 <script>
 var API = MOONA_API;
 var invoices = [], kwitansi = [], projects = [];
@@ -579,7 +631,7 @@ window.addEventListener('popstate', function () { var q = new URLSearchParams(lo
 function muatSemua(segar) {
   MK.muat(!!segar).then(function () { gambarKeuangan(); updateStats(); });
   return Promise.all([loadInvoices(), loadKwitansi(), loadProjects()]).then(function(){
-    renderInvoices(); renderKwitansi(); updateStats();
+    isiSaringProyek(); renderInvoices(); renderKwitansi(); updateStats();
   });
 }
 MK.saatSegar(function () { gambarKeuangan(); updateStats(); });
@@ -606,6 +658,7 @@ function loadProjects() {
     var induk = moonaProyekInduk(projects).slice().sort(function(a, b){ return p(a,'NamaProyek').localeCompare(p(b,'NamaProyek'), 'id', { numeric: true }); }), html = '';
     for (var i = 0; i < induk.length; i++) html += '<option value="' + esc(p(induk[i],'ID')) + '">' + esc(p(induk[i],'NamaProyek')) + '</option>';
     document.getElementById('if-project').innerHTML = '<option value="">Pilih proyek</option>' + html;
+    isiSaringProyek();
   }).catch(function(){});
 }
 // ── Addendum (struktur proyek 15 Des 2026): dicatat Manajer Operasional, dicek Finance dengan surat aslinya sebelum ditagih
@@ -635,7 +688,7 @@ function cekAddendum(id, btn) {
 }
 function muatUlang() {
   MK.segarkan();
-  return Promise.all([loadInvoices(), loadKwitansi()]).then(function () { renderInvoices(); renderKwitansi(); updateStats(); });
+  return Promise.all([loadInvoices(), loadKwitansi()]).then(function () { isiSaringProyek(); renderInvoices(); renderKwitansi(); updateStats(); });
 }
 
 // ── Status invoice (hitungan sama dengan server) ──
@@ -690,6 +743,7 @@ function renderInvoices() {
     if (invFilter === 'Belum' && !(b.tagih && b.sisa > 0)) return;
     if (invFilter === 'Lunas' && !(b.tagih && b.bayar === 'Lunas')) return;
     if (invFilter === 'Late' && !b.late) return;
+    if (!lolosSaring(inv, 'inv')) return;
     f.push({ inv: inv, b: b });
   });
   var sum = 0; f.forEach(function (x) { if (x.b.tagih) sum += x.b.total; });
@@ -699,7 +753,22 @@ function renderInvoices() {
     var x = moonaISODate(p(a.inv,'TanggalKirim')) + p(a.inv,'ID'), y = moonaISODate(p(c.inv,'TanggalKirim')) + p(c.inv,'ID');
     return x < y ? 1 : x > y ? -1 : 0;
   });
+  var grup = document.getElementById('inv-grup').checked;
+  if (grup) f.sort(function (a, c) { return namaPr(p(a.inv,'Project_ID')).localeCompare(namaPr(p(c.inv,'Project_ID')), 'id', { numeric: true }); });   // sort stabil: tanggal tetap urut di dalam proyek
+  var kini = null;
   el.innerHTML = f.map(function (x) {
+    var kepala = '';
+    if (grup && p(x.inv,'Project_ID') !== kini) {
+      kini = p(x.inv,'Project_ID');
+      var sama = f.filter(function (y) { return p(y.inv,'Project_ID') === kini; }), tot = 0, sisa = 0;
+      sama.forEach(function (y) { if (y.b.tagih) { tot += y.b.total; sisa += y.b.sisa; } });
+      kepala = '<tr class="grp"><td colspan="8"><b>' + esc(namaPr(kini)) + '</b> · ' + sama.length + ' invoice · ditagih ' + rpFull(tot) + ' · sisa ' + rpFull(sisa) + '</td></tr>';
+    }
+    return kepala + barisInvoice(x);
+  }).join('');
+}
+function barisInvoice(x) {
+  {
     var inv = x.inv, b = x.b, proj = projById(p(inv,'Project_ID')), st = labelStatus(b), id = esc(p(inv,'ID'));
     var no = p(inv,'NoInvoice') ? '<span class="inv-no">' + esc(p(inv,'NoInvoice')) + '</span>'
       : '<span class="sub">' + (b.dok === 'Draft' ? 'Draft' : 'Tanpa nomor') + '</span>';
@@ -708,6 +777,7 @@ function renderInvoices() {
     if (KELOLA && b.tagih && b.sisa > 0) aksi.push(btn('Catat bayar', "openBayar('" + id + "')", 'btn-teal'));
     if (KELOLA && b.dok === 'Lama') aksi.push(btn('Lengkapi', "openInvoiceForm('" + id + "')"));
     if (b.dok !== 'Lama') aksi.push(btn(b.dok === 'Draft' ? 'Pratinjau' : 'Cetak', "cetakInv('" + id + "')"));
+    if (KELOLA && BOLEH_SETEL && b.dok === 'Terbit') aksi.push(btn('Ubah', "ubahInv('" + id + "')"));
     if (KELOLA && BOLEH_SETEL && b.dok === 'Terbit' && !b.nKwi) aksi.push(btn('Batalkan', "batalInv('" + id + "')", 'btn-ghost-red'));
     if (KELOLA && (b.dok === 'Draft' || (b.dok === 'Lama' && !kwitansi.some(function (k) { return p(k,'Invoice_ID') === p(inv,'ID'); }))))
       aksi.push('<button class="btn-ghost" title="Hapus" aria-label="Hapus invoice" onclick="hapusInv(\'' + id + '\')">✕</button>');
@@ -720,27 +790,37 @@ function renderInvoices() {
       '<td class="td-right td-amount">' + (b.tagih ? rpFull(b.sisa) : '–') + '</td>' +
       '<td><span class="pill ' + st[1] + '">' + st[0] + '</span>' + (b.dok === 'Batal' && p(inv,'AlasanBatal') ? '<br><span class="sub">' + esc(p(inv,'AlasanBatal')) + '</span>' : '') + '</td>' +
       '<td><div class="act">' + aksi.join('') + '</div></td></tr>';
-  }).join('');
+  }
 }
 
 function renderKwitansi() {
   var el = document.getElementById('kwi-rows');
-  var list = kwitansi.slice().sort(function (a, c) {
+  var list = kwitansi.filter(function (k) { return lolosSaring(k, 'kwi'); }).sort(function (a, c) {
     var x = moonaISODate(p(a,'TanggalBayar')) + p(a,'ID'), y = moonaISODate(p(c,'TanggalBayar')) + p(c,'ID');
     return x < y ? 1 : x > y ? -1 : 0;
   });
+  var grupK = document.getElementById('kwi-grup').checked, kiniK = null;
+  if (grupK) list.sort(function (a, c) { return namaPr(p(a,'Project_ID')).localeCompare(namaPr(p(c,'Project_ID')), 'id', { numeric: true }); });
   var sum = 0; list.forEach(function (k) { if (p(k,'Status') !== 'Batal') sum += num(p(k,'Jumlah')); });
   setText('kwi-sum', list.length + ' kwitansi · ' + rpFull(sum));
   if (!list.length) {
-    el.innerHTML = '<tr><td colspan="9" class="empty">' + (KWI_OK === false ? 'Fitur kwitansi belum aktif di server.' : 'Belum ada kwitansi. Kwitansi dibuat dari tombol Catat bayar di daftar invoice.') + '</td></tr>';
+    el.innerHTML = '<tr><td colspan="9" class="empty">' + (KWI_OK === false ? 'Fitur kwitansi belum aktif di server.' : kwitansi.length ? 'Tidak ada kwitansi yang cocok dengan saringan.' : 'Belum ada kwitansi. Kwitansi dibuat dari tombol Catat bayar di daftar invoice.') + '</td></tr>';
     return;
   }
   el.innerHTML = list.map(function (k) {
     var inv = invById(p(k,'Invoice_ID')), proj = projById(p(k,'Project_ID')), id = esc(p(k,'ID')), batal = p(k,'Status') === 'Batal';
     var nb = p(k,'BuktiFoto') ? p(k,'BuktiFoto').split(',').filter(Boolean).length : 0;
     var aksi = [btn('Cetak', "cetakKwi('" + id + "')")];
+    if (KELOLA && BOLEH_SETEL && !batal) aksi.push(btn('Ubah', "ubahKwi('" + id + "')"));
     if (KELOLA && BOLEH_SETEL && !batal) aksi.push(btn('Batalkan', "batalKwi('" + id + "')", 'btn-ghost-red'));
-    return '<tr' + (batal ? ' class="row-batal"' : '') + '>' +
+    var kepala = '';
+    if (grupK && p(k,'Project_ID') !== kiniK) {
+      kiniK = p(k,'Project_ID');
+      var sama = list.filter(function (y) { return p(y,'Project_ID') === kiniK; }), tot = 0;
+      sama.forEach(function (y) { if (p(y,'Status') !== 'Batal') tot += num(p(y,'Jumlah')); });
+      kepala = '<tr class="grp"><td colspan="9"><b>' + esc(namaPr(kiniK)) + '</b> · ' + sama.length + ' kwitansi · diterima ' + rpFull(tot) + '</td></tr>';
+    }
+    return kepala + '<tr' + (batal ? ' class="row-batal"' : '') + '>' +
       '<td>' + esc(fmtDate(p(k,'TanggalBayar'))) + '</td>' +
       '<td><span class="inv-no">' + esc(p(k,'NoKwitansi')) + '</span></td>' +
       '<td>' + esc(proj ? p(proj,'NamaProyek') : '-') + '</td>' +
@@ -1030,6 +1110,84 @@ function hapusInv(id) {
 }
 function cetakInv(id) { location.href = 'moona-v2-dokumen.html?jenis=inv&id=' + encodeURIComponent(id); }
 function cetakKwi(id) { location.href = 'moona-v2-dokumen.html?jenis=kwi&id=' + encodeURIComponent(id); }
+
+// ════════ SARINGAN PER PROYEK (17 Des 2026) ════════
+function namaPr(id) { var pr = projById(id); return pr ? p(pr,'NamaProyek') : '(proyek tidak ditemukan)'; }
+function isiSaringProyek() {
+  [['inv-proyek', invoices], ['kwi-proyek', kwitansi]].forEach(function (x) {
+    var el = document.getElementById(x[0]); if (!el) return;
+    var ada = {}; x[1].forEach(function (r) { var id = p(r,'Project_ID'); if (id) ada[id] = 1; });
+    var pilih = el.value, arr = Object.keys(ada).map(function (id) { return [id, namaPr(id)]; }).sort(function (a, b) { return a[1].localeCompare(b[1], 'id', { numeric: true }); });
+    el.innerHTML = '<option value="">Semua proyek (' + arr.length + ')</option>' + arr.map(function (a) { return '<option value="' + esc(a[0]) + '"' + (a[0] === pilih ? ' selected' : '') + '>' + esc(a[1]) + '</option>'; }).join('');
+  });
+}
+function lolosSaring(r, jenis) {
+  var pid = p(r,'Project_ID'), pil = val(jenis + '-proyek'), q = val(jenis + '-cari').trim().toLowerCase();
+  if (pil && pid !== pil) return false;
+  if (!q) return true;
+  var pr = projById(pid), inv = jenis === 'kwi' ? invById(p(r,'Invoice_ID')) : r;
+  var teks = [pr ? p(pr,'NamaProyek') : '', pr ? p(pr,'NamaKlien') : '', p(r,'NoInvoice'), p(r,'NoKwitansi'), p(r,'Termin'), p(r,'KepadaNama'), inv ? p(inv,'NoInvoice') + ' ' + p(inv,'Termin') : ''].join(' ').toLowerCase();
+  return teks.indexOf(q) >= 0;
+}
+
+// ════════ UBAH INVOICE / KWITANSI BERNOMOR (17 Des 2026, role Finance & Owner) ════════
+var UBAH = null;
+function isoDari(v) { var d = moonaParseDate(v); return d ? moonaISODate(d) : ''; }
+function ubahInv(id) {
+  var inv = invById(id); if (!inv) return;
+  UBAH = { jenis: 'inv', id: id };
+  setText('ud-judul', 'Ubah invoice ' + namaInvoice(inv));
+  setText('ud-info', namaPr(p(inv,'Project_ID')) + ' · ' + rpFull(p(inv,'Nominal')));
+  document.getElementById('ud-inv').style.display = ''; document.getElementById('ud-kwi').style.display = 'none';
+  document.getElementById('ud-tgl').value = isoDari(p(inv,'TanggalKirim'));
+  document.getElementById('ud-tempo').value = isoDari(p(inv,'JatuhTempo'));
+  document.getElementById('ud-termin').value = p(inv,'Termin');
+  document.getElementById('ud-kepada').value = p(inv,'KepadaNama');
+  document.getElementById('ud-alamat').value = p(inv,'KepadaAlamat');
+  document.getElementById('ud-catatan').value = p(inv,'Catatan');
+  bukaUbahDok();
+}
+function ubahKwi(id) {
+  var k = kwiById(id); if (!k) return;
+  UBAH = { jenis: 'kwi', id: id };
+  setText('ud-judul', 'Ubah kwitansi ' + p(k,'NoKwitansi'));
+  setText('ud-info', namaPr(p(k,'Project_ID')) + ' · ' + rpFull(p(k,'Jumlah')));
+  document.getElementById('ud-inv').style.display = 'none'; document.getElementById('ud-kwi').style.display = '';
+  document.getElementById('ud-ktgl').value = isoDari(p(k,'TanggalBayar')); document.getElementById('ud-ktgl').max = moonaToday();
+  document.getElementById('ud-metode').value = p(k,'Metode') === 'Tunai' ? 'Tunai' : 'Transfer';
+  document.getElementById('ud-rek').value = p(k,'Rekening');
+  document.getElementById('ud-ket').value = p(k,'Keterangan');
+  bukaUbahDok();
+}
+function bukaUbahDok() {
+  document.getElementById('ud-alasan').value = ''; setText('ud-error', '');
+  var b = document.getElementById('ud-btn'); b.disabled = false; b.textContent = 'Simpan perubahan';
+  openModal('modal-ubahdok');
+  setTimeout(function () { var x = document.getElementById(UBAH.jenis === 'inv' ? 'ud-tgl' : 'ud-ktgl'); try { x.focus(); } catch (e) {} }, 50);
+}
+function simpanUbahDok() {
+  var alasan = val('ud-alasan').trim(), body;
+  if (UBAH.jenis === 'inv') {
+    var tgl = val('ud-tgl'), tempo = val('ud-tempo');
+    if (!tgl) return setText('ud-error', 'Isi tanggal invoice');
+    if (tempo && tempo < tgl) return setText('ud-error', 'Jatuh tempo tidak boleh sebelum tanggal invoice');
+    if (!val('ud-termin').trim() || !val('ud-kepada').trim()) return setText('ud-error', 'Termin dan Kepada wajib diisi');
+    body = { action: 'ubahInvoiceTerbit', id: UBAH.id, tanggal: tgl, jatuhTempo: tempo, termin: val('ud-termin').trim(), kepadaNama: val('ud-kepada').trim(), kepadaAlamat: val('ud-alamat').trim(), catatan: val('ud-catatan').trim() };
+  } else {
+    var kt = val('ud-ktgl');
+    if (!kt) return setText('ud-error', 'Isi tanggal bayar');
+    if (kt > moonaToday()) return setText('ud-error', 'Tanggal bayar tidak boleh lebih dari hari ini');
+    if (!val('ud-ket').trim()) return setText('ud-error', 'Keterangan wajib diisi');
+    body = { action: 'ubahKwitansi', id: UBAH.id, tanggal: kt, metode: val('ud-metode'), rekening: val('ud-rek').trim(), keterangan: val('ud-ket').trim() };
+  }
+  if (alasan.length < 3) return setText('ud-error', 'Tulis alasan perubahan');
+  body.alasan = alasan;
+  var b = document.getElementById('ud-btn'); b.disabled = true; b.textContent = 'Menyimpan…';
+  postApi(body)
+    .then(function () { closeModal('modal-ubahdok'); showToast('Perubahan tersimpan'); return muatUlang(); })
+    .catch(function (e) { var m = moonaPesanError(e); setText('ud-error', /tidak dikenal/i.test(m) ? 'Server belum versi terbaru, jadi belum bisa menyimpan.' : m); })
+    .then(function () { b.disabled = false; b.textContent = 'Simpan perubahan'; });
+}
 
 // ════════ BATAL (invoice / kwitansi) ════════
 var ALASAN = null;

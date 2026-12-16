@@ -229,6 +229,11 @@ function renderKwitansi(d) {
   var ket = String(k.Keterangan || '').replace(/^pembayaran\s+/i, '');
   var metode = k.Metode === 'Tunai' ? 'Tunai' : 'Transfer' + (k.Rekening ? ' ke ' + k.Rekening : '');
   var nilaiKontrak = Number(String(pr.NilaiKontrak || '').replace(/[^\d.-]/g, '')) || 0;
+  // Sisa piutang kontrak (17 Des 2026): nilai kontrak + addendum − semua pembayaran proyek sampai kwitansi ini (dari server)
+  var kt = d.kontrak || null, dibayarKontrak = 0, adjKontrak = 0;
+  (d.riwayat || []).forEach(function (r) { dibayarKontrak += Number(r.dibayar) || 0; adjKontrak += Number(r.adj) || 0; });
+  if (kt && kt.nilai) nilaiKontrak = kt.nilai;
+  var sisaKontrak = nilaiKontrak ? Math.max(0, nilaiKontrak - dibayarKontrak - adjKontrak) : null;
 
   var rows = (d.riwayat || []).map(function (r) {
     var ini = r.id === inv.ID;
@@ -257,7 +262,9 @@ function renderKwitansi(d) {
       '<thead><tr class="biru"><th>No. Invoice Penagihan</th><th>Tanggal</th><th>Nilai Penagihan</th><th>Pembayaran</th><th>Adjustment</th><th>Sisa Piutang</th></tr></thead>' +
       '<tbody>' + rows + '</tbody></table>' +
       '<table class="ringkas-kwi">' +
-        '<tr><td>Nilai Kontrak</td><td>' + (nilaiKontrak ? rp(nilaiKontrak) : '–') + '</td></tr>' +
+        '<tr><td>Nilai Kontrak</td><td>' + (nilaiKontrak ? rp(nilaiKontrak) : '–') + (kt && kt.addendum ? ' <span style="font-size:.85em">(termasuk addendum ' + rp(kt.addendum) + ')</span>' : '') + '</td></tr>' +
+        '<tr><td>Total Dibayar</td><td>' + rp(dibayarKontrak) + ' <span style="font-size:.85em">(s.d. kwitansi ini)</span></td></tr>' +
+        '<tr><td><b>Sisa Piutang</b></td><td><b>' + (sisaKontrak === null ? '–' : rp(sisaKontrak)) + '</b></td></tr>' +
         '<tr><td>Adjustment</td><td>' + rp(adj) + '</td></tr>' +
         '<tr><td>PPN (0%)</td><td>' + rp(0) + '</td></tr>' +
       '</table>' +

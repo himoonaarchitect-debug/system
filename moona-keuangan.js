@@ -133,8 +133,9 @@ var MK = (function () {
     if (kini && kini !== D.akunKosong && arr.indexOf(kini) < 0) arr.unshift(kini);
     return '<option value="">' + (kini === D.akunKosong ? 'Pilih akun…' : 'Pilih akun') + '</option>' + arr.map(function (a) { return '<option' + (a === kini ? ' selected' : '') + '>' + esc(a) + '</option>'; }).join('');
   }
+  var SEMUA_BIAYA = false;   // 17 Des 2026: daftar tidak berhenti di 60 catatan — tombol "Tampilkan semua"
   function daftarBiaya(list, o) {
-    o = o || {}; var maks = o.maks || 60;
+    o = o || {}; var maks = SEMUA_BIAYA ? Infinity : (o.maks || 60);
     if (!list.length) return '<div class="empty">' + esc(o.kosong || 'Belum ada pengeluaran di periode ini.') + '</div>';
     var arr = list.slice().sort(function (a, b) { return a.t < b.t ? 1 : a.t > b.t ? -1 : 0; });
     return '<div class="mk-gulir"><table class="mk-tabel"><thead><tr><th>Tanggal</th>' + (o.tanpaProyek ? '' : '<th>Proyek</th>') + '<th>Akun (COA)</th><th>Keterangan</th><th class="n">Nominal</th>' + (KELOLA ? '<th></th>' : '') + '</tr></thead><tbody>' + arr.slice(0, maks).map(function (b) {
@@ -142,13 +143,13 @@ var MK = (function () {
       return '<tr><td class="tg">' + esc(tglTeks(b.t)) + (b.per ? '<small>' + esc(b.per) + '</small>' : '') + '</td>' + (o.tanpaProyek ? '' : '<td><b>' + esc(namaProyek(b.pid)) + '</b></td>') +
         '<td>' + (KELOLA ? '<select class="mk-akun' + (campur ? ' kosong' : '') + '" data-mk-akun="' + esc(b.id) + '" aria-label="Akun biaya">' + opsiAkun(b.akun, 'HPP') + '</select>' : esc(b.akun)) + '</td><td class="kt">' + esc(b.ket) + '</td><td class="n"><b>' + rp(b.n) + '</b></td>' +
         (KELOLA ? '<td class="n"><span class="mk-aksi">' + (campur ? '<button type="button" data-mk="pecah" data-id="' + esc(b.id) + '">Pecah</button>' : '') + '<button type="button" data-mk="ubah-biaya" data-id="' + esc(b.id) + '">Ubah</button><button type="button" class="hapus" data-mk="hapus-biaya" data-id="' + esc(b.id) + '">Hapus</button></span></td>' : '') + '</tr>';
-    }).join('') + '</tbody></table></div>' + (arr.length > maks ? '<div class="mk-lagi">Menampilkan ' + maks + ' dari ' + arr.length + ' catatan</div>' : '');
+    }).join('') + '</tbody></table></div>' + (arr.length > maks ? '<div class="mk-lagi">Menampilkan ' + maks + ' catatan terbaru dari ' + arr.length + '. <button type="button" class="mk-link" data-mk="semua-biaya">Tampilkan semua ' + arr.length + ' catatan</button></div>' : '');
   }
   function cariBiaya(id) { return D.biaya.filter(function (b) { return b.id === id; })[0]; }
   function cariOpex(id) { return D.opex.filter(function (b) { return b.id === id; })[0]; }
 
   // ── Panel pengeluaran proyek (dipakai kedua modul): tabel per minggu + daftar catatan ──
-  var PB = { el: null, g: ls('pb_g') || 'minggu', geser: 0, baris: 'proyek', sel: null, q: '', proyek: '', akun: '', semua: false };
+  var PB = { el: null, g: ls('pb_g') || 'minggu', geser: 0, baris: 'proyek', sel: null, q: '', proyek: '', akun: '', semua: false, qBaris: '' };
   function perPB() { return periode(PB.g, PB.geser, PB.g === 'minggu' ? 8 : PB.g === 'bulan' ? 6 : 4); }
   function panelBiaya(el) { if (!el) return; if (PB.el !== el) { PB.el = el; el.innerHTML = '<div id="mk-pb-atas"></div><div id="mk-pb-daftar"></div>'; pasangPB(el); } panelAtas(); panelDaftar(); }
   function bukaLama() { PB.sel = null; PB.akun = D.akunKosong; PB.proyek = ''; PB.semua = true; panelAtas(); panelDaftar(); var x = $('mk-pb-daftar'); if (x) x.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
@@ -167,10 +168,11 @@ var MK = (function () {
       if (!biayaSah(b)) { ho += b.n; return; }
       var kk = kunciPB(b); if (!isi[kk]) isi[kk] = { n: per.map(function () { return 0; }), t: 0 }; isi[kk].n[i] += b.n; isi[kk].t += b.n; tot[i] += b.n;
     });
-    var kunci = Object.keys(isi).sort(function (a, b) { return isi[b].t - isi[a].t; }), semua = tot.reduce(function (s, n) { return s + n; }, 0);
+    var qb = PB.qBaris, kunciSemua = Object.keys(isi).sort(function (a, b) { return isi[b].t - isi[a].t; }), semua = tot.reduce(function (s, n) { return s + n; }, 0);
+    var kunci = !qb ? kunciSemua : kunciSemua.filter(function (kk) { var p = PB.baris === 'akun' ? null : D.peta[kk]; return ((PB.baris === 'akun' ? kk : namaProyek(kk === '-' ? '' : kk)) + ' ' + (p ? p.klien + ' ' + p.status : '')).toLowerCase().indexOf(qb) >= 0; });
     function sel(kk, i, n) { if (!n) return '<td class="n"><span class="mk-nol">–</span></td>'; var p = PB.sel && PB.sel.k === kk && PB.sel.i === i; return '<td class="n sel"><button type="button" data-pb="sel" data-k="' + esc(kk) + '" data-i="' + i + '" aria-pressed="' + !!p + '">' + Math.round(n).toLocaleString('id-ID') + '</button></td>'; }
-    h += '<div class="mk-card"><div class="h"><h2>Pengeluaran per ' + NAMA_G[PB.g] + '</h2><span class="s">dalam rupiah</span><div class="kanan">' + seg('pb-baris', [['proyek', 'Per proyek'], ['akun', 'Per akun']], PB.baris) + seg('pb-g', [['minggu', 'Minggu'], ['bulan', 'Bulan'], ['kuartal', 'Kuartal']], PB.g) + navP(PB.g, PB.geser, per[0].label + ' s/d ' + per[per.length - 1].label) + '</div></div>';
-    h += kunci.length ? '<div class="mk-gulir"><table class="mk-tabel mk-matriks"><thead><tr><th>' + (PB.baris === 'akun' ? 'Akun' : 'Proyek') + '</th>' + per.map(function (p) { return '<th class="n"><span' + (p.jalan ? ' class="kini"' : '') + '>' + esc(p.label) + '</span></th>'; }).join('') + '<th class="n">Total</th></tr></thead><tbody>' + kunci.map(function (kk) { return '<tr><td><b>' + esc(PB.baris === 'akun' ? kk : namaProyek(kk === '-' ? '' : kk)) + '</b></td>' + isi[kk].n.map(function (n, i) { return sel(kk, i, n); }).join('') + '<td class="n"><b>' + Math.round(isi[kk].t).toLocaleString('id-ID') + '</b></td></tr>'; }).join('') + '<tr class="jml"><td>Total</td>' + tot.map(function (n) { return '<td class="n">' + angka(n) + '</td>'; }).join('') + '<td class="n">' + angka(semua) + '</td></tr></tbody></table></div>' : '<div class="empty">Belum ada pengeluaran di rentang ini.</div>';
+    h += '<div class="mk-card"><div class="h"><h2>Pengeluaran per ' + NAMA_G[PB.g] + '</h2><span class="s">dalam rupiah</span><div class="kanan"><input class="form-input mk-cari-baris" id="mk-pb-qb" type="search" placeholder="' + (PB.baris === 'akun' ? 'Cari akun' : 'Cari proyek atau klien') + '" aria-label="Cari baris" value="' + esc(PB.qBaris) + '">' + seg('pb-baris', [['proyek', 'Per proyek'], ['akun', 'Per akun']], PB.baris) + seg('pb-g', [['minggu', 'Minggu'], ['bulan', 'Bulan'], ['kuartal', 'Kuartal']], PB.g) + navP(PB.g, PB.geser, per[0].label + ' s/d ' + per[per.length - 1].label) + '</div></div>';
+    h += kunci.length ? '<div class="mk-gulir"><table class="mk-tabel mk-matriks"><thead><tr><th>' + (PB.baris === 'akun' ? 'Akun' : 'Proyek') + '</th>' + per.map(function (p) { return '<th class="n"><span' + (p.jalan ? ' class="kini"' : '') + '>' + esc(p.label) + '</span></th>'; }).join('') + '<th class="n">Total</th></tr></thead><tbody>' + kunci.map(function (kk) { return '<tr><td><b>' + esc(PB.baris === 'akun' ? kk : namaProyek(kk === '-' ? '' : kk)) + '</b></td>' + isi[kk].n.map(function (n, i) { return sel(kk, i, n); }).join('') + '<td class="n"><b>' + Math.round(isi[kk].t).toLocaleString('id-ID') + '</b></td></tr>'; }).join('') + '<tr class="jml"><td>Total' + (qb ? ' semua' : '') + '</td>' + tot.map(function (n) { return '<td class="n">' + angka(n) + '</td>'; }).join('') + '<td class="n">' + angka(semua) + '</td></tr></tbody></table></div>' : '<div class="empty">' + (qb && kunciSemua.length ? 'Tidak ada ' + (PB.baris === 'akun' ? 'akun' : 'proyek') + ' yang cocok dengan "' + esc(qb) + '".' : 'Belum ada pengeluaran di rentang ini.') + '</div>';
     h += '<div class="mk-catatan">Klik satu angka untuk melihat catatannya. Minggu dihitung Senin sampai Minggu.' + (ho ? ' Setoran ke HO ' + rp(ho) + ' di rentang ini tidak dihitung sebagai biaya.' : '') + '</div></div>';
     el.innerHTML = h;
   }
@@ -208,7 +210,10 @@ var MK = (function () {
         if (a === 'lama') bukaLama();
       }
     });
-    el.addEventListener('input', function (e) { if (e.target.id === 'mk-pb-q') { PB.q = e.target.value.trim().toLowerCase(); panelDaftar(); } });
+    el.addEventListener('input', function (e) {
+      if (e.target.id === 'mk-pb-q') { PB.q = e.target.value.trim().toLowerCase(); panelDaftar(); }
+      if (e.target.id === 'mk-pb-qb') { PB.qBaris = e.target.value.trim().toLowerCase(); var pos = e.target.selectionStart; panelAtas(); var x = $('mk-pb-qb'); if (x) { x.focus(); try { x.setSelectionRange(pos, pos); } catch (er) {} } }
+    });
     el.addEventListener('change', function (e) { var i = e.target.id; if (i === 'mk-pb-proyek') PB.proyek = e.target.value; else if (i === 'mk-pb-akun') PB.akun = e.target.value; else if (i === 'mk-pb-rentang') PB.semua = !!e.target.value; else return; PB.sel = null; panelAtas(); panelDaftar(); });
   }
   // Laporan → berkas CSV (dibuka di Excel / Google Sheets)
@@ -226,7 +231,7 @@ var MK = (function () {
   function pasangModal() {
     if ($('mk-modal')) return;
     var d = document.createElement('div');
-    d.innerHTML = '<div class="modal-overlay" id="mk-modal"><div class="modal" style="max-width:720px"><div class="modal-header"><span class="modal-title" id="mk-m-judul"></span><button class="modal-close" type="button" data-mk="tutup" aria-label="Tutup">✕</button></div><div class="modal-body"><div id="mk-m-info" class="mk-info" hidden></div><div class="form-row" id="mk-m-atas"><div class="form-group" id="mk-g-proyek"><label class="form-label" for="mk-proyek">Proyek <span class="req">*</span></label><select class="form-input" id="mk-proyek"></select></div><div class="form-group"><label class="form-label" for="mk-tgl">Tanggal <span class="req">*</span></label><input class="form-input" type="date" id="mk-tgl"><div class="form-hint" id="mk-tgl-h"></div></div></div><div class="mk-baris-h" id="mk-baris-h"></div><div id="mk-baris"></div><button type="button" class="btn btn-sm" id="mk-tambah" data-mk="tambah">+ Baris</button><div class="mk-total"><span id="mk-total-l">Total</span><b id="mk-total">Rp 0</b></div><div id="mk-err" class="mk-err" hidden></div></div><div class="modal-footer"><button class="btn" type="button" data-mk="tutup">Batal</button><button class="btn btn-primary" type="button" id="mk-simpan" data-mk="simpan">Simpan</button></div></div></div>';
+    d.innerHTML = '<div class="modal-overlay" id="mk-modal"><div class="modal" style="max-width:720px"><div class="modal-header"><span class="modal-title" id="mk-m-judul"></span><button class="modal-close" type="button" data-mk="tutup" aria-label="Tutup">✕</button></div><div class="modal-body"><div id="mk-m-info" class="mk-info" hidden></div><div class="form-row" id="mk-m-atas"><div class="form-group" id="mk-g-proyek"><label class="form-label" for="mk-proyek-cari">Proyek <span class="req">*</span></label><input class="form-input mk-proyek-cari" id="mk-proyek-cari" type="search" placeholder="Ketik nama proyek, kode, atau klien" autocomplete="off" aria-label="Cari proyek"><select class="form-input" id="mk-proyek" aria-label="Proyek"></select><div class="form-hint" id="mk-proyek-h"></div></div><div class="form-group"><label class="form-label" for="mk-tgl">Tanggal <span class="req">*</span></label><input class="form-input" type="date" id="mk-tgl"><div class="form-hint" id="mk-tgl-h"></div></div></div><div class="mk-baris-h" id="mk-baris-h"></div><div id="mk-baris"></div><button type="button" class="btn btn-sm" id="mk-tambah" data-mk="tambah">+ Baris</button><div class="mk-total"><span id="mk-total-l">Total</span><b id="mk-total">Rp 0</b></div><div id="mk-err" class="mk-err" hidden></div></div><div class="modal-footer"><button class="btn" type="button" data-mk="tutup">Batal</button><button class="btn btn-primary" type="button" id="mk-simpan" data-mk="simpan">Simpan</button></div></div></div>';
     document.body.appendChild(d.firstChild);
     var tip = document.createElement('div'); tip.className = 'mk-tip'; tip.id = 'mk-tip'; document.body.appendChild(tip);
   }
@@ -243,6 +248,23 @@ var MK = (function () {
     if (M.jenis === 'pecah') { var sisa = M.asal.n - t; $('mk-total-l').textContent = sisa === 0 ? 'Pas dengan catatan asal' : sisa > 0 ? 'Kurang ' + rp(sisa) : 'Lebih ' + rp(-sisa); $('mk-simpan').disabled = sisa !== 0; }
     else { $('mk-total-l').textContent = 'Total'; $('mk-simpan').disabled = false; }
   }
+  // Pilihan proyek yang bisa dicari & dikelompokkan per status (17 Des 2026)
+  var NAMA_ST = { Aktif: 'Aktif', Hold: 'Ditahan', Finish: 'Selesai', Cancel: 'Batal' };
+  function isiPilihProyek(pilih) {
+    var q = ($('mk-proyek-cari').value || '').trim().toLowerCase(), sel = $('mk-proyek');
+    if (pilih === undefined) pilih = sel.value;
+    var cocok = D.proyek.filter(function (p) { return !q || (p.nama + ' ' + p.klien + ' ' + (NAMA_ST[p.status] || p.status)).toLowerCase().indexOf(q) >= 0 || p.id === pilih; });
+    var grup = {}; cocok.forEach(function (p) { var k = NAMA_ST[p.status] ? p.status : 'Aktif'; (grup[k] = grup[k] || []).push(p); });
+    var h = '<option value="">' + (q ? cocok.length + ' proyek cocok — pilih' : 'Pilih proyek') + '</option>';
+    ['Aktif', 'Hold', 'Finish', 'Cancel'].forEach(function (k) {
+      if (!grup[k]) return;
+      h += '<optgroup label="' + esc(NAMA_ST[k]) + ' (' + grup[k].length + ')">' + grup[k].sort(function (x, y) { return x.nama.localeCompare(y.nama, 'id', { numeric: true }); }).map(function (p) { return '<option value="' + esc(p.id) + '"' + (p.id === pilih ? ' selected' : '') + '>' + esc(p.nama) + (p.klien ? ' — ' + esc(p.klien) : '') + '</option>'; }).join('') + '</optgroup>';
+    });
+    sel.innerHTML = h;
+    var nyata = q ? D.proyek.filter(function (p) { return (p.nama + ' ' + p.klien + ' ' + (NAMA_ST[p.status] || p.status)).toLowerCase().indexOf(q) >= 0; }) : [];
+    if (nyata.length === 1) sel.value = nyata[0].id;
+    $('mk-proyek-h').textContent = q && !nyata.length ? 'Tidak ada proyek yang cocok' : '';
+  }
   function infoTgl() { var t = $('mk-tgl').value; $('mk-tgl-h').textContent = t ? 'Masuk minggu ' + labelP('minggu', awalP('minggu', t)) + ' ' + t.slice(0, 4) : ''; }
   function buka(judul, info) {
     pasangModal(); $('mk-m-judul').textContent = judul; $('mk-m-info').hidden = !info; $('mk-m-info').innerHTML = info || ''; $('mk-err').hidden = true;
@@ -253,8 +275,7 @@ var MK = (function () {
     if (!KELOLA || !D || D.gagal) return; opsi = opsi || {}; pasangModal();
     var b = opsi.id ? cariBiaya(opsi.id) : null;
     M = { jenis: 'biaya', id: b ? b.id : '', asal: b, banyak: !b, ref: 'cf' + Date.now() + Math.random().toString(36).slice(2, 6), baris: b ? [{ akun: b.akun === D.akunKosong ? '' : b.akun, jumlah: b.n, ket: b.ket }] : ['Material', 'Jasa tukang harian', 'Subkon'].map(function (a) { return { akun: D.coa.some(function (c) { return c.nama === a && c.aktif; }) ? a : '', jumlah: '', ket: '' }; }) };
-    var pilih = b ? b.pid : (opsi.proyek || ''), urut = { Aktif: 0, Hold: 1, Finish: 2, Cancel: 3 };
-    $('mk-proyek').innerHTML = '<option value="">Pilih proyek</option>' + D.proyek.slice().sort(function (x, y) { return (urut[x.status] || 0) - (urut[y.status] || 0) || x.nama.localeCompare(y.nama); }).map(function (p) { return '<option value="' + esc(p.id) + '"' + (p.id === pilih ? ' selected' : '') + '>' + esc(p.nama) + (p.status !== 'Aktif' ? ' (' + esc(p.status) + ')' : '') + '</option>'; }).join('');
+    $('mk-proyek-cari').value = ''; isiPilihProyek(b ? b.pid : (opsi.proyek || ''));
     $('mk-tgl').max = moonaToday(); $('mk-tgl').value = b ? b.t : moonaToday();
     buka(b ? 'Ubah catatan pengeluaran' : 'Catat pengeluaran proyek', b ? '' : 'Satu proyek sekali catat. Baris yang nominalnya kosong tidak disimpan.');
   }
@@ -304,9 +325,10 @@ var MK = (function () {
     else if (a === 'tambah') { bacaBaris(); M.baris.push({ akun: '', jumlah: '', ket: '' }); gambarBaris(); }
     else if (a === 'buang') { bacaBaris(); M.baris.splice(+t.getAttribute('data-i'), 1); if (!M.baris.length) M.baris.push({ akun: '', jumlah: '', ket: '' }); gambarBaris(); }
     else if (a === 'simpan') simpan(); else if (a === 'biaya') bukaBiaya({ proyek: t.getAttribute('data-proyek') || '' }); else if (a === 'ubah-biaya') bukaBiaya({ id: id }); else if (a === 'pecah') bukaPecah(id);
+    else if (a === 'semua-biaya') { SEMUA_BIAYA = true; panelDaftar(); if (SEGAR) SEGAR(); }
     else if (a === 'hapus-biaya') hapus('deleteCashflow', id, t); else if (a === 'opex') bukaOpex(id); else if (a === 'hapus-opex') hapus('hapusOpex', id, t);
   });
-  document.addEventListener('input', function (e) { if (e.target.id === 'mk-tgl') infoTgl(); if (!e.target.closest || !e.target.closest('#mk-baris')) return; if (e.target.getAttribute('data-f') === 'jumlah') moonaFormatInputAngka(e.target); bacaBaris(); total(); $('mk-err').hidden = true; });
+  document.addEventListener('input', function (e) { if (e.target.id === 'mk-proyek-cari') { isiPilihProyek(); return; } if (e.target.id === 'mk-tgl') infoTgl(); if (!e.target.closest || !e.target.closest('#mk-baris')) return; if (e.target.getAttribute('data-f') === 'jumlah') moonaFormatInputAngka(e.target); bacaBaris(); total(); $('mk-err').hidden = true; });
   document.addEventListener('change', function (e) {
     var id = e.target.getAttribute && e.target.getAttribute('data-mk-akun'); if (!id) return; var el = e.target, b = cariBiaya(id); if (!el.value || !b) return;
     el.disabled = true; kirim({ action: 'updateCashflow', id: id, kategori: el.value }).then(function (d) { el.disabled = false; if (d.status !== 'ok') { toast('Gagal: ' + (d.message || '')); el.value = b.akun; return; } b.akun = el.value; el.classList.remove('kosong'); toast('Akun tersimpan: ' + el.value); muat(true).then(function () { panelAtas(); }); });

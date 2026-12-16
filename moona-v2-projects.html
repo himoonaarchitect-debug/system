@@ -2245,6 +2245,7 @@ function grupLaporanBuild(id){
     grup[k].items.push(l);
     if(p(l,'FotoURL')&&grup[k].foto.indexOf(p(l,'FotoURL'))<0)grup[k].foto+=(grup[k].foto?'\n':'')+p(l,'FotoURL');
     if(p(l,'Kendala'))grup[k].kendala=p(l,'Kendala');
+    if(p(l,'CatatanLaporan'))grup[k].catatan=p(l,'CatatanLaporan');
   });
   // kenaikan progres proyek dari tiap laporan: Σ bobot item × (progres − progres disetujui sebelumnya) ÷ Σ bobot
   // keluarga: bobot tiap lembar berjumlah 100 sendiri-sendiri, jadi ditimbang nilai item
@@ -2272,6 +2273,7 @@ function htmlLapBuild(gr){
     '<div class="pm-lap-judul">'+(gr.lembar&&gr.lembar!==selectedId?'<span class="pm-tag" style="margin:0 6px 0 0">'+esc(p(KEL.ada[gr.lembar]||{},'NamaProyek'))+'</span>':'')+esc(judul)+(gr.naik>=0.05?'<em title="Kenaikan progres fisik proyek dari laporan ini">+'+persen(gr.naik,1)+' progres</em>':'')+'</div>'+
     '<div class="pm-lap-item">'+gr.items.map(l=>esc(p(l,'NamaItem'))+' '+esc(p(l,'ProgressItem')||'0')+'%').join(' · ')+'</div>'+
     '<div class="pm-lap-meta">'+[gr.pic?esc(gr.pic):'',gr.tukang&&gr.tukang!=='0'?esc(gr.tukang)+' tukang':'',nFoto?nFoto+' foto':'',rev.length?'<span title="'+esc(rev.map(l=>p(l,'NamaItem')+': '+p(l,'RevisiCatatan')+(p(l,'RevisiAlasan')?' ('+p(l,'RevisiAlasan')+')':'')).join('\n'))+'">'+(rev.length>1?rev.length+' item ':'')+'direvisi'+(revOleh?' '+esc(revOleh):'')+'</span>':''].filter(Boolean).join(' · ')+'</div>'+
+    (gr.catatan?'<div class="pm-lap-meta" style="white-space:pre-wrap;color:var(--text2)">Catatan: '+esc(gr.catatan)+'</div>':'')+
     (gr.kendala?'<div class="pm-lap-kendala">Kendala: '+esc(gr.kendala)+'</div>':'')+
     (typeof moonaFotoStrip==='function'?moonaFotoStrip(gr.foto,{max:4,size:240}):'')+'</div><div>'+badgeLap(gr.status)+'</div></div>';
 }

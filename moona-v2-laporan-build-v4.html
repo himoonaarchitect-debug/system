@@ -132,6 +132,8 @@ textarea.form-input{resize:vertical;min-height:56px;line-height:1.5}
 .ap-kel{padding:7px 12px;background:var(--mx-bg-2,#F4F7FB);border-top:1px solid var(--mx-line,#E2E8F1);font-size:11.5px;font-weight:700;color:var(--mx-ink-2,#4D5C74)}
 .ap-list .ap-kel:first-child{border-top:0}
 .ap-kel + .ap-row{border-top:1px solid var(--mx-line,#E2E8F1)}
+/* Catatan laporan (17 Des 2026) */
+.lb-catatan{margin-top:8px;padding:8px 10px;border-radius:8px;background:var(--brand-bg,#EEF3FA);font-size:12px;line-height:1.5;color:var(--text);white-space:pre-wrap}
 /* Revisi laporan yang sudah diputuskan (15 Des 2026) */
 .lb-rev{margin-left:8px;padding:2px 9px;font:600 11px/1.5 inherit;font-family:inherit;color:var(--mx-brand,#406EB6);background:#fff;border:1px solid var(--mx-line,#E2E8F1);border-radius:7px;cursor:pointer;vertical-align:1px}
 .lb-rev:hover,.lb-rev:focus-visible{border-color:var(--mx-brand,#406EB6);outline:none}
@@ -241,6 +243,9 @@ textarea.form-input{resize:vertical;min-height:56px;line-height:1.5}
           <div class="form-group"><label class="form-label">PIC (mandor) <span class="req">*</span></label>
             <select id="lf-pic" class="form-input"><option value="">Pilih nama</option></select>
           </div>
+        </div>
+        <div class="form-group"><label class="form-label" for="lf-catatan">Catatan laporan</label>
+          <textarea id="lf-catatan" class="form-input" style="min-height:52px" maxlength="2000" placeholder="Ringkasan pekerjaan hari ini, rencana besok, permintaan material, dll"></textarea>
         </div>
         <div class="form-group"><label class="form-label">Kendala umum (jika ada)</label>
           <textarea id="lf-kendala" class="form-input" style="min-height:44px" placeholder="Material telat, cuaca buruk, dll"></textarea>
@@ -488,7 +493,7 @@ function buildGroups() {
     var g = groupById[key];
     if (!g) {
       g = groupById[key] = { key: key, rows: [], projectId: p(l,'Project_ID'), tanggal: p(l,'TanggalLaporan') || p(l,'Tanggal'),
-        dikirim: p(l,'Tanggal'), pic: p(l,'PIC'), tukang: p(l,'JumlahTukang'), foto: p(l,'FotoURL'), kendala: p(l,'Kendala') };
+        dikirim: p(l,'Tanggal'), pic: p(l,'PIC'), tukang: p(l,'JumlahTukang'), foto: p(l,'FotoURL'), kendala: p(l,'Kendala'), catatan: p(l,'CatatanLaporan') };
       groups.push(g);
     }
     g.rows.push(l);
@@ -552,6 +557,7 @@ function renderGroup(g) {
         infoRevisi(r) + '</div>';
     }).join('');
   }).join('') + '</div>';
+  if (g.catatan) html += '<div class="lb-catatan"><strong>Catatan:</strong> ' + e(g.catatan) + '</div>';
   if (g.kendala) html += '<div class="lb-kendala"><strong>Kendala:</strong> ' + e(g.kendala) + '</div>';
   html += moonaFotoStrip(g.foto);
   if (canApprove() && g.pending) {
@@ -566,6 +572,7 @@ function openLapForm() {
   var tg = document.getElementById('lf-tanggal'); tg.value = moonaToday(); tg.max = moonaToday();
   document.getElementById('lf-tukang').value = '';
   document.getElementById('lf-kendala').value = '';
+  document.getElementById('lf-catatan').value = '';
   document.getElementById('lf-foto').value = '';
   document.getElementById('lf-error').style.display = 'none';
   if (fotoPicker) fotoPicker.reset();
@@ -700,6 +707,7 @@ function saveLap() {
 
   var btn = document.getElementById('save-lap-btn');
   var kendala = document.getElementById('lf-kendala').value.trim();
+  var catatanLap = document.getElementById('lf-catatan').value.trim();
   var linkManual = document.getElementById('lf-foto').value.trim();
   btn.disabled = true;
   var unggah = (fotoPicker && fotoPicker.jumlah())
@@ -710,7 +718,7 @@ function saveLap() {
     return postJSON({
       action: 'addLaporanBuildBatch', laporanId: formLaporanId,
       projectId: projectId, tanggalLaporan: tanggal, pic: pic, jumlahTukang: tukang,
-      kendala: kendala, fotoUrl: urls.concat(linkManual ? [linkManual] : []).join('\n'), items: items
+      kendala: kendala, catatan: catatanLap, fotoUrl: urls.concat(linkManual ? [linkManual] : []).join('\n'), items: items
     });
   }).then(function(d) {
     if (!d || d.status !== 'ok') throw new Error((d && d.message) || 'Laporan gagal dikirim');
@@ -730,6 +738,7 @@ function openApproval(key) {
   var e = moonaEsc, pr = projById(g.projectId);
   document.getElementById('ap-info').innerHTML = '<strong>' + e(pr ? KEL.nama(g.projectId) : (g.projectId || '-')) + '</strong><br>' +
     e(fmtTgl(g.tanggal)) + ' &middot; PIC: ' + e(g.pic || '-') + ' &middot; ' + e(g.tukang || '0') + ' tukang' +
+    (g.catatan ? '<div class="lb-catatan"><strong>Catatan:</strong> ' + e(g.catatan) + '</div>' : '') +
     (g.kendala ? '<div class="lb-kendala"><strong>Kendala:</strong> ' + e(g.kendala) + '</div>' : '');
   document.getElementById('ap-items').innerHTML = '<div class="ap-list">' + perKelompok(g.rows, g.projectId).map(function(k) {
     return '<div class="ap-kel">' + e(k.nama) + '</div>' + k.rows.map(function(r) {
