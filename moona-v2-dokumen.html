@@ -233,12 +233,16 @@ function renderKwitansi(d) {
   var kt = d.kontrak || null, dibayarKontrak = 0, adjKontrak = 0;
   (d.riwayat || []).forEach(function (r) { dibayarKontrak += Number(r.dibayar) || 0; adjKontrak += Number(r.adj) || 0; });
   if (kt && kt.nilai) nilaiKontrak = kt.nilai;
-  var sisaKontrak = nilaiKontrak ? Math.max(0, nilaiKontrak - dibayarKontrak - adjKontrak) : null;
 
+  // Kolom Sisa Piutang = nilai kontrak − pembayaran (+ adjustment) yang sudah masuk sampai baris itu (17 Des 2026, permintaan Adhim).
+  // Proyek yang nilai kontraknya belum diisi: tetap sisa tagihan per invoice seperti dulu.
+  var jalan = 0;
   var rows = (d.riwayat || []).map(function (r) {
     var ini = r.id === inv.ID;
+    jalan += (Number(r.dibayar) || 0) + (Number(r.adj) || 0);
+    var sisa = nilaiKontrak ? Math.max(0, nilaiKontrak - jalan) : r.sisa;
     return '<tr' + (ini ? ' class="ini"' : '') + '><td>' + esc(r.noInvoice || ('Invoice ' + (r.termin || 'lama'))) + '</td><td>' + esc(tglPanjang(r.tanggal)) + '</td>' +
-      '<td>' + rp(r.nilai) + '</td><td>' + rp(r.dibayar) + '</td><td>' + rp(r.adj) + '</td><td>' + rp(r.sisa) + '</td></tr>';
+      '<td>' + rp(r.nilai) + '</td><td>' + rp(r.dibayar) + '</td><td>' + rp(r.adj) + '</td><td' + (nilaiKontrak ? ' class="b"' : '') + '>' + rp(sisa) + '</td></tr>';
   }).join('');
 
   var html =
@@ -264,7 +268,6 @@ function renderKwitansi(d) {
       '<table class="ringkas-kwi">' +
         '<tr><td>Nilai Kontrak</td><td>' + (nilaiKontrak ? rp(nilaiKontrak) : '–') + (kt && kt.addendum ? ' <span style="font-size:.85em">(termasuk addendum ' + rp(kt.addendum) + ')</span>' : '') + '</td></tr>' +
         '<tr><td>Total Dibayar</td><td>' + rp(dibayarKontrak) + ' <span style="font-size:.85em">(s.d. kwitansi ini)</span></td></tr>' +
-        '<tr><td><b>Sisa Piutang</b></td><td><b>' + (sisaKontrak === null ? '–' : rp(sisaKontrak)) + '</b></td></tr>' +
         '<tr><td>Adjustment</td><td>' + rp(adj) + '</td></tr>' +
         '<tr><td>PPN (0%)</td><td>' + rp(0) + '</td></tr>' +
       '</table>' +
