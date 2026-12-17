@@ -60,6 +60,9 @@ body{background:var(--bg);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI
 .stage-icon.pending{background:var(--border);color:var(--text3)}
 .stage-name{font-size:12px;font-weight:500;flex:1}
 .stage-pct{font-size:11px;font-weight:600;color:var(--text2)}
+.stage-nilai{font-size:11px;color:var(--text2);margin-top:1px;font-variant-numeric:tabular-nums}
+.nilai-total{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:0 0 12px;margin-bottom:12px;border-bottom:0.5px solid var(--border);font-size:12px;color:var(--text2)}
+.nilai-total strong{font-size:15px;color:var(--text);font-variant-numeric:tabular-nums}
 .stage-bar{height:4px;background:var(--bg);border-radius:2px;overflow:hidden;margin-left:32px}
 .stage-bar-fill{height:100%;background:var(--coral-mid)}
 
@@ -219,6 +222,7 @@ function showToast(m) { var t = document.getElementById('toast'); t.textContent 
 function fmtDate(s) { if (!s) return '-'; return moonaFmtDate(s) || String(s); }
 function fmtDT(s) { if (!s) return '-'; return moonaFmtDateTime(s) || String(s); }
 function rp(n) { return 'Rp ' + (parseFloat(n)||0).toLocaleString('id-ID'); }
+function escH(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 
 function showError(msg) {
   document.getElementById('loading-view').style.display = 'none';
@@ -376,10 +380,14 @@ function renderContent() {
       kelompokMap[kel].weighted += (bb * rlz / 100);
       kelompokMap[kel].count++;
     }
+    // Nilai pekerjaan per kelompok (RAB harga jual) dikirim server hanya kalau semua item sudah berisi harga jual
+    var nr = data.nilaiRab && data.nilaiRab[currentProjectId];
+    var adaNilai = !!(nr && nr.siap && nr.total > 0);
     if (Object.keys(kelompokMap).length > 0) {
       html += '<div class="section">';
       html += '<div class="section-title">Progress Pembangunan</div>';
       html += '<div class="card">';
+      if (adaNilai) html += '<div class="nilai-total"><span>Nilai pekerjaan (RAB)</span><strong>' + rp(nr.total) + '</strong></div>';
       for (var kel in kelompokMap) {
         var km = kelompokMap[kel];
         var kpct = km.bobot > 0 ? Math.round(km.weighted / km.bobot * 100) : 0;
@@ -387,7 +395,7 @@ function renderContent() {
         html += '<div class="stage-tl">';
         html += '<div class="stage-head">';
         html += '<div class="stage-icon ' + kIcon + '">' + (kpct >= 100 ? '✓' : '•') + '</div>';
-        html += '<div class="stage-name">' + kel + ' <span style="font-size:10px;color:var(--text3)">(' + km.count + ' item)</span></div>';
+        html += '<div class="stage-name">' + escH(kel) + ' <span style="font-size:10px;color:var(--text3)">(' + km.count + ' item)</span>' + (adaNilai && nr.kelompok[kel] != null ? '<div class="stage-nilai">' + rp(nr.kelompok[kel]) + '</div>' : '') + '</div>';
         html += '<div class="stage-pct">' + kpct + '%</div>';
         html += '</div>';
         html += '<div class="stage-bar"><div class="stage-bar-fill" style="width:' + kpct + '%"></div></div>';

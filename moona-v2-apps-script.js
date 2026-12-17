@@ -105,6 +105,7 @@ function dispatchPost(action, data) {
     if (action === 'hapusOpex') return hapusOpex(data);
     if (action === 'simpanCoa') return simpanCoa(data);
     if (action === 'simpanRapProyek') return simpanRapProyek(data);
+    if (action === 'simpanHargaJual') return simpanHargaJual(data);
     if (action === 'deleteCashflow') return deleteCashflow(data);
     if (action === 'deleteInvoice') return deleteInvoice(data);
     if (action === 'simpanInvoice') return simpanInvoice(data);
@@ -546,7 +547,7 @@ function response(data) {
 // Kunci rahasia dibuat otomatis sekali di Script Properties (MOONA_SESSION_SECRET).
 var MX_SESSION_DAYS = 30;
 // Penanda versi backend (tampil di <URL web app> tanpa parameter) — untuk cek deploy sudah masuk
-var MX_VERSI = '2026-12-17 keuangan-ubah-dok';
+var MX_VERSI = '2026-12-17 rab-harga-jual';
 
 // Aksi → modul yang boleh memakainya. Baca = punya akses modul (Lihat/Kelola).
 // Tulis = level Kelola. '*' = semua akun yang login. Owner selalu boleh.
@@ -592,7 +593,7 @@ var MX_PERM = {
   addMeeting: 'meetings,crm', deleteMeeting: 'meetings', updateMeeting: 'meetings',
   addActionItem: 'meetings', updateActionStatus: 'meetings',
   addInvoice: 'finance', updateInvoiceLunas: 'finance', addCashflow: 'finance,keuangan', updateCashflow: 'finance,keuangan', deleteCashflow: 'finance,keuangan', deleteInvoice: 'finance',
-  addCashflowBatch: 'finance,keuangan', pecahCashflow: 'finance,keuangan', simpanOpex: 'keuangan', hapusOpex: 'keuangan', simpanCoa: 'finance,keuangan', simpanRapProyek: 'projects,finance',
+  addCashflowBatch: 'finance,keuangan', pecahCashflow: 'finance,keuangan', simpanOpex: 'keuangan', hapusOpex: 'keuangan', simpanCoa: 'finance,keuangan', simpanRapProyek: 'projects,finance', simpanHargaJual: 'projects',
   simpanInvoice: 'finance', terbitkanInvoice: 'finance', batalInvoice: 'finance', uploadBuktiBayar: 'finance',
   catatPembayaran: 'finance', batalKwitansi: 'finance', simpanPengaturanKeuangan: 'finance',
   ubahInvoiceTerbit: 'finance', ubahKwitansi: 'finance',
@@ -630,7 +631,7 @@ var MX_ROLE_ONLY = {
   ubahInvoiceTerbit: ['Finance'], ubahKwitansi: ['Finance'],
   // Opex & daftar akun: hanya Finance (dan Owner). RAP (harga pokok) tidak untuk semua yang bisa membuka proyek.
   simpanOpex: ['Finance'], hapusOpex: ['Finance'], simpanCoa: ['Finance'],
-  getRap: ['OperasionalManager', 'Finance', 'Estimator'], simpanRapProyek: ['OperasionalManager', 'Finance', 'Estimator'],
+  getRap: ['OperasionalManager', 'Finance', 'Estimator'], simpanRapProyek: ['OperasionalManager', 'Finance', 'Estimator'], simpanHargaJual: ['OperasionalManager', 'Estimator'],
   // Peserta, jadwal & daftar metrik Rapat Manager: hanya Owner
   simpanRapatPengaturan: [], simpanMetrik: [], hapusMetrik: [],
   // Pemegang peluang default CRM: hanya Owner
@@ -2499,8 +2500,13 @@ function updateRABItem(data) {
     HargaSatuan: data.harga,
     Total: (parseFloat(data.volume)||0) * (parseFloat(data.harga)||0)
   };
+  const lama = norm(sheet('RAB').getDataRange().getValues()).find(r => r['ID'] === data.id);
+  // Harga diubah lewat form = harga jual sudah diisi (lihat mxBelumHargaJual_)
+  if (lama && mxNum_(lama['HargaSatuan']) !== mxNum_(data.harga)) {
+    mxEnsureCols_(sheet('RAB'), ['HargaJualPada', 'HargaJualOleh']);
+    ubah.HargaJualPada = mxSel_(crmSekarang_()); ubah.HargaJualOleh = mxSel_(String((data.actor || {}).nama || ''));
+  }
   if (data.addendumId !== undefined) {
-    const lama = norm(sheet('RAB').getDataRange().getValues()).find(r => r['ID'] === data.id);
     if (!lama) return mxGagal_('Item RAB tidak ditemukan. Muat ulang halaman.');
     const eA = mxCekAddendumLembar_(data.addendumId, lama['Project_ID']); if (eA) return mxGagal_(eA);
     mxEnsureCols_(sheet('RAB'), ['Addendum_ID']);
@@ -4344,7 +4350,68 @@ function mxTglPeriode_(teks, catat) {
   return t;
 }
 // RAP (HPP per item) disimpan terpisah dari sheet RAB, supaya harga pokok tidak ikut terkirim ke portal klien.
-var MX_RAP_HEAD = ['RAB_ID', 'Project_ID', 'HargaSatuan', 'Diubah', 'DiubahOleh'];
+var MX_RAP_HEAD = ['RAB_ID', 'Project_ID', 'HargaSatuan', 'Diubah', 'DiubahOleh', 'Asal'];
+// ── Harga jual RAB (17 Des 2026) ──
+// Sampai 17 Des, RAB proyek build diisi harga pokok. Harga itu disalin ke RAP (rabKeRapJalankan, 17 Des 01.32 WIB),
+// lalu Manops mengisi ulang RAB dengan harga jual per item (permintaan Adhim: diisi manual per item).
+// Item "belum harga jual" = salinan pindah RAP (atau item lama di proyek yang ikut pindah) yang belum disimpan ulang
+// lewat Isi harga jual / ubah harga di form RAB. Portal klien baru menampilkan nilai per kelompok kalau tidak ada lagi.
+var MX_RAB_KE_RAP_MS = Date.UTC(2026, 11, 16, 18, 32, 46);   // 17 Des 2026 01.32.46 WIB
+var MX_PINDAH_RAP = /^Pindah RAB ke RAP/;
+function mxBelumHargaJual_(rab) {
+  var sh = sheet('RAP'), pindah = {}, proyek = {}, out = {};
+  if (sh) mxTabel_(sh).rows.forEach(function (r) {
+    if (MX_PINDAH_RAP.test(mxLiveTeks_(r.Asal)) || MX_PINDAH_RAP.test(mxLiveTeks_(r.DiubahOleh))) { pindah[mxLiveTeks_(r.RAB_ID)] = 1; proyek[mxLiveTeks_(r.Project_ID)] = 1; }
+  });
+  (rab || []).forEach(function (r) {
+    var id = String(r.ID || ''), pid = String(r.Project_ID || '');
+    if (!id || mxLiveTeks_(r.HargaJualPada) !== '') return;
+    if (pindah[id]) { out[id] = 1; return; }
+    // RAP item ini sudah diubah/dihapus sesudah pindah: tetap belum kalau itemnya sudah ada sebelum pindah
+    var m = id.match(/^RAB-(\d{12,})/);
+    if (proyek[pid] && m && Number(m[1]) < MX_RAB_KE_RAP_MS && mxNum_(r.HargaSatuan) > 0) out[id] = 1;
+  });
+  return out;
+}
+function mxRpTeks_(n) { return 'Rp ' + String(Math.round(Number(n) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, '.'); }
+// Simpan harga jual per item RAB (satu kartu). Total = volume × harga; bobot dihitung ulang seperti ubah item RAB.
+function simpanHargaJual(data) {
+  var pid = String(data.projectId || ''), items = Array.isArray(data.items) ? data.items.slice(0, 1000) : [];
+  if (!pid || !items.length) return mxGagal_('Tidak ada harga jual yang dikirim');
+  var ubah = {}, err = '';
+  items.forEach(function (x) {
+    var id = String((x && x.rabId) || ''), v = x && x.harga;
+    if (!id) { err = 'Item RAB tidak dikenal. Muat ulang halaman.'; return; }
+    if (v === '' || v === null || v === undefined) { err = 'Harga jual tidak boleh kosong'; return; }
+    var n = mxNum_(v); if (!(n >= 0 && n <= 1e11)) { err = 'Harga jual harus angka 0 atau lebih'; return; }
+    ubah[id] = n;
+  });
+  if (err) return mxGagal_(err);
+  return mxRpKunci_(function () {
+    var sh = sheet('RAB'), h = mxEnsureCols_(sh, ['HargaJualPada', 'HargaJualOleh']), v = sh.getDataRange().getValues();
+    var c = {}; ['ID', 'Project_ID', 'Volume', 'HargaSatuan', 'Total', 'HargaJualPada', 'HargaJualOleh'].forEach(function (k) { c[k] = h.indexOf(k); });
+    var baris = [], ketemu = {};
+    for (var i = 1; i < v.length; i++) {
+      var id = String(v[i][c.ID]); if (!ubah.hasOwnProperty(id)) continue;
+      if (String(v[i][c.Project_ID]) !== pid) return mxGagal_('Item RAB tidak ditemukan di proyek ini. Muat ulang halaman.');
+      ketemu[id] = 1; baris.push(i);
+    }
+    if (Object.keys(ubah).some(function (id) { return !ketemu[id]; })) return mxGagal_('Item RAB tidak ditemukan di proyek ini. Muat ulang halaman.');
+    var now = mxSel_(crmSekarang_()), oleh = mxSel_(String((data.actor || {}).nama || '')), lama = 0, baru = 0, beda = 0;
+    baris.forEach(function (i) {
+      var id = String(v[i][c.ID]), tot = mxNum_(v[i][c.Volume]) * ubah[id];
+      lama += mxNum_(v[i][c.Total]); baru += tot; if (mxNum_(v[i][c.HargaSatuan]) !== ubah[id]) beda++;
+      sh.getRange(i + 1, c.HargaSatuan + 1).setValue(ubah[id]);
+      sh.getRange(i + 1, c.Total + 1).setValue(tot);
+      sh.getRange(i + 1, c.HargaJualPada + 1).setValue(now);
+      sh.getRange(i + 1, c.HargaJualOleh + 1).setValue(oleh);
+    });
+    recalcRABBobot(pid);
+    data.id = pid;
+    MX_LOG_RINGKAS = baris.length + ' item harga jual (' + beda + ' harga berubah) · total ' + mxRpTeks_(lama) + ' → ' + mxRpTeks_(baru);
+    return response({ status: 'ok', data: { item: baris.length, berubah: beda, totalLama: lama, totalBaru: baru } });
+  });
+}
 function mxRapPeta_() {
   var sh = sheet('RAP'), o = {};
   if (sh) mxTabel_(sh).rows.forEach(function (r) { var v = mxLiveTeks_(r.HargaSatuan); if (v !== '') o[mxLiveTeks_(r.RAB_ID)] = mxNum_(v); });
@@ -4362,10 +4429,11 @@ function mxRapRingkas_(items, peta, margin) {
   return o;
 }
 function getRap(params) {
-  var peta = mxRapPeta_(), pid = params && params.projectId ? String(params.projectId) : '', out = {};
-  if (!pid) return response({ status: 'ok', data: peta });
-  norm(sheet('RAB').getDataRange().getValues()).forEach(function (r) { if (String(r.Project_ID) === pid && peta.hasOwnProperty(String(r.ID))) out[r.ID] = peta[r.ID]; });
-  return response({ status: 'ok', data: out });
+  var peta = mxRapPeta_(), pid = params && params.projectId ? String(params.projectId) : '', out = {}, belum = {};
+  var rab = norm(sheet('RAB').getDataRange().getValues()), semua = mxBelumHargaJual_(rab);
+  if (!pid) return response({ status: 'ok', data: peta, belumJual: semua });
+  rab.forEach(function (r) { if (String(r.Project_ID) !== pid) return; if (peta.hasOwnProperty(String(r.ID))) out[r.ID] = peta[r.ID]; if (semua[r.ID]) belum[r.ID] = 1; });
+  return response({ status: 'ok', data: out, belumJual: belum });
 }
 function simpanRapProyek(data) {
   var pid = String(data.projectId || ''), items = Array.isArray(data.items) ? data.items.slice(0, 1000) : [];
@@ -4384,7 +4452,8 @@ function simpanRapProyek(data) {
     var tb = mxTabel_(mxSheet_('RAP', MX_RAP_HEAD)), now = crmSekarang_(), oleh = String((data.actor || {}).nama || '');
     var baris = Object.keys(ubah).map(function (id) { return { RAB_ID: id, Project_ID: pid, HargaSatuan: ubah[id], Diubah: now, DiubahOleh: oleh }; });
     var ix = {}; tb.rows.forEach(function (r) { ix[mxLiveTeks_(r.RAB_ID)] = r; });
-    baris.forEach(function (b) { var r = ix[b.RAB_ID]; if (r) { for (var k in b) r[k] = b[k]; } else tb.rows.push(b); });
+    // Tanda salinan "Pindah RAB ke RAP" dipertahankan di kolom Asal supaya status harga jual tidak hilang saat RAP diubah
+    baris.forEach(function (b) { var r = ix[b.RAB_ID]; if (r) { if (!mxLiveTeks_(r.Asal) && MX_PINDAH_RAP.test(mxLiveTeks_(r.DiubahOleh))) r.Asal = mxLiveTeks_(r.DiubahOleh); for (var k in b) r[k] = b[k]; } else tb.rows.push(b); });
     tb.rows = tb.rows.filter(function (r) { return mxLiveTeks_(r.HargaSatuan) !== ''; });
     mxTulisSemua_(tb);
     data.id = pid;
@@ -4767,13 +4836,31 @@ function getClientData(params) {
   const progres = {};
   const sctx = mxStudioKonteks_();
   myProjects.forEach(p => { const id = String(p['ID']), kel = mxPunyaBagian_(km, id); progres[id] = mxProgresProyek_(p, kel ? rabSemua : rab, lapDesign, sctx, kel ? mxAnggota_(km, id) : null); if (kel) progres[id].grup = mxRingkasGrup_(km, id, rabSemua); });
+  // Nilai RAB (harga jual) per kelompok, hanya kalau semua item proyek sudah berisi harga jual (17 Des 2026).
+  // Harga per item tidak pernah dikirim ke klien; selama masih ada harga pokok, nilai tidak dikirim sama sekali.
+  const belumJual = mxBelumHargaJual_(rabSemua), nilaiRab = {};
+  myProjects.forEach(p => { nilaiRab[String(p['ID'])] = { siap: true, total: 0, kelompok: {} }; });
+  rab.forEach(r => {
+    const x = nilaiRab[String(r['Project_ID'])]; if (!x) return;
+    if (belumJual[String(r['ID'])]) x.siap = false;
+    const t = mxNum_(r['Total']), k = String(r['KelompokPekerjaan'] || '').trim() || 'Lainnya';
+    x.total += t; x.kelompok[k] = (x.kelompok[k] || 0) + t;
+  });
+  Object.keys(nilaiRab).forEach(id => {
+    const x = nilaiRab[id];
+    if (!x.siap || !(x.total > 0)) { nilaiRab[id] = { siap: false }; return; }
+    x.total = Math.round(x.total); Object.keys(x.kelompok).forEach(k => { x.kelompok[k] = Math.round(x.kelompok[k]); });
+  });
+  const RAB_KLIEN = ['ID', 'Project_ID', 'KelompokPekerjaan', 'NamaItem', 'Volume', 'Satuan', 'Bobot', 'Realisasi'];
+  const rabKlien = rab.map(r => { const o = {}; RAB_KLIEN.forEach(k => { if (r[k] !== undefined) o[k] = r[k]; }); return o; });
 
   return response({
     status: 'ok',
     data: {
       access: acc,
       projects: myProjects,
-      rab: rab,
+      rab: rabKlien,
+      nilaiRab: nilaiRab,
       lapDesign: lapDesign,
       lapBuild: lapBuild,
       meetings: meetings,

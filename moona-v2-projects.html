@@ -405,6 +405,10 @@ select.pm-st option{background:#fff;color:var(--text)}
 .rp-tabel tr.t td{font-weight:700;border-top:1.5px solid var(--border2);border-bottom:0}
 .rp-tabel .kosong{color:var(--text3);font-weight:500}
 .rp-tabel input{width:118px;text-align:right;min-height:34px;padding:5px 8px;font-size:13px}
+.rp-tabel tr.hj-belum td{background:#FFFAF0}
+.hj-pill{display:inline-block;margin-left:4px;padding:1px 7px;border-radius:99px;background:var(--amber-bg);color:var(--amber);font-size:10.5px;font-weight:700;vertical-align:1px;white-space:nowrap}
+.hj-ok{margin-left:4px;min-height:28px;padding:2px 9px;border:1px solid var(--border);border-radius:99px;background:#fff;font:inherit;font-size:11px;font-weight:600;color:var(--text2);cursor:pointer;white-space:nowrap}
+.hj-ok.on{background:var(--green-bg);border-color:transparent;color:var(--green)}
 .rp-aksi{display:inline-flex;gap:4px;align-items:center}
 .rp-aksi button{border:0;background:none;padding:4px 6px;border-radius:6px;cursor:pointer;font:inherit;font-size:12px;font-weight:600;color:var(--text2)}
 .rp-aksi button:hover{background:#E8EEF7;color:var(--text)}
@@ -580,7 +584,7 @@ select.pm-st option{background:#fff;color:var(--text)}
           <div style="font-size:15px;font-weight:700">RAB &amp; RAP</div>
           <div style="font-size:12.5px;color:var(--text3);margin-top:2px">RAB = harga jual ke klien (nilai kontrak). RAP = harga pokok (HPP) rencana. Progres diambil dari laporan lapangan yang disetujui.</div>
         </div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-sm kelola" id="btn-isi-rap" onclick="modeRap(true)" style="display:none">Isi RAP</button><button class="btn btn-sm btn-primary kelola" onclick="openRABForm()">+ Item RAB</button></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-sm kelola" id="btn-isi-jual" onclick="modeJual(true)" style="display:none">Isi harga jual</button><button class="btn btn-sm kelola" id="btn-isi-rap" onclick="modeRap(true)" style="display:none">Isi RAP</button><button class="btn btn-sm btn-primary kelola" onclick="openRABForm()">+ Item RAB</button></div>
       </div>
       <div id="rab-isi"></div>
     </div>
@@ -1875,7 +1879,7 @@ async function loadProjects(){
     renderDaftar();
     if(selectedId&&document.getElementById('v-detail').style.display!=='none'){
       const prj=projects.find(x=>p(x,'ID')===selectedId);
-      if(prj){renderDetailHead(prj);const t=document.querySelector('#dp-tabs .dtab.active');if(t&&!RAP_MODE)switchDTab(t.dataset.t,t);}
+      if(prj){renderDetailHead(prj);const t=document.querySelector('#dp-tabs .dtab.active');if(t&&!RAP_MODE&&!JUAL_MODE)switchDTab(t.dataset.t,t);}
       else tampilDaftar();
     }
   }catch(e){document.getElementById('pm-tabel').innerHTML='<div class="empty">Gagal memuat data.</div>';}
@@ -2114,7 +2118,7 @@ function renderDaftar(){
 function selectProj(id,opsi){
   const pr=projects.find(x=>p(x,'ID')===id);if(!pr)return;
   opsi=opsi||{};
-  selectedId=id;RAP_MODE=false;RAP_UBAH={};
+  selectedId=id;RAP_MODE=false;RAP_UBAH={};JUAL_MODE=false;JUAL_UBAH={};JUAL_OK={};
   document.getElementById('v-daftar').style.display='none';
   document.getElementById('v-detail').style.display='block';
   const url='moona-v2-projects.html?project='+encodeURIComponent(id);
@@ -2330,9 +2334,13 @@ function renderTugasRingkas(){
 // RAP (harga pokok per item) hanya untuk Owner, Manajer Operasional, Finance, dan Estimator (dicek juga di server).
 let RAP={},RAP_MODE=false,RAP_UBAH={};
 const BOLEH_RAP=!!S&&['Owner','OperasionalManager','Finance','Estimator'].indexOf(S.role)>=0;
+// Harga jual (17 Des 2026): RAB proyek build dulu berisi harga pokok; harga itu sudah disalin ke RAP dan Manops mengisi
+// ulang RAB dengan harga jual per item. JUAL_BELUM = item yang masih berisi angka lama (dari server, getRap.belumJual).
+let JUAL_BELUM={},JUAL_MODE=false,JUAL_UBAH={},JUAL_OK={};
+const BOLEH_JUAL=!!S&&['Owner','OperasionalManager','Estimator'].indexOf(S.role)>=0;
 async function muatRap(segar){
   if(!BOLEH_RAP)return;
-  try{const d=await (await fetch(API+'?action=getRap',segar?{cache:'no-store'}:undefined)).json();if(d.status==='ok'&&d.data&&typeof d.data==='object'&&!Array.isArray(d.data))RAP=d.data;}catch(e){}
+  try{const d=await (await fetch(API+'?action=getRap',segar?{cache:'no-store'}:undefined)).json();if(d.status==='ok'&&d.data&&typeof d.data==='object'&&!Array.isArray(d.data)){RAP=d.data;JUAL_BELUM=(d.belumJual&&typeof d.belumJual==='object')?d.belumJual:{};}}catch(e){}
 }
 function rapHitung(items){
   const o={rab:0,rapIsi:0,rabIsi:0,n:items.length,isi:0,pasang:0,hpp:0};
@@ -2340,12 +2348,15 @@ function rapHitung(items){
     if(RAP[id]!==undefined){const pk=(parseFloat(p(r,'Volume'))||0)*Number(RAP[id]);o.isi++;o.rapIsi+=pk;o.rabIsi+=jual;o.hpp+=pk*re;}});
   return o;
 }
-function modeRap(on){RAP_MODE=on;RAP_UBAH={};renderRAB();}
+function modeRap(on){RAP_MODE=on;RAP_UBAH={};if(on){JUAL_MODE=false;JUAL_UBAH={};JUAL_OK={};}renderRAB();}
+function modeJual(on){JUAL_MODE=on;JUAL_UBAH={};JUAL_OK={};if(on){RAP_MODE=false;RAP_UBAH={};}renderRAB();}
+function okJual(id){JUAL_OK[id]=!JUAL_OK[id];renderRAB();}
 function renderRAB(){
   const el=document.getElementById('rab-isi'),items=rabData.filter(r=>p(r,'Project_ID')===selectedId);
   const bEdit=S&&['Owner','OperasionalManager','StudioHead','Estimator'].indexOf(S.role)>=0&&KELOLA_PM;
-  const btn=document.getElementById('btn-isi-rap');if(btn)btn.style.display=BOLEH_RAP&&items.length&&!RAP_MODE?'':'none';
-  if(!items.length){RAP_MODE=false;el.innerHTML='<div class="empty">Belum ada item RAB. Klik "+ Item RAB" untuk mulai.</div>';return;}
+  const btn=document.getElementById('btn-isi-rap');if(btn)btn.style.display=BOLEH_RAP&&items.length&&!RAP_MODE&&!JUAL_MODE?'':'none';
+  const bJ=document.getElementById('btn-isi-jual');if(bJ)bJ.style.display=BOLEH_JUAL&&KELOLA_PM&&items.length&&!RAP_MODE&&!JUAL_MODE?'':'none';
+  if(!items.length){RAP_MODE=false;JUAL_MODE=false;el.innerHTML='<div class="empty">Belum ada item RAB. Klik "+ Item RAB" untuk mulai.</div>';return;}
   const pr=projects.find(x=>p(x,'ID')===selectedId)||{},o=rapHitung(items),ks=KS&&KS.proyek[selectedId],g=progOf(selectedId);
   const bagN=KEL.isBagian(selectedId),fam=KEL.bagianDari(selectedId).length>0,awal=parseFloat(p(pr,'NilaiKontrak'))||0;
   const totAdd=addendumAktif(selectedId).reduce((s2,a)=>s2+(Number(p(a,'Nilai'))||0),0);
@@ -2364,8 +2375,11 @@ function renderRAB(){
   if(!BOLEH_RAP)h+=t('Jumlah item',String(o.n),'Item pekerjaan di RAB');
   h+='</div>';
   if(BOLEH_RAP&&o.isi&&ks){const sel=ks.biaya-o.hpp;if(o.isi===o.n&&o.hpp>0)h+='<div class="pm-alert '+(sel>o.hpp*0.15?'bad':sel>0?'warn':'ok')+'" style="margin:0 0 14px">Biaya nyata '+rpPenuh(ks.biaya)+(sel>0?', lebih tinggi '+rpPenuh(sel):', lebih hemat '+rpPenuh(-sel))+' dari HPP yang semestinya terpakai di progres '+persen(g.build)+'.</div>';}
+  const nBelum=items.filter(r=>JUAL_BELUM[p(r,'ID')]).length,famBelum=fam?KEL.bagianDari(selectedId).reduce((s2,b)=>s2+rabData.filter(r=>p(r,'Project_ID')===b&&JUAL_BELUM[p(r,'ID')]).length,0):0;
+  if(BOLEH_RAP&&!JUAL_MODE&&(nBelum||famBelum))h+='<div class="pm-alert warn" style="margin:0 0 12px" id="hj-peringatan">'+(nBelum?'<b>'+nBelum+' dari '+items.length+' item</b> RAB di kartu ini masih berisi harga pokok (sudah disalin ke RAP 17 Des). ':'')+(famBelum?'Di bagian-bagian proyek ini masih ada <b>'+famBelum+' item</b> berisi harga pokok. ':'')+'Isi harga jualnya supaya nilai, margin, dan progres benar. Portal klien baru menampilkan nilai pekerjaan setelah semua item proyek berisi harga jual.'+(nBelum&&BOLEH_JUAL&&KELOLA_PM?' <button class="pm-link" type="button" onclick="modeJual(true)">Isi harga jual</button>':'')+'</div>';
+  if(JUAL_MODE)h+='<div class="rp-alat" id="hj-alat"><span>Ketik harga jual per item. Item bertanda <b>harga pokok</b> masih berisi angka lama; kalau harganya memang sudah benar, klik <b>✓ Benar</b>.</span><span style="flex:1"></span><button class="btn btn-sm" type="button" onclick="modeJual(false)">Batal</button><button class="btn btn-sm btn-primary" type="button" id="hj-simpan" onclick="simpanJual()">Simpan harga jual</button></div>';
   if(RAP_MODE)h+='<div class="rp-alat"><span>Isi cepat: RAP =</span><input class="form-input" id="rp-persen" type="number" min="1" max="100" value="'+(100-((KS&&KS.targetMargin)||25))+'" aria-label="Persen dari RAB"><span>% dari harga RAB</span><button class="btn btn-sm" type="button" onclick="isiCepatRap()">Isi item yang kosong</button><span style="flex:1"></span><button class="btn btn-sm" type="button" onclick="modeRap(false)">Batal</button><button class="btn btn-sm btn-primary" type="button" id="rp-simpan" onclick="simpanRap()">Simpan RAP</button></div>';
-  const kol=BOLEH_RAP?9:6,nKol=5+(BOLEH_RAP?3:0)+(bEdit&&!RAP_MODE?1:0);
+  const kol=BOLEH_RAP?9:6,nKol=5+(BOLEH_RAP?3:0)+(bEdit&&!RAP_MODE&&!JUAL_MODE?1:0);
   // Ada item addendum → RAB terbagi "Pekerjaan utama (kontrak awal)" + tiap addendum
   const adds=addendumOf(KEL.indukDari(selectedId)),seksi=[];
   if(items.some(r=>p(r,'Addendum_ID'))){
@@ -2373,7 +2387,7 @@ function renderRAB(){
     adds.forEach(a=>{const it=items.filter(r=>p(r,'Addendum_ID')===p(a,'ID'));if(it.length)seksi.push({judul:'Addendum '+p(a,'Nomor')+' · '+fmtDate(p(a,'Tanggal'))+' · '+rpTanda(p(a,'Nilai'))+(p(a,'Status')==='Batal'?' (batal)':''),add:p(a,'ID'),items:it});});
     const lain=items.filter(r=>p(r,'Addendum_ID')&&!adds.some(a=>p(a,'ID')===p(r,'Addendum_ID')));if(lain.length)seksi.push({judul:'Addendum lain',add:'',items:lain});
   }else seksi.push({judul:'',add:'',items});
-  h+='<div style="overflow-x:auto"><table class="rp-tabel"><thead><tr><th>Item pekerjaan</th><th class="n">Volume</th><th class="n">RAB / sat</th><th class="n">Total RAB</th>'+(BOLEH_RAP?'<th class="n">RAP / sat</th><th class="n">Total RAP</th><th class="n">Margin</th>':'')+'<th>Progres</th>'+(bEdit&&!RAP_MODE?'<th></th>':'')+'</tr></thead><tbody>';
+  h+='<div style="overflow-x:auto"><table class="rp-tabel"><thead><tr><th>Item pekerjaan</th><th class="n">Volume</th><th class="n">RAB / sat</th><th class="n">Total RAB</th>'+(BOLEH_RAP?'<th class="n">RAP / sat</th><th class="n">Total RAP</th><th class="n">Margin</th>':'')+'<th>Progres</th>'+(bEdit&&!RAP_MODE&&!JUAL_MODE?'<th></th>':'')+'</tr></thead><tbody>';
   seksi.forEach(sk=>{
   if(sk.judul)h+='<tr class="rp-seksi"><td colspan="'+nKol+'">'+esc(sk.judul)+'</td></tr>';
   if(!sk.items.length)return;
@@ -2381,16 +2395,18 @@ function renderRAB(){
   urut.forEach(k=>{
     const x=rapHitung(grup[k]),ks2=esc(JSON.stringify(k)),ka=esc(JSON.stringify(sk.add));
     h+='<tr class="g"><td colspan="3">'+esc(k)+'</td><td class="n">'+rpPenuh(x.rab)+'</td>'+(BOLEH_RAP?'<td></td><td class="n">'+(x.isi?rpPenuh(x.rapIsi):'<span class="kosong">–</span>')+'</td><td class="n">'+(x.isi&&x.rabIsi?persen((x.rabIsi-x.rapIsi)/x.rabIsi*100,0):'')+'</td>':'')+'<td>'+(x.rab?persen(x.pasang/x.rab*100):'')+'</td>'+
-      (bEdit&&!RAP_MODE?'<td class="n"><span class="rp-aksi"><button type="button" onclick="openAddItemToKelompok('+ks2+','+ka+')">+ Item</button><button type="button" onclick="openRenameKelompok('+ks2+')">Ubah nama</button><button type="button" class="hapus" onclick="confirmDeleteKelompok('+ks2+')">Hapus</button></span></td>':'')+'</tr>';
+      (bEdit&&!RAP_MODE&&!JUAL_MODE?'<td class="n"><span class="rp-aksi"><button type="button" onclick="openAddItemToKelompok('+ks2+','+ka+')">+ Item</button><button type="button" onclick="openRenameKelompok('+ks2+')">Ubah nama</button><button type="button" class="hapus" onclick="confirmDeleteKelompok('+ks2+')">Hapus</button></span></td>':'')+'</tr>';
     grup[k].forEach(r=>{
       const id=p(r,'ID'),vol=parseFloat(p(r,'Volume'))||0,jual=parseFloat(p(r,'Total'))||0,re=parseFloat(p(r,'Realisasi'))||0,hg=RAP_UBAH[id]!==undefined?RAP_UBAH[id]:RAP[id],ada=hg!==undefined&&hg!=='',pk=ada?vol*Number(hg):0;
-      h+='<tr><td style="font-weight:600;min-width:150px">'+esc(p(r,'NamaItem'))+'</td><td class="n">'+esc(p(r,'Volume'))+' '+esc(p(r,'Satuan'))+'</td><td class="n">'+rpPenuh(p(r,'HargaSatuan'))+'</td><td class="n">'+rpPenuh(jual)+'</td>';
-      if(BOLEH_RAP)h+='<td class="n">'+(RAP_MODE?'<input class="form-input" inputmode="numeric" data-rap="'+esc(id)+'" data-vol="'+vol+'" data-jual="'+jual+'" value="'+(ada?Number(hg).toLocaleString('id-ID'):'')+'" aria-label="RAP per '+esc(p(r,'Satuan'))+' '+esc(p(r,'NamaItem'))+'">':(ada?rpPenuh(hg):'<span class="kosong">–</span>'))+'</td><td class="n" data-rt="'+esc(id)+'">'+(ada?rpPenuh(pk):'<span class="kosong">–</span>')+'</td><td class="n" data-rm="'+esc(id)+'">'+(ada&&jual?'<span style="color:'+(pk>jual?'var(--red)':'inherit')+'">'+persen((jual-pk)/jual*100,0)+'</span>':'')+'</td>';
-      h+='<td><div class="pm-progres" style="min-width:104px">'+bar(re)+'<b>'+persen(re)+'</b></div></td>'+(bEdit&&!RAP_MODE?'<td class="n"><span class="rp-aksi"><button type="button" onclick="openEditRAB(\''+esc(id)+'\')">Ubah</button><button type="button" class="hapus" onclick="confirmDeleteItem(\''+esc(id)+'\')">Hapus</button></span></td>':'')+'</tr>';
+      const hjU=JUAL_UBAH[id],hjBerubah=hjU!==undefined&&hjU!==''&&Number(hjU)!==(parseFloat(p(r,'HargaSatuan'))||0),masihPokok=BOLEH_RAP&&JUAL_BELUM[id]&&!JUAL_OK[id]&&!hjBerubah;
+      const hjNilai=hjU!==undefined?hjU:(parseFloat(p(r,'HargaSatuan'))||0),jualTampil=JUAL_MODE?(hjU===''?0:vol*Number(hjNilai)):jual;
+      h+='<tr'+(masihPokok?' class="hj-belum"':'')+'><td style="font-weight:600;min-width:150px">'+esc(p(r,'NamaItem'))+(masihPokok?' <span class="hj-pill">harga pokok</span>':'')+(JUAL_MODE&&JUAL_BELUM[id]&&!hjBerubah?' <button type="button" class="hj-ok'+(JUAL_OK[id]?' on':'')+'" data-hj-ok="'+esc(id)+'" onclick="okJual(\''+esc(id)+'\')">'+(JUAL_OK[id]?'✓ Sudah benar':'✓ Benar')+'</button>':'')+'</td><td class="n">'+esc(p(r,'Volume'))+' '+esc(p(r,'Satuan'))+'</td><td class="n">'+(JUAL_MODE?'<input class="form-input" inputmode="numeric" data-hj="'+esc(id)+'" data-vol="'+vol+'" data-pokok="'+(ada?Number(hg)*vol:'')+'" value="'+(hjNilai===''?'':Number(hjNilai).toLocaleString('id-ID'))+'" aria-label="Harga jual per '+esc(p(r,'Satuan'))+' '+esc(p(r,'NamaItem'))+'">':rpPenuh(p(r,'HargaSatuan')))+'</td><td class="n" data-ht="'+esc(id)+'">'+rpPenuh(jualTampil)+'</td>';
+      if(BOLEH_RAP)h+='<td class="n">'+(RAP_MODE?'<input class="form-input" inputmode="numeric" data-rap="'+esc(id)+'" data-vol="'+vol+'" data-jual="'+jual+'" value="'+(ada?Number(hg).toLocaleString('id-ID'):'')+'" aria-label="RAP per '+esc(p(r,'Satuan'))+' '+esc(p(r,'NamaItem'))+'">':(ada?rpPenuh(hg):'<span class="kosong">–</span>'))+'</td><td class="n" data-rt="'+esc(id)+'">'+(ada?rpPenuh(pk):'<span class="kosong">–</span>')+'</td><td class="n" data-rm="'+esc(id)+'">'+(ada&&jualTampil?'<span style="color:'+(pk>jualTampil?'var(--red)':'inherit')+'">'+persen((jualTampil-pk)/jualTampil*100,0)+'</span>':'')+'</td>';
+      h+='<td><div class="pm-progres" style="min-width:104px">'+bar(re)+'<b>'+persen(re)+'</b></div></td>'+(bEdit&&!RAP_MODE&&!JUAL_MODE?'<td class="n"><span class="rp-aksi"><button type="button" onclick="openEditRAB(\''+esc(id)+'\')">Ubah</button><button type="button" class="hapus" onclick="confirmDeleteItem(\''+esc(id)+'\')">Hapus</button></span></td>':'')+'</tr>';
     });
   });
   });
-  h+='<tr class="t"><td colspan="3">Total</td><td class="n">'+rpPenuh(o.rab)+'</td>'+(BOLEH_RAP?'<td></td><td class="n">'+(o.isi?rpPenuh(o.rapIsi):'–')+'</td><td class="n">'+(o.rabIsi?persen((o.rabIsi-o.rapIsi)/o.rabIsi*100,1):'')+'</td>':'')+'<td>'+persen(fam?progresSendiri(selectedId):(g.build||0))+'</td>'+(bEdit&&!RAP_MODE?'<td></td>':'')+'</tr></tbody></table></div>';
+  h+='<tr class="t"><td colspan="3">Total</td><td class="n">'+rpPenuh(o.rab)+'</td>'+(BOLEH_RAP?'<td></td><td class="n">'+(o.isi?rpPenuh(o.rapIsi):'–')+'</td><td class="n">'+(o.rabIsi?persen((o.rabIsi-o.rapIsi)/o.rabIsi*100,1):'')+'</td>':'')+'<td>'+persen(fam?progresSendiri(selectedId):(g.build||0))+'</td>'+(bEdit&&!RAP_MODE&&!JUAL_MODE?'<td></td>':'')+'</tr></tbody></table></div>';
   el.innerHTML=h;
 }
 document.addEventListener('input',e=>{
@@ -2399,6 +2415,31 @@ document.addEventListener('input',e=>{
   RAP_UBAH[id]=v;const a=document.querySelector('[data-rt="'+id+'"]'),b=document.querySelector('[data-rm="'+id+'"]');
   a.innerHTML=v===''?'<span class="kosong">–</span>':rpPenuh(pk);b.innerHTML=v===''||!jual?'':'<span style="color:'+(pk>jual?'var(--red)':'inherit')+'">'+persen((jual-pk)/jual*100,0)+'</span>';
 });
+document.addEventListener('input',e=>{
+  const el=e.target;if(!el.matches||!el.matches('[data-hj]'))return;
+  moonaFormatInputAngka(el);const id=el.dataset.hj,v=el.value===''?'':moonaBacaAngka(el.value),tot=v===''?0:v*Number(el.dataset.vol),pk=el.dataset.pokok===''?null:Number(el.dataset.pokok);
+  JUAL_UBAH[id]=v;const a=document.querySelector('[data-ht="'+id+'"]'),b=document.querySelector('[data-rm="'+id+'"]');
+  if(a)a.innerHTML=rpPenuh(tot);if(b)b.innerHTML=pk===null||!tot?'':'<span style="color:'+(pk>tot?'var(--red)':'inherit')+'">'+persen((tot-pk)/tot*100,0)+'</span>';
+  const tr=el.closest('tr');if(tr&&JUAL_BELUM[id]){const r=rabData.find(x=>p(x,'ID')===id),beda=v!==''&&Number(v)!==(parseFloat(p(r||{},'HargaSatuan'))||0);tr.classList.toggle('hj-belum',!beda&&!JUAL_OK[id]);const pill=tr.querySelector('.hj-pill'),ok=tr.querySelector('.hj-ok');if(pill)pill.style.display=beda?'none':'';if(ok)ok.style.display=beda?'none':'';}
+});
+async function simpanJual(){
+  const items=[],kosong=[];
+  rabData.filter(r=>p(r,'Project_ID')===selectedId).forEach(r=>{
+    const id=p(r,'ID'),lama=parseFloat(p(r,'HargaSatuan'))||0,u=JUAL_UBAH[id];
+    if(u==='')kosong.push(p(r,'NamaItem'));
+    else if(u!==undefined&&Number(u)!==lama)items.push({rabId:id,harga:Number(u)});
+    else if(JUAL_OK[id])items.push({rabId:id,harga:lama});
+  });
+  if(kosong.length){showToast('Harga jual belum diisi: '+kosong.slice(0,3).join(', ')+(kosong.length>3?' dan '+(kosong.length-3)+' lainnya':''));return;}
+  if(!items.length){modeJual(false);return;}
+  const b=document.getElementById('hj-simpan');b.disabled=true;b.textContent='Menyimpan…';
+  try{
+    const d=await (await fetch(API,{method:'POST',body:JSON.stringify({action:'simpanHargaJual',projectId:selectedId,items})})).json();
+    if(d.status!=='ok')throw new Error(/tidak dikenal/i.test(d.message||'')?'Server belum versi terbaru':d.message);
+    items.forEach(x=>{const r=rabData.find(y=>p(y,'ID')===x.rabId);if(r){r.HargaSatuan=x.harga;r.Total=(parseFloat(p(r,'Volume'))||0)*x.harga;}delete JUAL_BELUM[x.rabId];});
+    JUAL_MODE=false;JUAL_UBAH={};JUAL_OK={};showToast('Harga jual tersimpan: '+items.length+' item');renderRAB();loadProjects();
+  }catch(e){b.disabled=false;b.textContent='Simpan harga jual';showToast('Gagal: '+moonaPesanError(e));}
+}
 function isiCepatRap(){
   const ps=Number(document.getElementById('rp-persen').value);if(!(ps>0&&ps<=100)){showToast('Isi persen 1 sampai 100');return;}
   let n=0;rabData.filter(r=>p(r,'Project_ID')===selectedId).forEach(r=>{const id=p(r,'ID'),kini=RAP_UBAH[id]!==undefined?RAP_UBAH[id]:RAP[id];if(kini===undefined||kini===''){RAP_UBAH[id]=Math.round((parseFloat(p(r,'HargaSatuan'))||0)*ps/100);n++;}});
