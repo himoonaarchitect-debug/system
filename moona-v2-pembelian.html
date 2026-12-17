@@ -71,12 +71,16 @@ textarea.form-input{min-height:70px;resize:vertical}
 .form-err:empty{display:none}
 .it-row{display:grid;grid-template-columns:minmax(0,2fr) 84px 84px minmax(0,1fr) 36px;gap:6px;margin-bottom:6px;align-items:center}
 .it-row.upah{grid-template-columns:minmax(0,2fr) 84px minmax(0,1fr) 36px}
+.it-row.upah.tanpa-harga{grid-template-columns:minmax(0,2fr) 84px 36px}
+.upah-in{width:130px;min-height:34px;padding:5px 8px;text-align:right;font-variant-numeric:tabular-nums}
+.upah-hint{font-size:11.5px;color:var(--text3);margin-top:2px}
 .it-x{width:36px;height:36px;border:1px solid var(--border);border-radius:8px;background:#fff;cursor:pointer;color:var(--text2)}
 .it-head{font-size:11.5px;color:var(--text3);font-weight:600}
 .it-total{font-weight:700;text-align:right;margin-top:6px}
 .chk{display:flex;align-items:center;gap:8px;font-size:13.5px;cursor:pointer;min-height:36px}
 .chk input{width:18px;height:18px;flex-shrink:0}
 #m-form .chk{margin-bottom:10px}
+.chk[hidden]{display:none}
 .berkas{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
 .berkas button{font:inherit;font-size:12.5px;padding:6px 10px;border:1px solid var(--border);border-radius:8px;background:#F7F9FC;cursor:pointer;color:var(--blue)}
 .d-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px 16px;margin-bottom:14px}
@@ -102,6 +106,9 @@ textarea.form-input{min-height:70px;resize:vertical}
   .it-row>:nth-child(1){grid-area:n}.it-row>:nth-child(2){grid-area:v}.it-row>:nth-child(3){grid-area:s}.it-row>:nth-child(4){grid-area:h}.it-row>:nth-child(5){grid-area:x;justify-self:end}
   .it-row.upah{grid-template-columns:1fr 1fr 40px;grid-template-areas:"n n n" "v h x"}
   .it-row.upah>:nth-child(1){grid-area:n}.it-row.upah>:nth-child(2){grid-area:v}.it-row.upah>:nth-child(3){grid-area:h}.it-row.upah>:nth-child(4){grid-area:x}
+  .it-row.upah.tanpa-harga{grid-template-columns:1fr 40px;grid-template-areas:"n n" "v x"}
+  .it-row.upah.tanpa-harga>:nth-child(3){grid-area:x}
+  .upah-in{width:110px}
   .it-head{display:none}
   .modal-overlay{padding:0}
   .modal,.modal.lebar{max-width:none;min-height:100vh;border-radius:0}
@@ -172,17 +179,22 @@ const pbById = id => D.pembelian.find(x => x.ID === id);
 function warna(st) { return { [ST.ops]: 'amber', [ST.owner]: 'amber', [ST.ok]: 'blue', [ST.selesai]: 'green', [ST.tolak]: 'red', 'Menunggu verifikasi': 'amber', 'Diterima': 'green', 'Ditolak': 'red', 'Menunggu rilis': 'amber', 'Dirilis': 'green', 'Aktif': 'blue', 'Batal': '' }[st] || ''; }
 const pill = st => '<span class="pill ' + warna(st) + '">' + esc(st) + '</span>';
 function pembayaranPO(id) { return D.pembayaran.filter(b => b.Pembelian_ID === id); }
+function upahTerakhir(tukangId, kecuali) {
+  for (const p of D.pembelian) { if (p.Jenis !== 'Upah tukang' || p.ID === kecuali || ![ST.owner, ST.ok, ST.selesai].includes(p.Status)) continue; const it = p.Items.find(x => x.tukangId === tukangId && x.harga != null); if (it) return { harga: it.harga, no: p.NoPO || p.NoPR }; }
+  return null;
+}
 function langkah(pb) {
   const s = D.saya, u = pb.uang || {}, upah = pb.Jenis === 'Upah tukang', tot = Number(pb.Total) || 0;
   const menungguRilis = pembayaranPO(pb.ID).some(b => b.Status === 'Menunggu rilis');
   switch (pb.Status) {
     case ST.draf: return { t: 'Lengkapi harga & pemasok, lalu ajukan', saya: s.pembuat };
     case ST.tolak: return { t: 'Ditolak: perbaiki lalu ajukan ulang', saya: s.pembuat };
-    case ST.ops: return { t: 'Menunggu acc Manops', saya: s.accPo };
+    case ST.ops: return { t: upah && !tot ? 'Menunggu Nuli mengisi upah & acc' : 'Menunggu acc Manops', saya: s.accPo };
     case ST.owner: return { t: 'Menunggu acc Owner', saya: s.owner };
     case ST.batal: return { t: 'Dibatalkan', saya: false };
     case ST.selesai: return { t: menungguRilis ? 'Menunggu rilis pembayaran' : 'Selesai', saya: menungguRilis && s.perilis };
   }
+  if (pb.upahTertutup) return { t: 'Disetujui, dibayar lewat Finance', saya: false };
   if (menungguRilis) return { t: 'Pembayaran menunggu rilis', saya: s.perilis };
   if (pb.BayarDulu === 'Ya' && !u.uangMuka && !u.umMenunggu && !u.faktur) return { t: 'Pemasok minta dibayar dulu (maker)', saya: s.maker };
   if (u.menungguVerif) return { t: 'Verifikasi dokumentasi barang sampai', saya: s.verifikasi };
@@ -245,11 +257,11 @@ function renderUang(el) {
   el.innerHTML = h;
 }
 function renderPemasok(el) {
-  const s = D.saya, boleh = s.keu || s.tarif || s.role === 'OperasionalManager';
+  const s = D.saya, boleh = s.keu || s.tarif;
   const urut = D.pemasok.slice().sort((a, b) => (a.Jenis + a.Nama).localeCompare(b.Jenis + b.Nama));
   el.innerHTML = '<div class="pb-filter">' + (boleh ? '<button class="btn btn-primary" type="button" data-aksi="pemasok-baru">+ Pemasok / tukang</button>' : '') + '</div><div class="card" style="overflow-x:auto">' +
-    (urut.length ? '<table class="tbl"><thead><tr><th>Nama</th><th>Jenis</th><th>Kontak</th><th class="n">Tarif harian</th>' + (s.keu ? '<th>Rekening</th>' : '') + '<th>Status</th><th></th></tr></thead><tbody>' +
-      urut.map(p => '<tr><td><b>' + esc(p.Nama) + '</b>' + (p.Keahlian ? '<div class="pb-sub">' + esc(p.Keahlian) + '</div>' : '') + '</td><td>' + esc(p.Jenis) + '</td><td>' + esc(p.Kontak || '–') + '</td><td class="n">' + (p.Jenis === 'Tukang' ? (Number(p.TarifHarian) ? rp(p.TarifHarian) : '<span class="pill amber">Belum diatur</span>') : '–') + '</td>' +
+    (urut.length ? '<table class="tbl"><thead><tr><th>Nama</th><th>Jenis</th><th>Kontak</th>' + (s.lihatUpah ? '<th class="n">Upah terakhir</th>' : '') + (s.keu ? '<th>Rekening</th>' : '') + '<th>Status</th><th></th></tr></thead><tbody>' +
+      urut.map(p => '<tr><td><b>' + esc(p.Nama) + '</b>' + (p.Keahlian ? '<div class="pb-sub">' + esc(p.Keahlian) + '</div>' : '') + '</td><td>' + esc(p.Jenis) + '</td><td>' + esc(p.Kontak || '–') + '</td>' + (s.lihatUpah ? '<td class="n">' + (p.Jenis === 'Tukang' ? (upahTerakhir(p.ID) ? rp(upahTerakhir(p.ID).harga) + '/hari' : '–') : '–') + '</td>' : '') +
         (s.keu ? '<td>' + (p.NoRek ? esc(p.Bank + ' ' + p.NoRek) + '<div class="pb-sub">a.n. ' + esc(p.AtasNama) + '</div>' : '–') + '</td>' : '') + '<td>' + (p.Aktif === 'FALSE' ? pill('Nonaktif') : '<span class="pill green">Aktif</span>') + '</td><td class="n">' + (boleh ? '<button class="btn btn-sm" type="button" data-pemasok="' + esc(p.ID) + '">Ubah</button>' : '') + '</td></tr>').join('') + '</tbody></table>'
       : '<div class="empty">Belum ada pemasok / tukang.' + (boleh ? ' Tambahkan dulu sebelum membuat PO.' : '') + '</div>') + '</div>';
 }
@@ -281,14 +293,19 @@ function bukaDoc(id, diam) {
   const l = langkah(p);
   let h = '<div class="pb-langkah' + (l.saya ? ' saya' : '') + '" style="margin-bottom:12px">Langkah berikutnya: ' + esc(l.t) + '</div>';
   if (p.Status === ST.tolak) h += '<div class="card" style="padding:10px 12px;background:var(--red-bg);border-color:#F5C2C2;color:var(--red);margin-bottom:12px">Ditolak ' + esc(p.DitolakOleh) + ': ' + esc(p.AlasanTolak) + '</div>';
-  h += '<div class="d-grid"><div><div class="d-l">Jenis</div><div class="d-v">' + esc(p.Jenis) + '</div></div><div><div class="d-l">Pemasok</div><div class="d-v">' + esc(pm ? pm.Nama + ' (' + pm.Jenis + ')' : 'Belum dipilih') + '</div></div>' +
+  h += '<div class="d-grid"><div><div class="d-l">Jenis</div><div class="d-v">' + esc(p.Jenis) + '</div></div><div><div class="d-l">' + (upah ? 'Penerima pembayaran' : 'Pemasok') + '</div><div class="d-v">' + esc(pm ? pm.Nama + ' (' + pm.Jenis + ')' : 'Belum dipilih') + '</div></div>' +
     '<div><div class="d-l">Dibuat</div><div class="d-v">' + esc(p.DibuatOleh) + ' · ' + esc(moonaFmtDate(p.DibuatPada)) + '</div></div>' + (p.BayarDulu === 'Ya' ? '<div><div class="d-l">Pembayaran</div><div class="d-v">Bayar dulu sebelum dikirim</div></div>' : '') + '</div>';
-  h += '<div style="overflow-x:auto"><table class="tbl"><thead><tr><th>Item</th><th class="n">Volume</th><th class="n">Harga</th><th class="n">Jumlah</th></tr></thead><tbody>' +
-    p.Items.map(it => '<tr><td>' + esc(it.nama) + '</td><td class="n">' + esc(it.volume) + ' ' + esc(it.satuan) + '</td><td class="n">' + (it.harga == null ? '–' : rp(it.harga)) + '</td><td class="n">' + (it.harga == null ? '–' : rp(it.harga * it.volume)) + '</td></tr>').join('') +
-    '<tr><td colspan="3"><b>Total</b></td><td class="n"><b>' + (tot ? rp(tot) : '–') + '</b></td></tr></tbody></table></div>';
+  const isiUpah = upah && s.tarif && ((p.Status === ST.ops && s.accPo) || (p.Status === ST.owner && s.owner));
+  h += '<div style="overflow-x:auto"><table class="tbl"><thead><tr><th>' + (upah ? 'Tukang' : 'Item') + '</th><th class="n">' + (upah ? 'Hari' : 'Volume') + '</th><th class="n">' + (upah ? 'Upah per hari' : 'Harga') + '</th><th class="n">Jumlah</th></tr></thead><tbody>' +
+    p.Items.map((it, i) => { const lalu = isiUpah ? upahTerakhir(it.tukangId, p.ID) : null; return '<tr><td>' + esc(it.nama) + '</td><td class="n">' + esc(it.volume) + ' ' + esc(it.satuan) + '</td><td class="n">' +
+      (isiUpah ? '<input class="form-input upah-in" data-upah="' + i + '" data-vol="' + esc(it.volume) + '" inputmode="numeric" aria-label="Upah per hari ' + esc(it.nama) + '" value="' + (it.harga == null ? '' : Number(it.harga).toLocaleString('id-ID')) + '">' + (lalu ? '<div class="upah-hint">terakhir ' + rp(lalu.harga) + '</div>' : '') : (it.harga == null ? '–' : rp(it.harga))) +
+      '</td><td class="n" data-upah-sub="' + i + '">' + (it.harga == null ? '–' : rp(it.harga * it.volume)) + '</td></tr>'; }).join('') +
+    '<tr><td colspan="3"><b>Total</b></td><td class="n"><b id="d-total">' + (tot ? rp(tot) : '–') + '</b></td></tr></tbody></table></div>';
+  if (p.upahTertutup) h += '<div class="jejak">Upah diisi Nuli saat acc; nilainya hanya terlihat Manops, Finance, dan Owner.</div>';
+  else if (isiUpah) h += '<div class="jejak">Isi upah per hari tiap tukang, lalu setujui. Angka "terakhir" hanya petunjuk dari PO sebelumnya.</div>';
   if (p.Catatan) h += '<div class="jejak">Catatan: ' + esc(p.Catatan) + '</div>';
   if (p.Lampiran.length) h += '<div class="berkas">' + p.Lampiran.map((f, i) => '<button type="button" data-berkas="' + esc(f) + '">Lampiran ' + (i + 1) + '</button>').join('') + '</div>';
-  if ([ST.ok, ST.selesai].includes(p.Status)) h += '<div class="uang"><div><span>Faktur</span><b>' + rp(u.faktur) + '</b></div><div><span>Uang muka</span><b>' + rp(u.sisaUangMuka) + '</b></div><div><span>Sudah dibayar</span><b>' + rp(u.lunas + u.uangMuka) + '</b></div><div><span>Utang</span><b>' + rp(Math.max(0, u.utang - u.lunasMenunggu)) + '</b></div><div><span>Menunggu rilis</span><b>' + rp(u.umMenunggu + u.lunasMenunggu) + '</b></div></div>';
+  if ([ST.ok, ST.selesai].includes(p.Status) && !p.upahTertutup) h += '<div class="uang"><div><span>Faktur</span><b>' + rp(u.faktur) + '</b></div><div><span>Uang muka</span><b>' + rp(u.sisaUangMuka) + '</b></div><div><span>Sudah dibayar</span><b>' + rp(u.lunas + u.uangMuka) + '</b></div><div><span>Utang</span><b>' + rp(Math.max(0, u.utang - u.lunasMenunggu)) + '</b></div><div><span>Menunggu rilis</span><b>' + rp(u.umMenunggu + u.lunasMenunggu) + '</b></div></div>';
   const trs = D.penerimaan.filter(t => t.Pembelian_ID === id);
   if (!upah && [ST.ok, ST.selesai].includes(p.Status)) h += '<div class="sek">Dokumentasi barang sampai</div>' + (trs.length ? trs.map(t => '<div class="card" style="padding:10px 12px;margin-bottom:6px"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><div><b>' + esc(moonaFmtDate(t.Tanggal)) + '</b> · ' + esc(t.DikirimOleh) + (t.Catatan ? '<div class="pb-sub">' + esc(t.Catatan) + '</div>' : '') + (t.AlasanTolak ? '<div class="pb-sub" style="color:var(--red)">Ditolak: ' + esc(t.AlasanTolak) + '</div>' : '') + '</div><div>' + pill(t.Status) + '</div></div>' +
     '<div class="berkas">' + t.Foto.map((f, i) => '<button type="button" data-berkas="' + esc(f) + '">Foto ' + (i + 1) + '</button>').join('') + '</div>' +
@@ -307,7 +324,7 @@ function bukaDoc(id, diam) {
   const tb = [], adaUang = u.faktur > 0 || u.uangMuka + u.umMenunggu + u.lunas + u.lunasMenunggu > 0;
   if (s.pembuat && [ST.draf, ST.tolak].includes(p.Status)) tb.push('<button class="btn btn-primary" type="button" data-aksi="ubah">Lengkapi & ajukan</button>');
   else if (s.pembuat && [ST.ops, ST.owner, ST.ok].includes(p.Status) && !adaUang) tb.push('<button class="btn" type="button" data-aksi="ubah">Ubah PO</button>');
-  if ((p.Status === ST.ops && s.accPo) || (p.Status === ST.owner && s.owner)) tb.push('<button class="btn" type="button" data-aksi="tolak">Tolak</button>', '<button class="btn btn-primary" type="button" data-aksi="acc">Setujui ' + rp(tot) + '</button>');
+  if ((p.Status === ST.ops && s.accPo) || (p.Status === ST.owner && s.owner)) tb.push('<button class="btn" type="button" data-aksi="tolak">Tolak</button>', '<button class="btn btn-primary" type="button" data-aksi="acc" id="d-acc">Setujui' + (tot ? ' ' + rp(tot) : '') + '</button>');
   if (p.Status === ST.ok && !upah && s.pembuat) tb.push('<button class="btn' + (u.diterima ? '' : ' btn-primary') + '" type="button" data-aksi="terima">Kirim dokumentasi barang sampai</button>');
   if ([ST.ok, ST.selesai].includes(p.Status) && s.faktur && (upah || u.diterima) && u.faktur < tot - 0.5) tb.push('<button class="btn btn-primary" type="button" data-aksi="faktur">Buat faktur</button>');
   if (p.Status === ST.ok && s.maker && u.faktur < tot - 0.5) tb.push('<button class="btn" type="button" data-aksi="uangmuka">Bayar dulu / DP</button>');
@@ -368,9 +385,11 @@ function opsiPemasok(jenis, pilih) {
 function barisItem(it, jenis) {
   it = it || {};
   if (jenis === 'Upah tukang') {
-    const t = D.pemasok.filter(p => p.Jenis === 'Tukang' && p.Aktif !== 'FALSE');
-    return '<div class="it-row upah"><select class="form-input" data-f="tukang" aria-label="Tukang"><option value="">Pilih tukang…</option>' + t.map(p => '<option value="' + esc(p.ID) + '" data-tarif="' + (Number(p.TarifHarian) || 0) + '"' + (p.ID === it.tukangId ? ' selected' : '') + '>' + esc(p.Nama) + (Number(p.TarifHarian) ? ' · ' + rp(p.TarifHarian) + '/hari' : ' · tarif belum diatur') + '</option>').join('') + '</select>' +
-      '<input class="form-input" data-f="volume" inputmode="decimal" placeholder="Hari" aria-label="Jumlah hari" value="' + esc(it.volume || '') + '"><div class="pb-sub" data-f="sub" style="text-align:right">–</div><button class="it-x" type="button" data-hapus-item aria-label="Hapus baris">✕</button></div>';
+    const t = D.pemasok.filter(p => p.Jenis === 'Tukang' && p.Aktif !== 'FALSE'), isiUpah = D.saya.tarif;
+    return '<div class="it-row upah' + (isiUpah ? '' : ' tanpa-harga') + '"><select class="form-input" data-f="tukang" aria-label="Tukang"><option value="">Pilih tukang…</option>' + t.map(p => '<option value="' + esc(p.ID) + '"' + (p.ID === it.tukangId ? ' selected' : '') + '>' + esc(p.Nama) + (p.Keahlian ? ' · ' + esc(p.Keahlian) : '') + '</option>').join('') + '</select>' +
+      '<input class="form-input" data-f="volume" inputmode="decimal" placeholder="Hari" aria-label="Jumlah hari" value="' + esc(it.volume || '') + '">' +
+      (isiUpah ? '<input class="form-input" data-f="harga" inputmode="numeric" placeholder="Upah per hari" aria-label="Upah per hari" value="' + (it.harga == null ? '' : Number(it.harga).toLocaleString('id-ID')) + '">' : '') +
+      '<button class="it-x" type="button" data-hapus-item aria-label="Hapus baris">✕</button></div>';
   }
   return '<div class="it-row"><input class="form-input" data-f="nama" placeholder="Nama item" aria-label="Nama item" value="' + esc(it.nama || '') + '"><input class="form-input" data-f="volume" inputmode="decimal" placeholder="Volume" aria-label="Volume" value="' + esc(it.volume || '') + '"><input class="form-input" data-f="satuan" placeholder="Satuan" aria-label="Satuan" value="' + esc(it.satuan || '') + '">' +
     '<input class="form-input" data-f="harga" inputmode="numeric" placeholder="Harga satuan" aria-label="Harga satuan" value="' + (it.harga == null ? '' : Number(it.harga).toLocaleString('id-ID')) + '"><button class="it-x" type="button" data-hapus-item aria-label="Hapus baris">✕</button></div>';
@@ -379,7 +398,7 @@ function bacaItems() {
   const jenis = nilai('f-jenis');
   return Array.from(document.querySelectorAll('#f-items .it-row')).map(r => {
     const g = f => r.querySelector('[data-f="' + f + '"]');
-    if (jenis === 'Upah tukang') return { tukangId: g('tukang').value, volume: Number(g('volume').value.replace(',', '.')) || 0 };
+    if (jenis === 'Upah tukang') { const o = { tukangId: g('tukang').value, volume: Number(g('volume').value.replace(',', '.')) || 0 }; if (g('harga')) { const hu = g('harga').value.trim(); o.harga = hu === '' ? '' : moonaBacaAngka(hu); } return o; }
     const hg = g('harga').value.trim();
     return { nama: g('nama').value.trim(), volume: Number(g('volume').value.replace(',', '.')) || 0, satuan: g('satuan').value.trim(), harga: hg === '' ? '' : moonaBacaAngka(hg) };
   }).filter(x => x.nama || x.tukangId);
@@ -387,10 +406,12 @@ function bacaItems() {
 function hitungTotal() {
   const jenis = nilai('f-jenis'); let t = 0, lengkap = true;
   document.querySelectorAll('#f-items .it-row').forEach(r => {
-    if (jenis === 'Upah tukang') { const s = r.querySelector('[data-f="tukang"]'), o = s.selectedOptions[0], tarif = o ? Number(o.dataset.tarif) || 0 : 0, v = Number(r.querySelector('[data-f="volume"]').value.replace(',', '.')) || 0; r.querySelector('[data-f="sub"]').textContent = tarif && v ? rp(tarif * v) : '–'; t += tarif * v; if (s.value && !tarif) lengkap = false; }
+    if (jenis === 'Upah tukang' && !D.saya.tarif) return;
+    if (jenis === 'Upah tukang') { const h = r.querySelector('[data-f="harga"]').value.trim(), v = Number(r.querySelector('[data-f="volume"]').value.replace(',', '.')) || 0; if (r.querySelector('[data-f="tukang"]').value && h === '') lengkap = false; t += (moonaBacaAngka(h) || 0) * v; }
     else { const h = r.querySelector('[data-f="harga"]').value.trim(), v = Number(r.querySelector('[data-f="volume"]').value.replace(',', '.')) || 0; if (r.querySelector('[data-f="nama"]').value.trim() && h === '') lengkap = false; t += (moonaBacaAngka(h) || 0) * v; }
   });
-  $('f-total').textContent = 'Total ' + rp(t) + (lengkap ? '' : ' · ada harga yang belum diisi');
+  if (jenis === 'Upah tukang' && !D.saya.tarif) { $('f-total').textContent = 'Upah per hari diisi Nuli saat acc'; return; }
+  $('f-total').textContent = 'Total ' + rp(t) + (lengkap ? '' : ' · ada ' + (jenis === 'Upah tukang' ? 'upah' : 'harga') + ' yang belum diisi');
 }
 function bukaFormPR(p) {
   FORM_PR = p || null;
@@ -399,25 +420,30 @@ function bukaFormPR(p) {
   const isi = '<div class="form-row"><div class="form-group"><label class="form-label" for="f-proyek">Proyek</label><select class="form-input" id="f-proyek"><option value="">Pilih proyek…</option>' + pr.map(x => '<option value="' + esc(x.id) + '"' + (p && x.id === p.Project_ID ? ' selected' : '') + '>' + esc(x.nama) + '</option>').join('') + '</select></div>' +
     '<div class="form-group"><label class="form-label" for="f-jenis">Jenis kebutuhan</label><select class="form-input" id="f-jenis">' + D.jenis.map(j => '<option' + (j === jenis ? ' selected' : '') + '>' + esc(j) + '</option>').join('') + '</select></div></div>' +
     '<div class="form-group"><label class="form-label" for="f-judul">Judul singkat</label><input class="form-input" id="f-judul" placeholder="mis. Besi kolom lantai 2" value="' + esc(p ? p.Judul : '') + '"></div>' +
-    '<div class="form-group"><label class="form-label" for="f-pemasok">Pemasok / tukang</label><select class="form-input" id="f-pemasok">' + opsiPemasok(jenis, p ? p.Pemasok_ID : '') + '</select><div class="form-hint">Boleh dikosongkan saat PR; wajib sebelum diajukan.</div></div>' +
+    '<div class="form-group"><label class="form-label" for="f-pemasok" id="f-pemasok-l">Pemasok / tukang</label><select class="form-input" id="f-pemasok">' + opsiPemasok(jenis, p ? p.Pemasok_ID : '') + '</select><div class="form-hint">Boleh dikosongkan saat PR; wajib sebelum diajukan.</div></div>' +
     '<div class="form-label">Item</div><div class="it-row it-head" id="f-items-h"></div><div id="f-items"></div><button class="btn btn-sm" type="button" data-aksi="tambah-item">+ Baris</button><div class="it-total" id="f-total"></div>' +
-    '<label class="chk" style="margin-top:10px"><input type="checkbox" id="f-dulu"' + (p && p.BayarDulu === 'Ya' ? ' checked' : '') + '> Pemasok minta dibayar sebelum barang dikirim</label>' +
+    '<label class="chk" id="f-dulu-l" style="margin-top:10px"><input type="checkbox" id="f-dulu"' + (p && p.BayarDulu === 'Ya' ? ' checked' : '') + '> Pemasok minta dibayar sebelum barang dikirim</label>' +
     '<div class="form-group"><label class="form-label" for="f-cat">Catatan</label><textarea class="form-input" id="f-cat">' + esc(p ? p.Catatan : '') + '</textarea></div>' +
-    pemilihBerkas('f-lamp', 'lampiran', (jenis === 'Upah tukang' ? 'Foto kehadiran tukang' : 'Lampiran (foto / PDF penawaran)') + (p && p.Lampiran.length ? ' · sudah ada ' + p.Lampiran.length : ''), true);
+    pemilihBerkas('f-lamp', 'lampiran', '<span id="f-lamp-t">' + (jenis === 'Upah tukang' ? 'Dokumentasi kehadiran tukang (foto / PDF, wajib)' : 'Lampiran (foto / PDF penawaran)') + '</span>' + (p && p.Lampiran.length ? ' · sudah ada ' + p.Lampiran.length : ''), true);
   bukaForm(p ? 'Ubah ' + (p.NoPO || p.NoPR) : 'PR baru', isi, 'Simpan & ajukan', () => simpanPRForm(true), { tombolLain: '<button class="btn" type="button" id="f-draf" style="margin-right:auto">Simpan draf</button>' });
   isiItems(p ? p.Items : [{}, {}], jenis);
 }
 function isiItems(items, jenis) {
   $('f-items-h').className = 'it-row it-head' + (jenis === 'Upah tukang' ? ' upah' : '');
-  $('f-items-h').innerHTML = jenis === 'Upah tukang' ? '<span>Tukang</span><span>Hari</span><span style="text-align:right">Jumlah</span><span></span>' : '<span>Nama item</span><span>Volume</span><span>Satuan</span><span>Harga satuan (isi saat PO)</span><span></span>';
+  $('f-items-h').className += jenis === 'Upah tukang' && !D.saya.tarif ? ' tanpa-harga' : '';
+  $('f-items-h').innerHTML = jenis === 'Upah tukang' ? '<span>Tukang</span><span>Hari</span>' + (D.saya.tarif ? '<span>Upah per hari</span>' : '') + '<span></span>' : '<span>Nama item</span><span>Volume</span><span>Satuan</span><span>Harga satuan (isi saat PO)</span><span></span>';
   $('f-items').innerHTML = items.map(it => barisItem(it, jenis)).join('');
   $('f-items').querySelectorAll('[data-f="harga"]').forEach(el => moonaFormatInputAngka(el));
+  if ($('f-dulu-l')) $('f-dulu-l').hidden = jenis === 'Upah tukang';
+  if ($('f-lamp-t')) $('f-lamp-t').textContent = jenis === 'Upah tukang' ? 'Dokumentasi kehadiran tukang (foto / PDF, wajib)' : 'Lampiran (foto / PDF penawaran)';
+  if ($('f-pemasok-l')) $('f-pemasok-l').textContent = jenis === 'Upah tukang' ? 'Penerima pembayaran (tukang / mandor)' : 'Pemasok / tukang';
   hitungTotal();
 }
 async function simpanPRForm(ajukan) {
   const btn = ajukan ? $('m-form-ok') : $('f-draf');
   await jalankanForm(btn, async () => {
     if (!nilai('f-proyek')) throw new Error('Pilih proyeknya');
+    if (ajukan && nilai('f-jenis') === 'Upah tukang' && !$('f-lamp').files.length && !(FORM_PR && FORM_PR.Lampiran && FORM_PR.Lampiran.length)) throw new Error('Lampirkan dokumentasi kehadiran tukang (foto / PDF)');
     const p = FORM_PR, lamp = await unggahDari('f-lamp');
     if ($('f-lamp')) $('f-lamp').value = '';
     try {
@@ -436,7 +462,9 @@ function formAlasan(judul, tombol, fn) { bukaForm(judul, '<div class="form-group
 function aksiDoc(a) {
   const p = pbById(DOC); if (!p) return; const u = p.uang, tot = Number(p.Total) || 0;
   if (a === 'ubah') return bukaFormPR(p);
-  if (a === 'acc') return jalankanForm(document.querySelector('[data-aksi="acc"]'), async () => { const d = await kirim({ action: 'accPO', id: p.ID }); await selesai(d.status2 === ST.owner ? 'Disetujui, lanjut ke acc Owner' : 'PO disetujui'); });
+  if (a === 'acc') return jalankanForm(document.querySelector('[data-aksi="acc"]'), async () => { const ins = Array.from(document.querySelectorAll('#m-doc-b [data-upah]')), b = { action: 'accPO', id: p.ID };
+    if (ins.length) { b.harga = ins.map(el => el.value.trim() === '' ? '' : moonaBacaAngka(el.value)); if (b.harga.some(x => x === '' || !(x > 0))) throw new Error('Isi upah per hari semua tukang'); }
+    const d = await kirim(b); await selesai(d.status2 === ST.owner ? 'Disetujui, lanjut ke acc Owner' : 'PO disetujui'); });
   if (a === 'tolak') return formAlasan('Tolak PO', 'Tolak PO', async al => { await kirim({ action: 'accPO', id: p.ID, setuju: false, alasan: al }); await selesai('PO ditolak'); });
   if (a === 'batal') return formAlasan('Batalkan PR', 'Batalkan PR', async al => { await kirim({ action: 'batalPR', id: p.ID, alasan: al }); await selesai('PR dibatalkan', true); });
   if (a === 'terima') return bukaForm('Dokumentasi barang sampai', '<div class="form-group"><label class="form-label" for="f-tgl">Tanggal barang sampai</label><input class="form-input" type="date" id="f-tgl" max="' + hariIni() + '" value="' + hariIni() + '"></div>' +
@@ -467,11 +495,10 @@ function formPemasok(p) {
   bukaForm(p ? 'Ubah ' + p.Nama : 'Pemasok / tukang baru',
     '<div class="form-row"><div class="form-group"><label class="form-label" for="p-nama">Nama</label><input class="form-input" id="p-nama" value="' + esc(p ? p.Nama : '') + '"></div><div class="form-group"><label class="form-label" for="p-jenis">Jenis</label><select class="form-input" id="p-jenis">' + ['Toko', 'Subkon', 'Tukang', 'Jasa'].map(j => '<option' + (j === jn ? ' selected' : '') + '>' + j + '</option>').join('') + '</select></div></div>' +
     '<div class="form-row"><div class="form-group"><label class="form-label" for="p-kontak">Kontak / WA</label><input class="form-input" id="p-kontak" value="' + esc(p ? p.Kontak : '') + '"></div><div class="form-group"><label class="form-label" for="p-ahli">Keahlian / barang</label><input class="form-input" id="p-ahli" value="' + esc(p ? p.Keahlian : '') + '"></div></div>' +
-    (s.tarif ? '<div class="form-group"><label class="form-label" for="p-tarif">Tarif harian (khusus tukang, diatur Manops)</label><input class="form-input" id="p-tarif" data-angka inputmode="numeric" value="' + (p && Number(p.TarifHarian) ? Number(p.TarifHarian).toLocaleString('id-ID') : '') + '"></div>' : '') +
     (s.keu ? '<div class="form-row"><div class="form-group"><label class="form-label" for="p-bank">Bank</label><input class="form-input" id="p-bank" value="' + esc(p ? p.Bank : '') + '"></div><div class="form-group"><label class="form-label" for="p-norek">No. rekening</label><input class="form-input" id="p-norek" inputmode="numeric" value="' + esc(p ? p.NoRek : '') + '"></div></div><div class="form-group"><label class="form-label" for="p-an">Atas nama</label><input class="form-input" id="p-an" value="' + esc(p ? p.AtasNama : '') + '"></div>' : '') +
     '<label class="chk"><input type="checkbox" id="p-aktif"' + (!p || p.Aktif !== 'FALSE' ? ' checked' : '') + '> Aktif</label>', 'Simpan',
     () => jalankanForm(null, async () => { const b = { action: 'simpanPemasok', id: p ? p.ID : '', nama: nilai('p-nama'), jenis: nilai('p-jenis'), kontak: nilai('p-kontak'), keahlian: nilai('p-ahli'), aktif: $('p-aktif').checked };
-      if ($('p-tarif')) b.tarifHarian = angka('p-tarif'); if ($('p-bank')) { b.bank = nilai('p-bank'); b.noRek = nilai('p-norek'); b.atasNama = nilai('p-an'); }
+      if ($('p-bank')) { b.bank = nilai('p-bank'); b.noRek = nilai('p-norek'); b.atasNama = nilai('p-an'); }
       await kirim(b); await selesai('Tersimpan'); }));
 }
 
@@ -500,8 +527,13 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('input', e => {
   if (e.target.id === 'pb-cari') { CARI = e.target.value; const pos = e.target.selectionStart; render(); const c = $('pb-cari'); c.focus(); c.setSelectionRange(pos, pos); }
-  if (e.target.matches && e.target.matches('[data-angka],[data-f="harga"],#a-batas')) { const el = e.target, dariKanan = el.value.length - (el.selectionEnd || 0); moonaFormatInputAngka(el); const pos = Math.max(0, el.value.length - dariKanan); try { el.setSelectionRange(pos, pos); } catch (er) {} }
+  if (e.target.matches && e.target.matches('[data-angka],[data-f="harga"],#a-batas,[data-upah]')) { const el = e.target, dariKanan = el.value.length - (el.selectionEnd || 0); moonaFormatInputAngka(el); const pos = Math.max(0, el.value.length - dariKanan); try { el.setSelectionRange(pos, pos); } catch (er) {} }
   if (e.target.closest && e.target.closest('#f-items')) hitungTotal();
+  if (e.target.dataset && e.target.dataset.upah !== undefined) {
+    let t = 0, lengkap = true;
+    document.querySelectorAll('#m-doc-b [data-upah]').forEach(el => { const n = moonaBacaAngka(el.value) || 0, sub = n * Number(el.dataset.vol); document.querySelector('[data-upah-sub="' + el.dataset.upah + '"]').textContent = n ? rp(sub) : '–'; t += sub; if (!n) lengkap = false; });
+    $('d-total').textContent = t ? rp(t) : '–'; if ($('d-acc')) $('d-acc').textContent = 'Setujui' + (lengkap && t ? ' ' + rp(t) : '');
+  }
 });
 document.addEventListener('change', e => {
   if (e.target.id === 'pb-fproyek') { F_PROYEK = e.target.value; render(); }

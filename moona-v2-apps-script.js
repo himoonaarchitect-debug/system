@@ -7443,17 +7443,21 @@ function mxPbNomor_(rows, kolom, awalan) {
   rows.forEach(function (r) { var m = mxLiveTeks_(r[kolom]).match(/^[A-Z]+\/(\d+)\/[IVX]+\/(\d{2})$/); if (m && m[2] === yy) maks = Math.max(maks, Number(m[1])); });
   return awalan + '/' + ('000' + (maks + 1)).slice(-4) + '/' + bln + '/' + yy;
 }
-function mxPbItems_(raw, jenis, pemasok) {
+// Upah tukang (keputusan Adhim 17 Des 10.13): SE mengisi tukang & hari, upah per hari diisi manual oleh Manops (Nuli).
+// bolehHarga = pengisi Manops/Owner; selain itu harga upah diambil dari isian Manops sebelumnya (lama) per tukang.
+function mxPbBolehUpah_(u) { return ['Owner', 'OperasionalManager'].indexOf(String(u && u.role)) >= 0; }
+function mxPbItems_(raw, jenis, pemasok, bolehHarga, lama) {
   var arr = Array.isArray(raw) ? raw.slice(0, 80) : [], out = [], err = '';
-  var tarif = {}; pemasok.forEach(function (p) { tarif[String(p.ID)] = { n: mxNum_(p.TarifHarian), nama: mxLiveTeks_(p.Nama), jenis: mxLiveTeks_(p.Jenis) }; });
+  var tarif = {}; pemasok.forEach(function (p) { tarif[String(p.ID)] = { nama: mxLiveTeks_(p.Nama), jenis: mxLiveTeks_(p.Jenis) }; });
+  var hargaLama = {}; (lama || []).forEach(function (x) { if (x && x.tukangId && x.harga !== null && x.harga !== undefined) hargaLama[String(x.tukangId)] = x.harga; });
   arr.forEach(function (x, i) {
     if (err || !x) return;
     var vol = mxNum_(x.volume), it = { nama: String(x.nama || '').trim().slice(0, 120), volume: vol, satuan: String(x.satuan || '').trim().slice(0, 20), harga: x.harga === '' || x.harga === undefined || x.harga === null ? null : Math.round(mxNum_(x.harga)) };
     if (jenis === 'Upah tukang') {
       var t = tarif[String(x.tukangId || '')];
       if (!t || t.jenis !== 'Tukang') { err = 'Baris ' + (i + 1) + ': pilih tukang dari daftar'; return; }
-      if (!(t.n > 0)) { err = 'Tarif harian ' + t.nama + ' belum diatur Manops'; return; }
-      it = { nama: t.nama, tukangId: String(x.tukangId), volume: vol, satuan: 'hari', harga: t.n };
+      var hg = bolehHarga ? it.harga : (hargaLama[String(x.tukangId)] === undefined ? null : hargaLama[String(x.tukangId)]);
+      it = { nama: t.nama, tukangId: String(x.tukangId), volume: vol, satuan: 'hari', harga: hg };
     }
     if (!it.nama) { err = 'Baris ' + (i + 1) + ': isi nama item'; return; }
     if (!(vol > 0)) { err = 'Baris ' + (i + 1) + ': volume harus lebih dari 0'; return; }
@@ -7500,15 +7504,19 @@ function getPembelian(params, u) {
   var orang = function (a) { return a.map(function (id) { return { id: id, nama: nm[id] || id }; }); };
   var bersih = function (rows, kolom) { return rows.map(function (r) { var o = {}; kolom.forEach(function (k) { var v = r[k]; o[k] = v instanceof Date ? mxTglIso_(v) : (typeof v === 'number' ? v : mxLiveTeks_(v)); }); return o; }); };
   var pb = bersih(D.pb.rows, MX_PB_HEAD).map(function (r) { try { r.Items = JSON.parse(r.Items || '[]'); } catch (e) { r.Items = []; } try { r.Lampiran = JSON.parse(r.Lampiran || '[]'); } catch (e2) { r.Lampiran = []; } r.uang = mxPbUang_(r.ID, D); return r; });
-  var pmKolom = keu ? MX_PM_HEAD : MX_PM_HEAD.filter(function (k) { return ['Bank', 'NoRek', 'AtasNama'].indexOf(k) < 0; });
+  var pmKolom = keu ? MX_PM_HEAD : MX_PM_HEAD.filter(function (k) { return ['Bank', 'NoRek', 'AtasNama', 'TarifHarian'].indexOf(k) < 0 || (k === 'TarifHarian' && mxPbBolehUpah_(u)); });
+  // SE tidak melihat upah per tukang: harga, total, faktur & pembayaran PO upah disembunyikan
+  var lihatUpah = keu || mxPbBolehUpah_(u), upahId = {};
+  if (!lihatUpah) pb.forEach(function (r) { if (r.Jenis !== 'Upah tukang') return; upahId[r.ID] = 1; r.Items = r.Items.map(function (x) { return { nama: x.nama, tukangId: x.tukangId, volume: x.volume, satuan: x.satuan, harga: null }; }); r.Total = ''; r.uang = { faktur: 0, potong: 0, uangMuka: 0, umMenunggu: 0, lunas: 0, lunasMenunggu: 0, diterima: 0, menungguVerif: 0, utang: 0, sisaUangMuka: 0 }; r.upahTertutup = true; });
+  var bukanUpah = function (x) { return !upahId[x.Pembelian_ID]; };
   return response({ status: 'ok', data: {
     atur: { batasOwner: atur.batasOwner, accPo: orang(atur.accPo), verifikasi: orang(atur.verifikasi), faktur: orang(atur.faktur), maker: orang(atur.maker), perilis: orang(atur.perilis), tersimpan: atur.tersimpan },
     users: u.role === 'Owner' ? users.map(function (x) { return { id: String(x.ID), nama: mxLiveTeks_(x.Nama), role: mxLiveTeks_(x.Role) }; }) : [],
-    saya: { id: String(u.id), role: String(u.role), pembuat: mxPbPembuat_(u), accPo: mxPbBoleh_(u, atur, 'accPo'), owner: u.role === 'Owner', verifikasi: mxPbBoleh_(u, atur, 'verifikasi'), faktur: mxPbBoleh_(u, atur, 'faktur'), maker: mxPbBoleh_(u, atur, 'maker'), perilis: mxPbBoleh_(u, atur, 'perilis'), keu: keu, tarif: ['Owner', 'OperasionalManager'].indexOf(String(u.role)) >= 0 },
+    saya: { id: String(u.id), role: String(u.role), pembuat: mxPbPembuat_(u), accPo: mxPbBoleh_(u, atur, 'accPo'), owner: u.role === 'Owner', verifikasi: mxPbBoleh_(u, atur, 'verifikasi'), faktur: mxPbBoleh_(u, atur, 'faktur'), maker: mxPbBoleh_(u, atur, 'maker'), perilis: mxPbBoleh_(u, atur, 'perilis'), keu: keu, tarif: mxPbBolehUpah_(u), lihatUpah: lihatUpah },
     proyek: proyek, pemasok: bersih(D.pm.rows, pmKolom),
     pembelian: pb.reverse(), penerimaan: bersih(D.tr.rows, MX_TR_HEAD).map(function (r) { try { r.Foto = JSON.parse(r.Foto || '[]'); } catch (e) { r.Foto = []; } return r; }),
-    faktur: bersih(D.fk.rows, MX_FK_HEAD).map(function (f) { f.sisa = mxPbSisaFaktur_(D.fk.rows.filter(function (x) { return mxLiveTeks_(x.ID) === f.ID; })[0], D); return f; }),
-    pembayaran: bersih(D.by.rows, MX_BY_HEAD),
+    faktur: bersih(D.fk.rows, MX_FK_HEAD).filter(bukanUpah).map(function (f) { f.sisa = mxPbSisaFaktur_(D.fk.rows.filter(function (x) { return mxLiveTeks_(x.ID) === f.ID; })[0], D); return f; }),
+    pembayaran: bersih(D.by.rows, MX_BY_HEAD).filter(bukanUpah),
     jenis: Object.keys(MX_PB_JENIS), rekening: MX_PB_REKENING
   } });
 }
@@ -7525,7 +7533,8 @@ function simpanPR(data) {
     var st = r ? mxLiveTeks_(r.Status) : MX_PB_ST.draf;
     if (r && [MX_PB_ST.draf, MX_PB_ST.tolak, MX_PB_ST.ops, MX_PB_ST.owner, MX_PB_ST.ok].indexOf(st) < 0) return mxGagal_('PR berstatus ' + st + ' tidak bisa diubah');
     if (r && st === MX_PB_ST.ok) { var o = mxPbUang_(mxLiveTeks_(r.ID), D); if (o.faktur > 0 || o.uangMuka + o.umMenunggu > 0) return mxGagal_('PO sudah ada faktur / pembayaran, tidak bisa diubah'); }
-    var x = mxPbItems_(data.items, jenis, D.pm.rows); if (x.err) return mxGagal_(x.err);
+    var lamaItems = []; if (r) { try { lamaItems = JSON.parse(mxLiveTeks_(r.Items) || '[]'); } catch (e0) {} }
+    var x = mxPbItems_(data.items, jenis, D.pm.rows, mxPbBolehUpah_(u), lamaItems); if (x.err) return mxGagal_(x.err);
     var pem = String(data.pemasokId || '');
     if (pem && !mxCari_(D.pm, pem)) return mxGagal_('Pemasok tidak ditemukan');
     var now = crmSekarang_(), lamp = (Array.isArray(data.lampiran) ? data.lampiran : []).map(String).filter(function (s) { return /^[\w-]{10,}$/.test(s); }).slice(0, 10);
@@ -7542,12 +7551,15 @@ function simpanPR(data) {
 function mxPbAjukan_(data, D, r, x) {
   // Gagal diajukan: PR tetap tersimpan sebagai draf; id dikirim supaya simpan berikutnya tidak membuat PR baru
   var gagal = function (m) { return response({ status: 'error', message: m + ' (PR tersimpan sebagai draf)', id: mxLiveTeks_(r.ID), noPR: mxLiveTeks_(r.NoPR) }); };
-  if (!x.lengkap) return gagal('Isi harga semua item sebelum diajukan');
-  if (!mxLiveTeks_(r.Pemasok_ID)) return gagal('Pilih pemasok / tukang sebelum diajukan');
-  if (!(x.total > 0)) return gagal('Total PO harus lebih dari 0');
-  var now = crmSekarang_(), atur = mxPbAtur_(), u = data.actor;
+  var u = data.actor, upah = mxLiveTeks_(r.Jenis) === 'Upah tukang', tungguUpah = upah && !x.lengkap && !mxPbBolehUpah_(u);
+  if (!x.lengkap && !tungguUpah) return gagal(upah ? 'Isi upah per hari semua tukang sebelum diajukan' : 'Isi harga semua item sebelum diajukan');
+  if (!mxLiveTeks_(r.Pemasok_ID)) return gagal(upah ? 'Pilih penerima pembayaran (tukang / mandor) sebelum diajukan' : 'Pilih pemasok / tukang sebelum diajukan');
+  // Keputusan Adhim 17 Des 10.18: PR tukang wajib berlampiran dokumentasi (foto / PDF)
+  if (upah) { var lp = []; try { lp = JSON.parse(mxLiveTeks_(r.Lampiran) || '[]'); } catch (e0) {} if (!lp.length) return gagal('Lampirkan dokumentasi kehadiran tukang (foto / PDF)'); }
+  if (!tungguUpah && !(x.total > 0)) return gagal('Total PO harus lebih dari 0');
+  var now = crmSekarang_(), atur = mxPbAtur_();
   mxTulis_(D.pb, r, { Status: MX_PB_ST.ops, DiajukanPada: now, DitolakPada: '', DitolakOleh: '', AlasanTolak: '' });
-  try { mxNotif_(atur.accPo, { jenis: 'approval', judul: 'PO menunggu acc: ' + mxRpTeks_(x.total), isi: mxNamaProyek_(r.Project_ID) + ' · ' + mxLiveTeks_(r.Jenis) + ' · ' + (mxLiveTeks_(r.Judul) || mxLiveTeks_(r.NoPR)) + ' dari ' + u.nama, link: 'moona-v2-pembelian.html?id=' + mxLiveTeks_(r.ID), ref: mxLiveTeks_(r.ID) }, u.id); } catch (e) {}
+  try { mxNotif_(atur.accPo, { jenis: 'approval', judul: upah ? 'Upah tukang menunggu diisi & acc' : 'PO menunggu acc: ' + mxRpTeks_(x.total), isi: mxNamaProyek_(r.Project_ID) + ' · ' + mxLiveTeks_(r.Jenis) + ' · ' + (mxLiveTeks_(r.Judul) || mxLiveTeks_(r.NoPR)) + ' dari ' + u.nama, link: 'moona-v2-pembelian.html?id=' + mxLiveTeks_(r.ID), ref: mxLiveTeks_(r.ID) }, u.id); } catch (e) {}
   return response({ status: 'ok', id: mxLiveTeks_(r.ID), noPR: mxLiveTeks_(r.NoPR), statusPR: MX_PB_ST.ops });
 }
 function accPO(data) {
@@ -7559,7 +7571,20 @@ function accPO(data) {
     if (st === MX_PB_ST.ops) { if (!mxPbBoleh_(u, atur, 'accPo')) return mxGagal_('Acc PO tahap ini oleh Manops'); }
     else if (st === MX_PB_ST.owner) { if (u.role !== 'Owner') return mxGagal_('PO ini menunggu acc Owner'); }
     else return mxGagal_('PO berstatus ' + st + ', tidak sedang menunggu acc');
-    var info = mxNamaProyek_(r.Project_ID) + ' · ' + (mxLiveTeks_(r.Judul) || mxLiveTeks_(r.Jenis)) + ' · ' + mxRpTeks_(total);
+    var upah = mxLiveTeks_(r.Jenis) === 'Upah tukang', isiUpah = {};
+    if (upah && setuju) {
+      var its = []; try { its = JSON.parse(mxLiveTeks_(r.Items) || '[]'); } catch (e0) {}
+      if (Array.isArray(data.harga)) {
+        if (!mxPbBolehUpah_(u)) return mxGagal_('Upah tukang diisi oleh Manops');
+        if (data.harga.length !== its.length) return mxGagal_('Daftar tukang berubah. Muat ulang halaman.');
+        for (var hi = 0; hi < its.length; hi++) { var hv = data.harga[hi]; if (hv === '' || hv === null || hv === undefined) { its[hi].harga = null; continue; } hv = Math.round(mxNum_(hv)); if (!(hv > 0)) return mxGagal_('Upah ' + its[hi].nama + ' harus lebih dari 0'); its[hi].harga = hv; }
+      }
+      var kosong = its.filter(function (x) { return x.harga === null || x.harga === undefined || !(Number(x.harga) > 0); });
+      if (kosong.length) return mxGagal_('Isi upah per hari: ' + kosong.map(function (x) { return x.nama; }).join(', '));
+      total = Math.round(its.reduce(function (t, x) { return t + Number(x.harga) * mxNum_(x.volume); }, 0));
+      isiUpah = { Items: JSON.stringify(its), Total: total };
+    }
+    var info = mxNamaProyek_(r.Project_ID) + ' · ' + (mxLiveTeks_(r.Judul) || mxLiveTeks_(r.Jenis)) + (upah ? '' : ' · ' + mxRpTeks_(total)), infoNilai = info + (upah ? ' · ' + mxRpTeks_(total) : '');
     if (!setuju) {
       mxTulis_(D.pb, r, { Status: MX_PB_ST.tolak, DitolakPada: now, DitolakOleh: nama, AlasanTolak: alasan });
       try { mxNotif_([mxLiveTeks_(r.DibuatOleh_ID)], { jenis: 'hasil', judul: 'PO ditolak', isi: info + ' · ' + alasan, link: 'moona-v2-pembelian.html?id=' + mxLiveTeks_(r.ID) }, u.id); } catch (e) {}
@@ -7570,13 +7595,15 @@ function accPO(data) {
     if (u.role === 'Owner') { isi.AccOwnerPada = now; isi.AccOwnerOleh = nama; if (st === MX_PB_ST.ops) { isi.AccOpsPada = now; isi.AccOpsOleh = nama; } }
     isi.Status = perluOwner ? MX_PB_ST.owner : MX_PB_ST.ok;
     if (isi.Status === MX_PB_ST.ok && !mxLiveTeks_(r.NoPO)) isi.NoPO = mxPbNomor_(D.pb.rows, 'NoPO', 'PO');
+    Object.keys(isiUpah).forEach(function (k) { isi[k] = isiUpah[k]; });
     mxTulis_(D.pb, r, isi);
     var link = 'moona-v2-pembelian.html?id=' + mxLiveTeks_(r.ID);
     try {
-      if (perluOwner) mxNotif_(mxIdDariRole_(mxUsersAktif_(), ['Owner']), { jenis: 'approval', judul: 'PO menunggu acc Owner: ' + mxRpTeks_(total), isi: info + ' · sudah acc ' + nama, link: link }, u.id);
+      if (perluOwner) mxNotif_(mxIdDariRole_(mxUsersAktif_(), ['Owner']), { jenis: 'approval', judul: 'PO menunggu acc Owner: ' + mxRpTeks_(total), isi: infoNilai + ' · sudah acc ' + nama, link: link }, u.id);
       else {
         mxNotif_([mxLiveTeks_(r.DibuatOleh_ID)], { jenis: 'hasil', judul: 'PO disetujui: ' + mxLiveTeks_(r.NoPO || isi.NoPO), isi: info, link: link }, u.id);
-        if (mxLiveTeks_(r.BayarDulu) === 'Ya') mxNotif_(atur.maker, { jenis: 'approval', judul: 'PO perlu dibayar dulu', isi: info + ' · pemasok minta bayar sebelum kirim', link: link }, u.id);
+        if (mxLiveTeks_(r.BayarDulu) === 'Ya') mxNotif_(atur.maker, { jenis: 'approval', judul: 'PO perlu dibayar dulu', isi: infoNilai + ' · pemasok minta bayar sebelum kirim', link: link }, u.id);
+        if (upah) mxNotif_(atur.faktur, { jenis: 'approval', judul: 'Upah tukang disetujui: ' + mxRpTeks_(total), isi: infoNilai + ' · siap dibuat faktur', link: link }, u.id);
       }
     } catch (e2) {}
     MX_LOG_RINGKAS = (perluOwner ? 'Acc Manops, lanjut acc Owner' : 'Disetujui') + ' · ' + mxRpTeks_(total);
