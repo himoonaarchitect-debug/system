@@ -114,6 +114,14 @@ textarea.form-input{min-height:70px;resize:vertical}
   .modal,.modal.lebar{max-width:none;min-height:100vh;border-radius:0}
   .modal-footer{border-radius:0;position:sticky;bottom:0}
   .tbl{font-size:12.5px}
+  .tbl.kartu,.tbl.kartu tbody{display:block;width:100%;min-width:0 !important}
+  .tbl.kartu thead{display:none}
+  .tbl.kartu tr{display:block;border-bottom:1px solid var(--border);padding:8px 2px}
+  .tbl.kartu td{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;border:0;padding:3px 10px;text-align:right}
+  .tbl.kartu td::before{content:attr(data-l);color:var(--text3);font-size:12px;text-align:left;flex-shrink:0}
+  .tbl.kartu td.n{justify-content:space-between}
+  .tbl.kartu td:last-child{justify-content:flex-end;flex-wrap:wrap;padding-top:6px}
+  .tbl.kartu td:last-child::before{content:none}
 }
 </style>
 <link rel="stylesheet" href="moona-ui.css?v=20">
@@ -123,7 +131,7 @@ textarea.form-input{min-height:70px;resize:vertical}
 <div class="sidebar"></div>
 <div class="main" id="main-content">
   <div class="topbar">
-    <div><h1 class="page-title">Pembelian</h1><div class="page-sub">PR → PO → acc → barang sampai → faktur → pembayaran</div></div>
+    <div><h1 class="page-title">Pembelian</h1><div class="page-sub">PR-PO proyek, petty cash, dan biaya kantor</div></div>
     <button class="btn btn-primary" type="button" id="btn-pr" hidden>+ PR baru</button>
   </div>
   <div class="tabs" id="pb-tabs" role="tablist" aria-label="Bagian pembelian"></div>
@@ -163,7 +171,7 @@ async function muat(segar) {
     const d = await (await fetch(API + '?action=getPembelian', segar ? { cache: 'no-store' } : undefined)).json();
     if (d.status !== 'ok' || !d.data) throw new Error(/tidak dikenal/i.test(d.message || '') || !d.data ? 'Server belum versi Pembelian' : d.message);
     D = d.data; $('btn-pr').hidden = !D.saya.pembuat; render();
-    if (DOC) bukaDoc(DOC, true); else { const id = new URLSearchParams(location.search).get('id'); if (id) bukaDoc(id); }
+    if (DOC) bukaDoc(DOC, true); else if (DOC_BK) bukaBk(DOC_BK, true); else if (DOC_LPJ) bukaLpj(DOC_LPJ, true); else { const id = new URLSearchParams(location.search).get('id'); if (id) bukaDoc(id); }
   } catch (e) { $('pb-isi').innerHTML = '<div class="card empty">Gagal memuat: ' + esc(moonaPesanError(e)) + '</div>'; }
 }
 async function kirim(body) {
@@ -176,7 +184,7 @@ const proyek = id => (D.proyek.find(p => p.id === id) || {});
 const namaProyek = id => { const p = proyek(id); return p.nama || id || '–'; };
 const pemasok = id => D.pemasok.find(p => p.ID === id) || null;
 const pbById = id => D.pembelian.find(x => x.ID === id);
-function warna(st) { return { [ST.ops]: 'amber', [ST.owner]: 'amber', [ST.ok]: 'blue', [ST.selesai]: 'green', [ST.tolak]: 'red', 'Menunggu verifikasi': 'amber', 'Diterima': 'green', 'Ditolak': 'red', 'Menunggu rilis': 'amber', 'Dirilis': 'green', 'Aktif': 'blue', 'Batal': '' }[st] || ''; }
+function warna(st) { return { [ST.ops]: 'amber', [ST.owner]: 'amber', [ST.ok]: 'blue', [ST.selesai]: 'green', [ST.tolak]: 'red', 'Menunggu verifikasi': 'amber', 'Diterima': 'green', 'Ditolak': 'red', 'Menunggu rilis': 'amber', 'Dirilis': 'green', 'Aktif': 'blue', 'Batal': '', 'Menunggu acc': 'amber', 'Dibayar': 'green', 'Diverifikasi': 'blue', 'Selesai': 'green', 'Dicatat': '' }[st] || ''; }
 const pill = st => '<span class="pill ' + warna(st) + '">' + esc(st) + '</span>';
 function pembayaranPO(id) { return D.pembayaran.filter(b => b.Pembelian_ID === id); }
 function upahTerakhir(tukangId, kecuali) {
@@ -206,8 +214,10 @@ function langkah(pb) {
 
 // ── Tampilan daftar ──
 function tabs() {
-  const s = D.saya, perlu = D.pembelian.filter(p => langkah(p).saya).length + D.pembayaran.filter(b => b.Status === 'Menunggu rilis' && s.perilis && !pbById(b.Pembelian_ID)).length;
+  const s = D.saya, perlu = D.pembelian.filter(p => langkah(p).saya).length + D.pembayaran.filter(b => b.Status === 'Menunggu rilis' && s.perilis && !pbById(b.Pembelian_ID)).length + tindakanKas().length;
   const daftar = [['tindakan', 'Perlu tindakan', perlu], ['semua', 'Semua PR/PO']];
+  if (KS().pemegang || s.keu || KS().verif || s.maker || s.perilis) daftar.push(['kas', 'Petty cash']);
+  daftar.push(['kantor', 'Biaya kantor']);
   if (s.keu || s.maker || s.perilis || s.verifikasi || s.faktur) daftar.push(['uang', 'Utang & pembayaran']);
   daftar.push(['pemasok', 'Pemasok & tukang']);
   if (s.owner) daftar.push(['atur', 'Pengaturan']);
@@ -220,7 +230,9 @@ function render() {
   if (TAB === 'pemasok') return renderPemasok(el);
   if (TAB === 'atur') return renderAtur(el);
   if (TAB === 'uang') return renderUang(el);
-  let list = D.pembelian;
+  if (TAB === 'kas') return renderKas(el);
+  if (TAB === 'kantor') return renderKantor(el);
+  let list = D.pembelian; const lain = TAB === 'tindakan' ? tindakanKas() : [];
   if (TAB === 'tindakan') list = list.filter(p => langkah(p).saya);
   const q = CARI.trim().toLowerCase();
   list = list.filter(p => (!F_PROYEK || p.Project_ID === F_PROYEK) && (!F_STATUS || p.Status === F_STATUS) &&
@@ -229,8 +241,8 @@ function render() {
   let h = '<div class="pb-filter"><input class="form-input" type="search" id="pb-cari" placeholder="Cari nomor, judul, pemasok…" aria-label="Cari" value="' + esc(CARI) + '">' +
     '<select class="form-input" id="pb-fproyek" aria-label="Saring proyek"><option value="">Semua proyek</option>' + prPilih.map(id => '<option value="' + esc(id) + '"' + (id === F_PROYEK ? ' selected' : '') + '>' + esc(namaProyek(id)) + '</option>').join('') + '</select>' +
     (TAB === 'semua' ? '<select class="form-input" id="pb-fstatus" aria-label="Saring status"><option value="">Semua status</option>' + Object.values(ST).map(s => '<option' + (s === F_STATUS ? ' selected' : '') + '>' + s + '</option>').join('') + '</select>' : '') + '</div>';
-  if (!list.length) h += '<div class="card empty">' + (TAB === 'tindakan' ? 'Tidak ada yang menunggu tindakanmu.' : 'Belum ada PR/PO.') + (D.saya.pembuat ? ' Buat PR baru dengan tombol "+ PR baru".' : '') + '</div>';
-  else h += '<div class="pb-list">' + list.map(barisPB).join('') + '</div>';
+  if (!list.length && !lain.length) h += '<div class="card empty">' + (TAB === 'tindakan' ? 'Tidak ada yang menunggu tindakanmu.' : 'Belum ada PR/PO.') + (D.saya.pembuat ? ' Buat PR baru dengan tombol "+ PR baru".' : '') + '</div>';
+  else h += '<div class="pb-list">' + lain.map(barisTindakan).join('') + list.map(barisPB).join('') + '</div>';
   el.innerHTML = h;
 }
 function barisPB(p) {
@@ -277,6 +289,12 @@ function renderAtur(el) {
     pilihan('faktur', 'Buat faktur', 'Admin finance.', ['Finance']) +
     pilihan('maker', 'Buat maker di BCA', 'Admin finance.', ['Finance']) +
     pilihan('perilis', 'Rilis pembayaran & batal faktur', 'Manager finance.', ['Finance']) +
+    '<div class="sek">Petty cash & biaya kantor</div>' +
+    '<div class="form-row"><div class="form-group"><label class="form-label" for="a-batas-kk">Petty cash: maksimal per nota tanpa PR</label><input class="form-input" id="a-batas-kk" data-angka inputmode="numeric" value="' + Number(a.batasKasKecil).toLocaleString('id-ID') + '"></div>' +
+    '<div class="form-group"><label class="form-label" for="a-batas-bk">Biaya kantor mulai nilai ini perlu acc Owner</label><input class="form-input" id="a-batas-bk" data-angka inputmode="numeric" value="' + Number(a.batasOwnerKantor).toLocaleString('id-ID') + '"></div></div>' +
+    pilihan('accKantor', 'Acc biaya kantor (tahap pertama)', 'Biasanya manager finance. Tagihan rutin tidak perlu acc.', ['Finance', 'Owner']) +
+    pilihan('verifKk', 'Verifikasi nota petty cash (LPJ)', 'Admin finance. Nota sendiri diverifikasi orang lain (manager finance / Owner).', ['Finance']) +
+    '<fieldset><legend>Pemegang petty cash & plafon</legend><div class="form-hint" style="margin:0 0 6px">Centang pemegang dan isi plafonnya. Isi ulang tiap Senin sebesar nota yang disetujui.</div>' + D.users.map(u => { const p = (a.pemegang || []).find(x => x.id === u.id); return '<div class="chk" style="justify-content:space-between;gap:10px"><label class="chk" style="margin:0"><input type="checkbox" name="pemegang" value="' + esc(u.id) + '"' + (p ? ' checked' : '') + '> ' + esc(u.nama) + ' <span class="pb-sub">· ' + esc(u.role) + '</span></label><input class="form-input" data-plafon="' + esc(u.id) + '" data-angka inputmode="numeric" placeholder="Plafon" aria-label="Plafon ' + esc(u.nama) + '" style="width:150px;min-height:34px" value="' + (p ? Number(p.plafon).toLocaleString('id-ID') : '') + '"></div>'; }).join('') + '</fieldset>' +
     '<div class="form-err" id="a-err" role="alert"></div><button class="btn btn-primary" type="submit" id="a-simpan">Simpan pengaturan</button>' +
     (a.tersimpan ? '' : '<div class="form-hint" style="margin-top:8px">Belum pernah disimpan: yang tercentang adalah isian bawaan.</div>') + '</form></div>';
   moonaFormatInputAngka($('a-batas'));
@@ -284,7 +302,7 @@ function renderAtur(el) {
 
 // ── Detail dokumen ──
 function bukaModal(id) { $(id).classList.add('open'); const f = $(id).querySelector('input,select,textarea,button:not(.modal-close)'); setTimeout(() => (f || $(id).querySelector('.modal-close')).focus(), 30); }
-function tutupModal(id) { $(id).classList.remove('open'); if (id === 'm-doc') { DOC = null; if (new URLSearchParams(location.search).get('id')) history.replaceState({}, '', 'moona-v2-pembelian.html'); } }
+function tutupModal(id) { $(id).classList.remove('open'); if (id === 'm-doc') { DOC = null; DOC_BK = null; DOC_LPJ = null; if (new URLSearchParams(location.search).get('id')) history.replaceState({}, '', 'moona-v2-pembelian.html'); } }
 function bukaDoc(id, diam) {
   const p = pbById(id); if (!p) { if (!diam) showToast('PR/PO tidak ditemukan'); return; }
   DOC = id; const s = D.saya, u = p.uang, pm = pemasok(p.Pemasok_ID), upah = p.Jenis === 'Upah tukang', tot = Number(p.Total) || 0;
@@ -502,6 +520,251 @@ function formPemasok(p) {
       await kirim(b); await selesai('Tersimpan'); }));
 }
 
+// ══ Petty cash & biaya kantor (17 Des 2026) ══
+let DOC_BK = null, DOC_LPJ = null;
+const K = () => D.kas, KS = () => D.kas.saya;
+const tglTeks = t => t ? moonaFmtDate(String(t).slice(0, 10)) : '–';
+const namaUser = id => { const p = K().pemegang.find(x => x.id === id); return p ? p.nama : id; };
+const akunOpsi = (kel, pilih) => '<option value="">Pilih akun…</option>' + D.coa.filter(c => c.kelompok === kel).map(c => '<option' + (c.nama === pilih ? ' selected' : '') + '>' + esc(c.nama) + '</option>').join('');
+const proyekOpsi = pilih => '<option value="">Pilih proyek…</option>' + D.proyek.filter(x => !/finish|cancel|batal|selesai/i.test(x.status) || x.id === pilih).sort((a, b) => a.nama.localeCompare(b.nama)).map(x => '<option value="' + esc(x.id) + '"' + (x.id === pilih ? ' selected' : '') + '>' + esc(x.nama) + '</option>').join('');
+const rekOpsi = pilih => D.rekening.map(r => '<option' + (r === pilih ? ' selected' : '') + '>' + esc(r) + '</option>').join('');
+function isiUlangBelum(l) { return l.Status === 'Diverifikasi' && !K().dana.some(d => d.LPJ_ID === l.ID && d.Status !== 'Batal'); }
+function langkahBk(b) {
+  const s = D.saya, mine = b.DibuatOleh_ID === s.id;
+  switch (b.Status) {
+    case 'Menunggu acc': return { t: 'Menunggu acc manager finance', saya: KS().accKantor && !mine && !s.owner };
+    case 'Menunggu acc Owner': return { t: 'Menunggu acc Owner', saya: s.owner };
+    case 'Disetujui': return { t: 'Siap dibayar: buat maker', saya: s.maker };
+    case 'Menunggu rilis': return { t: 'Menunggu rilis', saya: s.perilis };
+    case 'Dibayar': return { t: 'Dibayar ' + tglTeks(b.TanggalRilis), saya: false };
+    case 'Ditolak': return { t: 'Ditolak: ' + (b.AlasanTolak || ''), saya: mine && b.Jenis === 'Pengajuan' };
+    default: return { t: b.Status, saya: false };
+  }
+}
+// Daftar tindakan petty cash & biaya kantor untuk tab "Perlu tindakan"
+function tindakanKas() {
+  if (!D.kas) return [];
+  const s = D.saya, k = K(), out = [];
+  k.lpj.filter(l => l.Status === 'Menunggu verifikasi' && KS().verif && l.User_ID !== s.id).forEach(l => out.push({ no: l.NoLPJ + ' · Petty cash', judul: 'Verifikasi LPJ ' + l.Pemegang, nominal: l.Total, st: l.Status, t: 'Cek nota & foto, setujui atau tolak', buka: 'lpj:' + l.ID }));
+  k.lpj.filter(l => isiUlangBelum(l) && s.maker).forEach(l => out.push({ no: l.NoLPJ + ' · Petty cash', judul: 'Isi ulang petty cash ' + l.Pemegang, nominal: l.Disetujui, st: 'Diverifikasi', t: 'Buat maker isi ulang', buka: 'isiulang:' + l.ID }));
+  k.dana.filter(d => d.Status === 'Menunggu rilis' && s.perilis).forEach(d => out.push({ no: d.Jenis + ' · Petty cash', judul: d.Pemegang, nominal: d.Nominal, st: d.Status, t: 'Rilis di BCA (maker ' + d.DibuatOleh + ')', buka: 'dana:' + d.ID }));
+  if (KS().pemegang) {
+    const tolak = k.nota.filter(n => n.User_ID === s.id && n.Status === 'Ditolak'), baru = k.nota.filter(n => n.User_ID === s.id && n.Status === 'Dicatat');
+    if (tolak.length) out.push({ no: 'Petty cash saya', judul: tolak.length + ' nota ditolak', nominal: tolak.reduce((t, n) => t + Number(n.Nominal), 0), st: 'Ditolak', t: 'Perbaiki notanya, atau ganti uangnya ke kas kecil lalu hapus', buka: 'tab:kas' });
+    if (baru.length) out.push({ no: 'Petty cash saya', judul: 'Kirim LPJ: ' + baru.length + ' nota', nominal: baru.reduce((t, n) => t + Number(n.Nominal), 0), st: 'Dicatat', t: new Date().getDay() === 1 ? 'Hari ini Senin: kirim LPJ' : 'LPJ dikirim tiap Senin', buka: 'tab:kas' });
+  }
+  k.tagihan.filter(t => t.segera && s.maker).forEach(t => out.push({ no: 'Tagihan rutin · ' + t.periode, judul: 'Bayar ' + t.Nama, nominal: t.terakhir || t.Perkiraan, st: 'Jatuh tempo ' + tglTeks(t.jatuhTempo), t: 'Isi nominal sesuai tagihan, lalu maker', buka: 'tagihan:' + t.ID }));
+  k.biayaKantor.filter(b => langkahBk(b).saya).forEach(b => out.push({ no: b.NoBK + ' · Biaya kantor', judul: b.Judul, nominal: b.Total, st: b.Status, t: langkahBk(b).t, buka: 'bk:' + b.ID }));
+  return out;
+}
+const barisTindakan = x => '<button type="button" class="pb-row" data-buka="' + esc(x.buka) + '"><div><div class="pb-no">' + esc(x.no) + '</div><div class="pb-judul">' + esc(x.judul) + '</div></div><div class="pb-tengah"></div><div class="pb-kanan"><span class="pb-total">' + (Number(x.nominal) ? rp(x.nominal) : '–') + '</span>' + pill(x.st) + '</div><div class="pb-langkah saya">' + esc(x.t) + '</div></button>';
+function buka(kunci) {
+  const [j, id] = kunci.split(':');
+  if (j === 'tab') { TAB = id; history.replaceState({}, '', 'moona-v2-pembelian.html?tab=' + id); return render(); }
+  if (j === 'lpj') return bukaLpj(id);
+  if (j === 'isiulang') return formDanaKk(K().lpj.find(l => l.ID === id).User_ID, 'Isi ulang', K().lpj.find(l => l.ID === id));
+  if (j === 'dana') return formRilisDana(K().dana.find(d => d.ID === id));
+  if (j === 'tagihan') return formBayarTagihan(K().tagihan.find(t => t.ID === id));
+  if (j === 'bk') return bukaBk(id);
+}
+
+// ── Tab Petty cash ──
+function kartuSaldo(p, judul) {
+  return '<div class="stats"><div class="stat"><div class="stat-l">' + esc(judul || 'Uang dipegang') + '</div><div class="stat-v">' + rp(p.uangDiTangan) + '</div><div class="pb-sub">plafon ' + rp(p.plafon) + '</div></div>' +
+    '<div class="stat"><div class="stat-l">Belum dikirim di LPJ</div><div class="stat-v">' + rp(p.belumLpj) + '</div></div>' +
+    '<div class="stat"><div class="stat-l">Menunggu verifikasi</div><div class="stat-v">' + rp(p.menunggu) + '</div></div>' +
+    '<div class="stat"><div class="stat-l">Nota ditolak</div><div class="stat-v">' + rp(p.ditolak) + '</div></div></div>';
+}
+function tabelNota(list, opsi) {
+  opsi = opsi || {};
+  if (!list.length) return '<div class="card empty">' + esc(opsi.kosong || 'Belum ada nota.') + '</div>';
+  return '<div class="card" style="overflow-x:auto"><table class="tbl kartu"><thead><tr><th>Tanggal</th>' + (opsi.pemegang ? '<th>Pemegang</th>' : '') + '<th>Untuk</th><th>Keterangan</th><th class="n">Nominal</th><th>Status</th><th></th></tr></thead><tbody>' + list.map(n =>
+    '<tr><td data-l="Tanggal">' + esc(tglTeks(n.Tanggal)) + '</td>' + (opsi.pemegang ? '<td data-l="Pemegang">' + esc(n.Pemegang) + '</td>' : '') + '<td data-l="Untuk"><div>' + esc(n.Tujuan === 'Proyek' ? namaProyek(n.Project_ID) : 'Kantor') + '<div class="pb-sub">' + esc(n.Akun) + '</div></div></td><td data-l="Keterangan"><div>' + esc(n.Keterangan) + (n.Toko ? '<div class="pb-sub">' + esc(n.Toko) + '</div>' : '') + (n.AlasanTolak && n.Status === 'Ditolak' ? '<div class="pb-sub" style="color:var(--red)">Ditolak: ' + esc(n.AlasanTolak) + '</div>' : '') + '</div></td><td class="n" data-l="Nominal"><b>' + rp(n.Nominal) + '</b></td><td data-l="Status">' + pill(n.Status) + '</td><td class="n" style="white-space:nowrap">' +
+    mxJson(n.Foto).map((f, i) => '<button class="btn btn-sm" type="button" data-berkas="' + esc(f) + '">Foto' + (i ? ' ' + (i + 1) : '') + '</button> ').join('') +
+    (opsi.milik && ['Dicatat', 'Ditolak'].includes(n.Status) ? '<button class="btn btn-sm" type="button" data-nota-ubah="' + esc(n.ID) + '">' + (n.Status === 'Ditolak' ? 'Perbaiki' : 'Ubah') + '</button> <button class="btn btn-sm" type="button" data-nota-hapus="' + esc(n.ID) + '">' + (n.Status === 'Ditolak' ? 'Sudah diganti' : 'Hapus') + '</button>' : '') + '</td></tr>').join('') + '</tbody></table></div>';
+}
+function mxJson(v) { if (Array.isArray(v)) return v; try { const a = JSON.parse(v || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
+function renderKas(el) {
+  const s = D.saya, k = K(), saya = KS(), h = [];
+  if (saya.pemegang) {
+    const p = k.pemegang.find(x => x.id === s.id) || { uangDiTangan: 0, plafon: saya.plafon, belumLpj: 0, menunggu: 0, ditolak: 0 };
+    const mine = k.nota.filter(n => n.User_ID === s.id && n.Status !== 'Batal'), baru = mine.filter(n => n.Status === 'Dicatat');
+    h.push('<div class="sek" style="margin-top:0">Petty cash saya</div>' + kartuSaldo(p) +
+      '<div class="pb-filter"><button class="btn btn-primary" type="button" data-aksi="nota-baru">+ Catat nota</button><button class="btn" type="button" data-aksi="kirim-lpj"' + (baru.length ? '' : ' disabled') + '>Kirim LPJ' + (baru.length ? ' (' + baru.length + ' nota · ' + rp(baru.reduce((t, n) => t + Number(n.Nominal), 0)) + ')' : '') + '</button></div>' +
+      '<div class="form-hint" style="margin:-4px 0 10px">Satu nota paling banyak ' + rp(k.atur.batasKasKecil) + '; di atasnya lewat PR-PO atau pengajuan biaya kantor. LPJ dikirim tiap Senin; nota baru jadi biaya setelah diverifikasi Finance.</div>' +
+      tabelNota(mine.filter(n => n.Status !== 'Disetujui').concat(mine.filter(n => n.Status === 'Disetujui').slice(0, 15)), { milik: true, kosong: 'Belum ada nota. Catat setiap belanja dengan foto notanya.' }));
+  }
+  const lihatSemua = s.keu || saya.verif || s.maker || s.perilis;
+  if (lihatSemua) {
+    const lain = k.pemegang;
+    h.push('<div class="sek">Semua pemegang</div><div class="card" style="overflow-x:auto">' + (lain.length ? '<table class="tbl"><thead><tr><th>Pemegang</th><th class="n">Plafon</th><th class="n">Uang dipegang</th><th class="n">Belum LPJ</th><th class="n">Menunggu verifikasi</th><th class="n">Ditolak</th><th></th></tr></thead><tbody>' +
+      lain.map(p => '<tr><td><b>' + esc(p.nama) + '</b>' + (p.danaMenunggu ? '<div class="pb-sub">menunggu rilis ' + rp(p.danaMenunggu) + '</div>' : '') + '</td><td class="n">' + rp(p.plafon) + '</td><td class="n">' + rp(p.uangDiTangan) + '</td><td class="n">' + rp(p.belumLpj) + '</td><td class="n">' + rp(p.menunggu) + '</td><td class="n">' + rp(p.ditolak) + '</td><td class="n" style="white-space:nowrap">' +
+        (s.maker ? '<button class="btn btn-sm" type="button" data-isi-awal="' + esc(p.id) + '">Isi dana</button> ' : '') + (s.maker || s.perilis ? '<button class="btn btn-sm" type="button" data-setor="' + esc(p.id) + '">Setor balik</button>' : '') + '</td></tr>').join('') + '</tbody></table>'
+      : '<div class="empty">Belum ada pemegang petty cash.' + (s.owner ? ' Atur pemegang & plafon di tab Pengaturan.' : ' Owner mengatur pemegang & plafon di Pengaturan.') + '</div>') + '</div>');
+    const lpj = k.lpj.filter(l => l.Status !== 'Selesai');
+    h.push('<div class="sek">LPJ berjalan</div>' + (lpj.length ? '<div class="pb-list">' + lpj.map(l => '<button type="button" class="pb-row" data-buka="' + (isiUlangBelum(l) && s.maker ? 'isiulang:' : 'lpj:') + esc(l.ID) + '"><div><div class="pb-no">' + esc(l.NoLPJ) + ' · ' + esc(tglTeks(l.DiajukanPada)) + '</div><div class="pb-judul">' + esc(l.Pemegang) + '</div></div><div class="pb-tengah">' + (l.Status === 'Diverifikasi' ? '<div class="pb-sub">disetujui ' + rp(l.Disetujui) + (Number(l.Ditolak) ? ' · ditolak ' + rp(l.Ditolak) : '') + '</div>' : '') + '</div><div class="pb-kanan"><span class="pb-total">' + rp(l.Total) + '</span>' + pill(l.Status) + '</div></button>').join('') + '</div>' : '<div class="card empty">Tidak ada LPJ yang berjalan.</div>'));
+    const dana = k.dana.slice(0, 20);
+    if (dana.length) h.push('<div class="sek">Riwayat dana petty cash</div><div class="card" style="overflow-x:auto"><table class="tbl"><thead><tr><th>Pemegang</th><th>Jenis</th><th>Rekening</th><th class="n">Nominal</th><th>Status</th><th></th></tr></thead><tbody>' + dana.map(d =>
+      '<tr><td>' + esc(d.Pemegang) + '</td><td>' + esc(d.Jenis) + '<div class="pb-sub">' + esc(d.DibuatOleh) + (d.TanggalRilis ? ' · ' + esc(tglTeks(d.TanggalRilis)) : '') + '</div></td><td>' + esc(d.Rekening) + '</td><td class="n">' + rp(d.Nominal) + '</td><td>' + pill(d.Status) + '</td><td class="n" style="white-space:nowrap">' + (d.Bukti ? '<button class="btn btn-sm" type="button" data-berkas="' + esc(d.Bukti) + '">Bukti</button> ' : '') +
+      (d.Status === 'Menunggu rilis' && s.perilis ? '<button class="btn btn-sm btn-primary" type="button" data-buka="dana:' + esc(d.ID) + '">Rilis</button> ' : '') + (d.Status === 'Menunggu rilis' && (s.maker || s.perilis) ? '<button class="btn btn-sm" type="button" data-dana-batal="' + esc(d.ID) + '">Batal</button>' : '') + '</td></tr>').join('') + '</tbody></table></div>');
+  }
+  if (!h.length) h.push('<div class="card empty">Kamu belum terdaftar sebagai pemegang petty cash.</div>');
+  el.innerHTML = h.join('');
+}
+function formNota(n) {
+  const tj = n ? n.Tujuan : 'Proyek';
+  bukaForm(n ? 'Ubah nota' : 'Catat nota petty cash',
+    '<div class="form-row"><div class="form-group"><label class="form-label" for="n-tgl">Tanggal nota</label><input class="form-input" type="date" id="n-tgl" max="' + hariIni() + '" value="' + esc(n ? String(n.Tanggal).slice(0, 10) : hariIni()) + '"></div>' +
+    '<div class="form-group"><label class="form-label" for="n-tujuan">Untuk</label><select class="form-input" id="n-tujuan"><option' + (tj === 'Proyek' ? ' selected' : '') + '>Proyek</option><option' + (tj === 'Kantor' ? ' selected' : '') + '>Kantor</option></select></div></div>' +
+    '<div class="form-group" id="n-g-proyek"' + (tj === 'Kantor' ? ' hidden' : '') + '><label class="form-label" for="n-proyek">Proyek</label><select class="form-input" id="n-proyek">' + proyekOpsi(n ? n.Project_ID : '') + '</select></div>' +
+    '<div class="form-group"><label class="form-label" for="n-akun">Akun</label><select class="form-input" id="n-akun">' + akunOpsi(tj === 'Kantor' ? 'OPEX' : 'HPP', n ? n.Akun : '') + '</select></div>' +
+    '<div class="form-group"><label class="form-label" for="n-ket">Untuk apa</label><input class="form-input" id="n-ket" placeholder="mis. paku & kawat bendrat" value="' + esc(n ? n.Keterangan : '') + '"></div>' +
+    '<div class="form-row"><div class="form-group"><label class="form-label" for="n-toko">Toko / penerima</label><input class="form-input" id="n-toko" value="' + esc(n ? n.Toko : '') + '"></div>' +
+    '<div class="form-group"><label class="form-label" for="n-nom">Nominal</label><input class="form-input" id="n-nom" data-angka inputmode="numeric" value="' + (n ? Number(n.Nominal).toLocaleString('id-ID') : '') + '"><div class="form-hint">Paling banyak ' + rp(K().atur.batasKasKecil) + '</div></div></div>' +
+    pemilihBerkas('n-foto', 'kas', 'Foto nota (wajib)' + (n ? ' · sudah ada ' + mxJson(n.Foto).length : ''), true), n ? 'Simpan' : 'Simpan nota',
+    () => jalankanForm(null, async () => {
+      if (angka('n-nom') > K().atur.batasKasKecil) throw new Error('Di atas ' + rp(K().atur.batasKasKecil) + ' lewat PR-PO atau pengajuan biaya kantor');
+      if (!$('n-foto').files.length && !(n && mxJson(n.Foto).length)) throw new Error('Foto nota wajib');
+      const foto = await unggahDari('n-foto');
+      await kirim({ action: 'simpanNotaKk', id: n ? n.ID : '', tanggal: nilai('n-tgl'), tujuan: nilai('n-tujuan'), projectId: nilai('n-proyek'), akun: nilai('n-akun'), keterangan: nilai('n-ket'), toko: nilai('n-toko'), nominal: angka('n-nom'), foto: foto.length ? foto : (n ? mxJson(n.Foto) : []) });
+      await selesai('Nota tersimpan');
+    }));
+}
+function bukaLpj(id, diam) {
+  const l = K().lpj.find(x => x.ID === id); if (!l) { if (!diam) showToast('LPJ tidak ditemukan'); return; }
+  DOC = null; DOC_BK = null; DOC_LPJ = id;
+  const s = D.saya, nota = K().nota.filter(n => n.LPJ_ID === id), boleh = l.Status === 'Menunggu verifikasi' && KS().verif && l.User_ID !== s.id;
+  $('m-doc-t').textContent = 'LPJ petty cash · ' + l.Pemegang;
+  $('m-doc-s').innerHTML = esc(l.NoLPJ + ' · dikirim ' + tglTeks(l.DiajukanPada)) + ' ' + pill(l.Status);
+  $('m-doc-b').innerHTML = '<div class="uang"><div><span>Total nota</span><b>' + rp(l.Total) + '</b></div><div><span>Disetujui</span><b>' + rp(l.Disetujui) + '</b></div><div><span>Ditolak</span><b>' + rp(l.Ditolak) + '</b></div></div>' +
+    (l.User_ID === s.id && l.Status === 'Menunggu verifikasi' ? '<div class="jejak" style="margin-bottom:8px">LPJ sendiri diverifikasi orang lain.</div>' : '') +
+    '<div style="overflow-x:auto"><table class="tbl"><thead><tr><th>Tanggal</th><th>Untuk</th><th>Keterangan</th><th class="n">Nominal</th><th>' + (boleh ? 'Keputusan' : 'Status') + '</th></tr></thead><tbody>' + nota.map(n =>
+      '<tr><td>' + esc(tglTeks(n.Tanggal)) + '</td><td>' + esc(n.Tujuan === 'Proyek' ? namaProyek(n.Project_ID) : 'Kantor') + '<div class="pb-sub">' + esc(n.Akun) + '</div></td><td>' + esc(n.Keterangan) + (n.Toko ? '<div class="pb-sub">' + esc(n.Toko) + '</div>' : '') + '<div class="berkas">' + mxJson(n.Foto).map((f, i) => '<button type="button" data-berkas="' + esc(f) + '">Foto ' + (i + 1) + '</button>').join('') + '</div></td><td class="n">' + rp(n.Nominal) + '</td><td>' +
+      (boleh && n.Status === 'Menunggu verifikasi' ? '<select class="form-input" data-kep="' + esc(n.ID) + '" aria-label="Keputusan nota" style="min-width:120px"><option value="1">Setujui</option><option value="0">Tolak</option></select><input class="form-input" data-alasan="' + esc(n.ID) + '" placeholder="Alasan tolak" aria-label="Alasan tolak" hidden style="margin-top:6px">' : pill(n.Status) + (n.AlasanTolak ? '<div class="pb-sub">' + esc(n.AlasanTolak) + '</div>' : '')) + '</td></tr>').join('') + '</tbody></table></div>';
+  const tb = [];
+  if (boleh) tb.push('<button class="btn btn-primary" type="button" data-aksi="simpan-verif">Simpan verifikasi</button>');
+  if (isiUlangBelum(l) && s.maker) tb.push('<button class="btn btn-primary" type="button" data-buka="isiulang:' + esc(l.ID) + '">Buat maker isi ulang ' + rp(l.Disetujui) + '</button>');
+  $('m-doc-f').innerHTML = tb.join('') || '<span class="pb-sub">Tidak ada tindakan untukmu di LPJ ini.</span>';
+  if (!$('m-doc').classList.contains('open')) bukaModal('m-doc');
+}
+async function simpanVerifLpj(btn) {
+  const daftar = Array.from(document.querySelectorAll('#m-doc-b [data-kep]')).map(el => ({ id: el.dataset.kep, setuju: el.value === '1', alasan: (document.querySelector('[data-alasan="' + el.dataset.kep + '"]') || {}).value || '' }));
+  await jalankanForm(btn, async () => {
+    if (daftar.some(x => !x.setuju && x.alasan.trim().length < 3)) throw new Error('Tulis alasan untuk nota yang ditolak');
+    const d = await kirim({ action: 'verifikasiNotaKk', daftar });
+    showToast(d.disetujui + ' nota disetujui' + (d.ditolak ? ', ' + d.ditolak + ' ditolak' : '')); await muat(true);
+  });
+}
+function formDanaKk(uid, jenis, lpj) {
+  const p = K().pemegang.find(x => x.id === uid) || { plafon: 0, tanggungan: 0, danaMenunggu: 0, nama: uid };
+  const saran = jenis === 'Isi ulang' ? Number(lpj.Disetujui) : Math.max(0, p.plafon - p.tanggungan - p.danaMenunggu);
+  bukaForm((jenis === 'Isi ulang' ? 'Isi ulang' : 'Isi dana') + ' petty cash · ' + p.nama,
+    (lpj ? '<div class="jejak" style="margin-bottom:10px">' + esc(lpj.NoLPJ) + ': nota disetujui ' + rp(lpj.Disetujui) + '</div>' : '<div class="jejak" style="margin-bottom:10px">Plafon ' + rp(p.plafon) + ' · masih di pemegang ' + rp(p.tanggungan + p.danaMenunggu) + '</div>') +
+    '<div class="form-group"><label class="form-label" for="d-nom">Nominal</label><input class="form-input" id="d-nom" data-angka inputmode="numeric" value="' + Math.round(saran).toLocaleString('id-ID') + '"></div>' +
+    '<div class="form-group"><label class="form-label" for="d-rek">Dari rekening</label><select class="form-input" id="d-rek">' + rekOpsi('BCA Operasional') + '</select></div>' +
+    pemilihBerkas('d-bukti', 'maker', 'Bukti maker dari BCA (wajib)', false) + '<div class="form-group"><label class="form-label" for="d-cat">Catatan</label><input class="form-input" id="d-cat"></div>', 'Kirim ke perilis',
+    () => jalankanForm(null, async () => { if (!$('d-bukti').files.length) throw new Error('Unggah bukti maker'); const b = await unggahDari('d-bukti'); await kirim({ action: 'buatDanaKk', userId: uid, jenis: jenis === 'Isi ulang' ? 'Isi ulang' : 'Isi awal', lpjId: lpj ? lpj.ID : '', nominal: angka('d-nom'), rekening: nilai('d-rek'), bukti: b[0], catatan: nilai('d-cat') }); await selesai('Maker tercatat, menunggu rilis', true); }));
+}
+function formRilisDana(d) {
+  bukaForm('Petty cash sudah dirilis di BCA', '<div class="jejak" style="margin-bottom:10px">' + esc(d.Jenis + ' · ' + d.Pemegang + ' · ' + d.Rekening) + ' · <b>' + rp(d.Nominal) + '</b></div>' + (d.Bukti ? '<div class="berkas" style="margin-bottom:10px"><button type="button" data-berkas="' + esc(d.Bukti) + '">Bukti maker</button></div>' : '') +
+    '<div class="form-group"><label class="form-label" for="f-tgl">Tanggal rilis</label><input class="form-input" type="date" id="f-tgl" max="' + hariIni() + '" value="' + hariIni() + '"></div>', 'Tandai dirilis',
+    () => jalankanForm(null, async () => { await kirim({ action: 'rilisDanaKk', id: d.ID, tanggal: nilai('f-tgl') }); await selesai('Petty cash dirilis'); }));
+}
+function formSetor(uid) {
+  const p = K().pemegang.find(x => x.id === uid);
+  bukaForm('Setor balik petty cash · ' + p.nama, '<div class="jejak" style="margin-bottom:10px">Untuk sisa uang yang disetor pemegang ke rekening (plafon turun / berhenti memegang). Uang dipegang sekarang ' + rp(p.uangDiTangan) + '. Nota ditolak cukup diganti pemegang ke kas kecilnya lalu notanya dihapus.</div>' +
+    '<div class="form-group"><label class="form-label" for="d-nom">Nominal</label><input class="form-input" id="d-nom" data-angka inputmode="numeric"></div>' +
+    '<div class="form-group"><label class="form-label" for="d-rek">Ke rekening</label><select class="form-input" id="d-rek">' + rekOpsi('BCA Operasional') + '</select></div>' +
+    pemilihBerkas('d-bukti', 'kas', 'Bukti transfer (wajib)', false) + '<div class="form-group"><label class="form-label" for="d-cat">Catatan</label><input class="form-input" id="d-cat"></div>', 'Catat setoran',
+    () => jalankanForm(null, async () => { if (!$('d-bukti').files.length) throw new Error('Unggah bukti transfer'); const b = await unggahDari('d-bukti'); await kirim({ action: 'catatPengembalianKk', userId: uid, nominal: angka('d-nom'), rekening: nilai('d-rek'), bukti: b[0], catatan: nilai('d-cat') }); await selesai('Setoran tercatat'); }));
+}
+
+// ── Tab Biaya kantor ──
+function renderKantor(el) {
+  const s = D.saya, k = K(), h = ['<div class="pb-filter"><button class="btn btn-primary" type="button" data-aksi="bk-baru">+ Ajukan biaya kantor</button>' + (s.keu ? '<button class="btn" type="button" data-aksi="tagihan-baru">+ Tagihan rutin</button>' : '') + '</div>'];
+  if (s.keu) h.push('<div class="sek" style="margin-top:4px">Tagihan rutin · ' + esc(moonaFmtDate(k.hariIni).replace(/^\d+\s/, '')) + '</div><div class="card" style="overflow-x:auto">' + (k.tagihan.length ? '<table class="tbl"><thead><tr><th>Tagihan</th><th>Akun</th><th>Jatuh tempo</th><th class="n">Terakhir / perkiraan</th><th>Bulan ini</th><th></th></tr></thead><tbody>' + k.tagihan.map(t =>
+    '<tr><td><b>' + esc(t.Nama) + '</b><div class="pb-sub">' + esc([t.Penerima, t.NoPelanggan, t.Rekening].filter(Boolean).join(' · ')) + '</div></td><td>' + esc(t.Akun) + '</td><td>tgl ' + esc(t.TglJatuhTempo) + '</td><td class="n">' + rp(t.terakhir || t.Perkiraan) + '</td><td>' + (t.Aktif === 'FALSE' ? pill('Nonaktif') : t.sudah ? pill(t.sudah) : '<span class="pill ' + (t.segera ? 'amber' : '') + '">Belum dibayar</span>') + '</td><td class="n" style="white-space:nowrap">' +
+    (!t.sudah && t.Aktif !== 'FALSE' && s.maker ? '<button class="btn btn-sm btn-primary" type="button" data-buka="tagihan:' + esc(t.ID) + '">Bayar</button> ' : '') + (t.bkId ? '<button class="btn btn-sm" type="button" data-buka="bk:' + esc(t.bkId) + '">Buka</button> ' : '') + '<button class="btn btn-sm" type="button" data-tagihan-ubah="' + esc(t.ID) + '">Ubah</button></td></tr>').join('') + '</tbody></table>'
+    : '<div class="empty">Belum ada tagihan rutin. Tambahkan listrik, air, internet, sewa, langganan, dan tagihan bulanan lain sekali saja; hub mengingatkan setiap bulan.</div>') + '</div>');
+  h.push('<div class="sek">Pembayaran biaya kantor</div>' + (k.biayaKantor.length ? '<div class="pb-list">' + k.biayaKantor.map(b => { const l = langkahBk(b); return '<button type="button" class="pb-row" data-buka="bk:' + esc(b.ID) + '"><div><div class="pb-no">' + esc(b.NoBK + ' · ' + b.Jenis + (b.Periode ? ' ' + b.Periode : '')) + '</div><div class="pb-judul">' + esc(b.Judul) + '</div></div><div class="pb-tengah"><div class="pb-sub">' + esc(b.Akun) + '</div><div class="pb-sub">' + esc(b.Penerima || '') + '</div></div><div class="pb-kanan"><span class="pb-total">' + rp(b.Total) + '</span>' + pill(b.Status) + '</div><div class="pb-langkah' + (l.saya ? ' saya' : '') + '">' + esc(l.t) + '</div></button>'; }).join('') + '</div>' : '<div class="card empty">Belum ada pembayaran biaya kantor.</div>'));
+  el.innerHTML = h.join('');
+}
+function formTagihan(t) {
+  bukaForm(t ? 'Ubah tagihan rutin' : 'Tagihan rutin baru',
+    '<div class="form-group"><label class="form-label" for="t-nama">Nama tagihan</label><input class="form-input" id="t-nama" placeholder="mis. Listrik kantor" value="' + esc(t ? t.Nama : '') + '"></div>' +
+    '<div class="form-group"><label class="form-label" for="t-akun">Akun</label><select class="form-input" id="t-akun">' + akunOpsi('OPEX', t ? t.Akun : '') + '</select></div>' +
+    '<div class="form-row"><div class="form-group"><label class="form-label" for="t-pen">Penerima</label><input class="form-input" id="t-pen" placeholder="mis. PLN" value="' + esc(t ? t.Penerima : '') + '"></div><div class="form-group"><label class="form-label" for="t-nop">No. pelanggan / ID</label><input class="form-input" id="t-nop" value="' + esc(t ? t.NoPelanggan : '') + '"></div></div>' +
+    '<div class="form-row"><div class="form-group"><label class="form-label" for="t-tgl">Jatuh tempo tiap tanggal</label><input class="form-input" id="t-tgl" type="number" min="1" max="28" value="' + esc(t ? t.TglJatuhTempo : '20') + '"></div><div class="form-group"><label class="form-label" for="t-kira">Perkiraan per bulan</label><input class="form-input" id="t-kira" data-angka inputmode="numeric" value="' + (t && Number(t.Perkiraan) ? Number(t.Perkiraan).toLocaleString('id-ID') : '') + '"></div></div>' +
+    '<div class="form-group"><label class="form-label" for="t-rek">Dibayar dari</label><select class="form-input" id="t-rek">' + rekOpsi(t ? t.Rekening : 'BCA HO') + '</select></div>' +
+    '<label class="chk"><input type="checkbox" id="t-aktif"' + (!t || t.Aktif !== 'FALSE' ? ' checked' : '') + '> Aktif</label><div class="form-hint">Tagihan rutin tidak perlu acc tiap bulan; hub mengingatkan admin finance 5 hari sebelum jatuh tempo.</div>', 'Simpan',
+    () => jalankanForm(null, async () => { await kirim({ action: 'simpanTagihanRutin', id: t ? t.ID : '', nama: nilai('t-nama'), akun: nilai('t-akun'), penerima: nilai('t-pen'), noPelanggan: nilai('t-nop'), tglJatuhTempo: Number(nilai('t-tgl')), perkiraan: angka('t-kira'), rekening: nilai('t-rek'), aktif: $('t-aktif').checked }); await selesai('Tagihan rutin tersimpan'); }));
+}
+function formBayarTagihan(t) {
+  bukaForm('Bayar ' + t.Nama + ' · ' + t.periode,
+    '<div class="jejak" style="margin-bottom:10px">' + esc([t.Penerima, t.NoPelanggan ? 'ID ' + t.NoPelanggan : '', 'jatuh tempo ' + tglTeks(t.jatuhTempo)].filter(Boolean).join(' · ')) + (t.terakhir ? ' · bulan lalu ' + rp(t.terakhir) : '') + '</div>' +
+    '<div class="form-group"><label class="form-label" for="b-nom">Nominal sesuai tagihan</label><input class="form-input" id="b-nom" data-angka inputmode="numeric" value="' + (Number(t.terakhir || t.Perkiraan) ? Number(t.terakhir || t.Perkiraan).toLocaleString('id-ID') : '') + '"></div>' +
+    '<div class="form-group"><label class="form-label" for="b-rek">Dari rekening</label><select class="form-input" id="b-rek">' + rekOpsi(t.Rekening || 'BCA HO') + '</select></div>' +
+    pemilihBerkas('b-lamp', 'kantor', 'Tagihan (foto / PDF, wajib)', true) + pemilihBerkas('b-bukti', 'maker', 'Bukti maker dari BCA (wajib)', false) +
+    '<div class="form-group"><label class="form-label" for="b-cat">Catatan</label><input class="form-input" id="b-cat"></div>', 'Kirim ke perilis',
+    () => jalankanForm(null, async () => { if (!$('b-lamp').files.length) throw new Error('Lampirkan tagihannya'); if (!$('b-bukti').files.length) throw new Error('Unggah bukti maker'); const l = await unggahDari('b-lamp'), b = await unggahDari('b-bukti'); await kirim({ action: 'bayarTagihan', tagihanId: t.ID, periode: t.periode, nominal: angka('b-nom'), rekening: nilai('b-rek'), lampiran: l, buktiMaker: b[0], catatan: nilai('b-cat') }); await selesai('Tagihan menunggu rilis'); }));
+}
+function barisBk(it) {
+  it = it || {};
+  return '<div class="it-row"><input class="form-input" data-f="nama" placeholder="Rincian" aria-label="Rincian" value="' + esc(it.nama || '') + '"><input class="form-input" data-f="volume" inputmode="decimal" placeholder="Jumlah" aria-label="Jumlah" value="' + esc(it.volume || '') + '"><input class="form-input" data-f="satuan" placeholder="Satuan" aria-label="Satuan" value="' + esc(it.satuan || '') + '"><input class="form-input" data-f="harga" inputmode="numeric" placeholder="Harga" aria-label="Harga" value="' + (it.harga ? Number(it.harga).toLocaleString('id-ID') : '') + '"><button class="it-x" type="button" data-hapus-bk aria-label="Hapus baris">✕</button></div>';
+}
+function hitungBk() { let t = 0; document.querySelectorAll('#bk-items .it-row').forEach(r => { t += (moonaBacaAngka(r.querySelector('[data-f="harga"]').value) || 0) * (Number(r.querySelector('[data-f="volume"]').value.replace(',', '.')) || 0); }); $('bk-total').textContent = 'Total ' + rp(t) + (t >= K().atur.batasOwnerKantor ? ' · perlu acc Owner' : ''); }
+function formBk(b) {
+  bukaForm(b ? 'Ubah ' + b.NoBK : 'Ajukan biaya kantor',
+    '<div class="form-group"><label class="form-label" for="k-judul">Judul</label><input class="form-input" id="k-judul" placeholder="mis. Servis AC kantor" value="' + esc(b ? b.Judul : '') + '"></div>' +
+    '<div class="form-row"><div class="form-group"><label class="form-label" for="k-akun">Akun</label><select class="form-input" id="k-akun">' + akunOpsi('OPEX', b ? b.Akun : '') + '</select></div><div class="form-group"><label class="form-label" for="k-pen">Penerima</label><input class="form-input" id="k-pen" value="' + esc(b ? b.Penerima : '') + '"></div></div>' +
+    '<div class="form-label">Rincian</div><div id="bk-items">' + (b ? b.Items : [{}, {}]).map(barisBk).join('') + '</div><button class="btn btn-sm" type="button" data-aksi="bk-baris">+ Baris</button><div class="it-total" id="bk-total"></div>' +
+    pemilihBerkas('k-lamp', 'kantor', 'Lampiran (penawaran / nota, foto / PDF)' + (b && b.Lampiran.length ? ' · sudah ada ' + b.Lampiran.length : ''), true) +
+    '<div class="form-group"><label class="form-label" for="k-cat">Catatan</label><textarea class="form-input" id="k-cat">' + esc(b ? b.Catatan : '') + '</textarea></div>' +
+    '<div class="form-hint">Di bawah ' + rp(K().atur.batasOwnerKantor) + ' cukup acc manager finance; mulai nilai itu lanjut acc Owner.</div>', 'Ajukan',
+    () => jalankanForm(null, async () => {
+      const items = Array.from(document.querySelectorAll('#bk-items .it-row')).map(r => ({ nama: r.querySelector('[data-f="nama"]').value.trim(), volume: Number(r.querySelector('[data-f="volume"]').value.replace(',', '.')) || 0, satuan: r.querySelector('[data-f="satuan"]').value.trim(), harga: moonaBacaAngka(r.querySelector('[data-f="harga"]').value) || 0 })).filter(x => x.nama);
+      const l = await unggahDari('k-lamp'); if ($('k-lamp')) $('k-lamp').value = '';
+      const d = await kirim({ action: 'simpanBiayaKantor', id: b ? b.ID : '', judul: nilai('k-judul'), akun: nilai('k-akun'), penerima: nilai('k-pen'), items, lampiran: (b ? b.Lampiran : []).concat(l), catatan: nilai('k-cat') });
+      DOC_BK = d.id; await selesai('Pengajuan terkirim untuk acc');
+    }));
+  document.querySelectorAll('#bk-items [data-f="harga"]').forEach(el => moonaFormatInputAngka(el)); hitungBk();
+}
+function bukaBk(id, diam) {
+  const b = K().biayaKantor.find(x => x.ID === id); if (!b) { if (!diam) showToast('Biaya kantor tidak ditemukan'); return; }
+  DOC = null; DOC_LPJ = null; DOC_BK = id;
+  const s = D.saya, l = langkahBk(b), mine = b.DibuatOleh_ID === s.id;
+  $('m-doc-t').textContent = b.Judul;
+  $('m-doc-s').innerHTML = esc(b.NoBK + ' · ' + b.Jenis + (b.Periode ? ' ' + b.Periode : '')) + ' ' + pill(b.Status);
+  let h = '<div class="pb-langkah' + (l.saya ? ' saya' : '') + '" style="margin-bottom:12px">Langkah berikutnya: ' + esc(l.t) + '</div>' +
+    '<div class="d-grid"><div><div class="d-l">Akun</div><div class="d-v">' + esc(b.Akun) + '</div></div><div><div class="d-l">Penerima</div><div class="d-v">' + esc(b.Penerima || '–') + '</div></div><div><div class="d-l">Dibuat</div><div class="d-v">' + esc(b.DibuatOleh + ' · ' + tglTeks(b.DibuatPada)) + '</div></div>' + (b.Rekening ? '<div><div class="d-l">Dari rekening</div><div class="d-v">' + esc(b.Rekening) + '</div></div>' : '') + '</div>';
+  if (b.Items.length) h += '<div style="overflow-x:auto"><table class="tbl"><thead><tr><th>Rincian</th><th class="n">Jumlah</th><th class="n">Harga</th><th class="n">Subtotal</th></tr></thead><tbody>' + b.Items.map(it => '<tr><td>' + esc(it.nama) + '</td><td class="n">' + esc(it.volume) + ' ' + esc(it.satuan || '') + '</td><td class="n">' + rp(it.harga) + '</td><td class="n">' + rp(it.harga * it.volume) + '</td></tr>').join('') + '<tr><td colspan="3"><b>Total</b></td><td class="n"><b>' + rp(b.Total) + '</b></td></tr></tbody></table></div>';
+  else h += '<div class="uang"><div><span>Nominal</span><b>' + rp(b.Total) + '</b></div></div>';
+  if (b.Catatan) h += '<div class="jejak">Catatan: ' + esc(b.Catatan) + '</div>';
+  const berkas = b.Lampiran.map((f, i) => '<button type="button" data-berkas="' + esc(f) + '">' + (b.Jenis === 'Tagihan rutin' ? 'Tagihan' : 'Lampiran') + ' ' + (i + 1) + '</button>').concat(b.BuktiMaker ? ['<button type="button" data-berkas="' + esc(b.BuktiMaker) + '">Bukti maker</button>'] : []);
+  if (berkas.length) h += '<div class="berkas">' + berkas.join('') + '</div>';
+  h += '<div class="jejak">' + [b.AccOleh && 'Acc ' + b.AccOleh + ' · ' + moonaFmtDateTime(b.AccPada), b.AccOwnerOleh && b.AccOwnerOleh !== b.AccOleh && 'Acc Owner ' + b.AccOwnerOleh + ' · ' + moonaFmtDateTime(b.AccOwnerPada), b.MakerOleh && 'Maker ' + b.MakerOleh + ' · ' + moonaFmtDateTime(b.MakerPada), b.DirilisOleh && 'Dirilis ' + b.DirilisOleh + ' · ' + tglTeks(b.TanggalRilis) + ' → tercatat di opex', b.Status === 'Ditolak' && 'Ditolak ' + b.DitolakOleh + ': ' + b.AlasanTolak].filter(Boolean).map(esc).join('<br>') + '</div>';
+  $('m-doc-b').innerHTML = h;
+  const tb = [];
+  if ((b.Status === 'Menunggu acc' && (KS().accKantor && !mine || s.owner)) || (b.Status === 'Menunggu acc Owner' && s.owner)) tb.push('<button class="btn" type="button" data-aksi="bk-tolak">Tolak</button>', '<button class="btn btn-primary" type="button" data-aksi="bk-acc">Setujui ' + rp(b.Total) + '</button>');
+  if (b.Status === 'Disetujui' && s.maker) tb.push('<button class="btn btn-primary" type="button" data-aksi="bk-maker">Buat maker</button>');
+  if (b.Status === 'Menunggu rilis' && s.perilis) tb.push('<button class="btn btn-primary" type="button" data-aksi="bk-rilis">Sudah dirilis</button>');
+  if (b.Jenis === 'Pengajuan' && mine && ['Menunggu acc', 'Menunggu acc Owner', 'Ditolak'].includes(b.Status)) tb.push('<button class="btn" type="button" data-aksi="bk-ubah">' + (b.Status === 'Ditolak' ? 'Perbaiki & ajukan ulang' : 'Ubah') + '</button>');
+  if (!['Dibayar', 'Batal'].includes(b.Status) && (b.Status === 'Menunggu rilis' ? (s.maker || s.perilis) : (mine || s.keu))) tb.push('<button class="btn" type="button" data-aksi="bk-batal" style="margin-right:auto">' + (b.Status === 'Menunggu rilis' && b.Jenis === 'Pengajuan' ? 'Batalkan maker' : 'Batalkan') + '</button>');
+  $('m-doc-f').innerHTML = tb.join('') || '<span class="pb-sub">Tidak ada tindakan untukmu di langkah ini.</span>';
+  if (!$('m-doc').classList.contains('open')) bukaModal('m-doc');
+}
+function aksiBk(a) {
+  const b = K().biayaKantor.find(x => x.ID === DOC_BK); if (!b) return;
+  if (a === 'bk-ubah') return formBk(b);
+  if (a === 'bk-acc') return jalankanForm(document.querySelector('[data-aksi="bk-acc"]'), async () => { const d = await kirim({ action: 'accBiayaKantor', id: b.ID }); showToast(d.status2 === 'Menunggu acc Owner' ? 'Disetujui, lanjut acc Owner' : 'Disetujui'); await muat(true); });
+  if (a === 'bk-tolak') return formAlasan('Tolak pengajuan', 'Tolak', async al => { await kirim({ action: 'accBiayaKantor', id: b.ID, setuju: false, alasan: al }); await selesai('Pengajuan ditolak'); });
+  if (a === 'bk-batal') return formAlasan(b.Status === 'Menunggu rilis' && b.Jenis === 'Pengajuan' ? 'Batalkan maker' : 'Batalkan biaya kantor', 'Batalkan', async al => { await kirim({ action: 'batalBiayaKantor', id: b.ID, alasan: al }); await selesai('Dibatalkan'); });
+  if (a === 'bk-maker') return bukaForm('Maker biaya kantor', '<div class="jejak" style="margin-bottom:10px">' + esc(b.Judul) + ' · <b>' + rp(b.Total) + '</b>' + (b.Penerima ? ' · ' + esc(b.Penerima) : '') + '</div><div class="form-group"><label class="form-label" for="m-rek">Dari rekening</label><select class="form-input" id="m-rek">' + rekOpsi('BCA HO') + '</select></div>' + pemilihBerkas('m-bukti', 'maker', 'Bukti maker dari BCA (wajib)', false), 'Kirim ke perilis',
+    () => jalankanForm(null, async () => { if (!$('m-bukti').files.length) throw new Error('Unggah bukti maker'); const x = await unggahDari('m-bukti'); await kirim({ action: 'makerBiayaKantor', id: b.ID, rekening: nilai('m-rek'), buktiMaker: x[0] }); await selesai('Maker tercatat, menunggu rilis'); }));
+  if (a === 'bk-rilis') return bukaForm('Biaya kantor sudah dirilis di BCA', '<div class="jejak" style="margin-bottom:10px">' + esc(b.Judul) + ' · <b>' + rp(b.Total) + '</b> dari ' + esc(b.Rekening) + '. Setelah ditandai, opex tercatat otomatis satu baris.</div><div class="form-group"><label class="form-label" for="f-tgl">Tanggal rilis</label><input class="form-input" type="date" id="f-tgl" max="' + hariIni() + '" value="' + hariIni() + '"></div>', 'Tandai dirilis',
+    () => jalankanForm(null, async () => { await kirim({ action: 'rilisBiayaKantor', id: b.ID, tanggal: nilai('f-tgl') }); await selesai('Dibayar · tercatat di opex'); }));
+}
+
 // ── Peristiwa ──
 document.addEventListener('click', e => {
   const t = e.target.closest('button,[data-doc]'); if (!t) return;
@@ -520,7 +783,22 @@ document.addEventListener('click', e => {
   if (t.dataset.batalBayar) return formAlasan('Batalkan pembayaran', 'Batalkan', async al => { await kirim({ action: 'batalPembayaran', id: t.dataset.batalBayar, alasan: al }); await selesai('Pembayaran dibatalkan'); });
   if (t.dataset.rilis) return bukaForm('Pembayaran sudah dirilis di BCA', '<div class="form-group"><label class="form-label" for="f-tgl">Tanggal rilis</label><input class="form-input" type="date" id="f-tgl" max="' + hariIni() + '" value="' + hariIni() + '"></div>', 'Tandai dirilis', () => jalankanForm(null, async () => { await kirim({ action: 'rilisPembayaran', id: t.dataset.rilis, tanggal: nilai('f-tgl') }); await selesai('Pembayaran dirilis'); }));
   if (t.hasAttribute('data-hapus-item')) { t.closest('.it-row').remove(); return hitungTotal(); }
+  if (t.hasAttribute('data-hapus-bk')) { t.closest('.it-row').remove(); return hitungBk(); }
+  if (t.dataset.buka) return buka(t.dataset.buka);
+  if (t.dataset.notaUbah) return formNota(K().nota.find(n => n.ID === t.dataset.notaUbah));
+  if (t.dataset.notaHapus) { const n = K().nota.find(x => x.ID === t.dataset.notaHapus); return bukaForm(n.Status === 'Ditolak' ? 'Nota ditolak sudah diganti?' : 'Hapus nota?', '<div class="jejak">' + esc(n.Keterangan) + ' · <b>' + rp(n.Nominal) + '</b></div><div class="form-hint" style="margin-top:8px">' + (n.Status === 'Ditolak' ? 'Hapus nota ini kalau uangnya sudah kamu kembalikan ke kas kecil. Kalau notanya hanya salah isi, pakai Perbaiki.' : 'Nota yang belum dikirim di LPJ dihapus.') + '</div>', n.Status === 'Ditolak' ? 'Sudah diganti, hapus' : 'Hapus', () => jalankanForm(null, async () => { await kirim({ action: 'hapusNotaKk', id: n.ID }); await selesai('Nota dihapus'); }), { bahaya: true }); }
+  if (t.dataset.isiAwal) return formDanaKk(t.dataset.isiAwal, 'Isi awal', null);
+  if (t.dataset.setor) return formSetor(t.dataset.setor);
+  if (t.dataset.danaBatal) return formAlasan('Batalkan maker petty cash', 'Batalkan', async al => { await kirim({ action: 'batalDanaKk', id: t.dataset.danaBatal, alasan: al }); await selesai('Dibatalkan'); });
+  if (t.dataset.tagihanUbah) return formTagihan(K().tagihan.find(x => x.ID === t.dataset.tagihanUbah));
   const a = t.dataset.aksi;
+  if (a === 'nota-baru') return formNota(null);
+  if (a === 'kirim-lpj') { const baru = K().nota.filter(n => n.User_ID === D.saya.id && n.Status === 'Dicatat'); return bukaForm('Kirim LPJ petty cash', '<div class="jejak">' + baru.length + ' nota · <b>' + rp(baru.reduce((x, n) => x + Number(n.Nominal), 0)) + '</b></div><div class="form-hint" style="margin-top:8px">Setelah dikirim, nota tidak bisa diubah sampai diverifikasi Finance.</div>', 'Kirim LPJ', () => jalankanForm(null, async () => { const d = await kirim({ action: 'kirimLpjKk' }); await selesai('LPJ ' + d.noLPJ + ' terkirim'); })); }
+  if (a === 'simpan-verif') return simpanVerifLpj(t);
+  if (a === 'bk-baru') return formBk(null);
+  if (a === 'tagihan-baru') return formTagihan(null);
+  if (a === 'bk-baris') { $('bk-items').insertAdjacentHTML('beforeend', barisBk({})); $('bk-items').querySelectorAll('[data-f="harga"]').forEach(el => moonaFormatInputAngka(el)); return; }
+  if (a && a.startsWith('bk-')) return aksiBk(a);
   if (a === 'tambah-item') { $('f-items').insertAdjacentHTML('beforeend', barisItem({}, nilai('f-jenis'))); $('f-items').querySelectorAll('[data-f="harga"]').forEach(el => moonaFormatInputAngka(el)); return; }
   if (a === 'pemasok-baru') return formPemasok(null);
   if (a) return aksiDoc(a);
@@ -529,6 +807,7 @@ document.addEventListener('input', e => {
   if (e.target.id === 'pb-cari') { CARI = e.target.value; const pos = e.target.selectionStart; render(); const c = $('pb-cari'); c.focus(); c.setSelectionRange(pos, pos); }
   if (e.target.matches && e.target.matches('[data-angka],[data-f="harga"],#a-batas,[data-upah]')) { const el = e.target, dariKanan = el.value.length - (el.selectionEnd || 0); moonaFormatInputAngka(el); const pos = Math.max(0, el.value.length - dariKanan); try { el.setSelectionRange(pos, pos); } catch (er) {} }
   if (e.target.closest && e.target.closest('#f-items')) hitungTotal();
+  if (e.target.closest && e.target.closest('#bk-items')) hitungBk();
   if (e.target.dataset && e.target.dataset.upah !== undefined) {
     let t = 0, lengkap = true;
     document.querySelectorAll('#m-doc-b [data-upah]').forEach(el => { const n = moonaBacaAngka(el.value) || 0, sub = n * Number(el.dataset.vol); document.querySelector('[data-upah-sub="' + el.dataset.upah + '"]').textContent = n ? rp(sub) : '–'; t += sub; if (!n) lengkap = false; });
@@ -538,6 +817,8 @@ document.addEventListener('input', e => {
 document.addEventListener('change', e => {
   if (e.target.id === 'pb-fproyek') { F_PROYEK = e.target.value; render(); }
   if (e.target.id === 'pb-fstatus') { F_STATUS = e.target.value; render(); }
+  if (e.target.id === 'n-tujuan') { const k = e.target.value === 'Kantor'; $('n-g-proyek').hidden = k; $('n-akun').innerHTML = akunOpsi(k ? 'OPEX' : 'HPP', ''); }
+  if (e.target.dataset && e.target.dataset.kep) { const al = document.querySelector('[data-alasan="' + e.target.dataset.kep + '"]'); al.hidden = e.target.value === '1'; if (!al.hidden) al.focus(); }
   if (e.target.id === 'f-jenis') { const j = e.target.value; $('f-pemasok').innerHTML = opsiPemasok(j, ''); isiItems([{}, {}], j); }
   if (e.target.closest && e.target.closest('#f-items')) hitungTotal();
 });
@@ -545,7 +826,9 @@ document.addEventListener('submit', e => {
   if (e.target.id !== 'f-atur') return; e.preventDefault();
   const b = $('a-simpan'), ambil = n => Array.from(document.querySelectorAll('#f-atur input[name="' + n + '"]:checked')).map(x => x.value);
   b.disabled = true; $('a-err').textContent = '';
-  kirim({ action: 'simpanPengaturanPersetujuan', batasOwner: moonaBacaAngka($('a-batas').value), accPo: ambil('accPo'), verifikasi: ambil('verifikasi'), faktur: ambil('faktur'), maker: ambil('maker'), perilis: ambil('perilis') })
+  const pemegang = ambil('pemegang').map(id => ({ id, plafon: moonaBacaAngka((document.querySelector('[data-plafon="' + id + '"]') || {}).value || '') || 0 }));
+  kirim({ action: 'simpanPengaturanPersetujuan', batasOwner: moonaBacaAngka($('a-batas').value), accPo: ambil('accPo'), verifikasi: ambil('verifikasi'), faktur: ambil('faktur'), maker: ambil('maker'), perilis: ambil('perilis'),
+    batasKasKecil: moonaBacaAngka($('a-batas-kk').value), batasOwnerKantor: moonaBacaAngka($('a-batas-bk').value), accKantor: ambil('accKantor'), verifKk: ambil('verifKk'), pemegang })
     .then(() => { showToast('Pengaturan tersimpan'); return muat(true); }).catch(er => { $('a-err').textContent = moonaPesanError(er); }).finally(() => { b.disabled = false; });
 });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { const o = ['m-foto', 'm-form', 'm-doc'].find(id => $(id).classList.contains('open')); if (o) tutupModal(o); } });

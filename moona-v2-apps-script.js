@@ -125,6 +125,21 @@ function dispatchPost(action, data) {
     if (action === 'simpanPemasok') return simpanPemasok(data);
     if (action === 'simpanPengaturanPersetujuan') return simpanPengaturanPersetujuan(data);
     if (action === 'uploadBerkasPembelian') return uploadBerkasPembelian(data);
+    if (action === 'simpanNotaKk') return simpanNotaKk(data);
+    if (action === 'hapusNotaKk') return hapusNotaKk(data);
+    if (action === 'kirimLpjKk') return kirimLpjKk(data);
+    if (action === 'verifikasiNotaKk') return verifikasiNotaKk(data);
+    if (action === 'buatDanaKk') return buatDanaKk(data);
+    if (action === 'rilisDanaKk') return rilisDanaKk(data);
+    if (action === 'batalDanaKk') return batalDanaKk(data);
+    if (action === 'catatPengembalianKk') return catatPengembalianKk(data);
+    if (action === 'simpanTagihanRutin') return simpanTagihanRutin(data);
+    if (action === 'bayarTagihan') return bayarTagihan(data);
+    if (action === 'simpanBiayaKantor') return simpanBiayaKantor(data);
+    if (action === 'accBiayaKantor') return accBiayaKantor(data);
+    if (action === 'makerBiayaKantor') return makerBiayaKantor(data);
+    if (action === 'rilisBiayaKantor') return rilisBiayaKantor(data);
+    if (action === 'batalBiayaKantor') return batalBiayaKantor(data);
     if (action === 'deleteCashflow') return deleteCashflow(data);
     if (action === 'deleteInvoice') return deleteInvoice(data);
     if (action === 'simpanInvoice') return simpanInvoice(data);
@@ -570,7 +585,7 @@ function response(data) {
 // Kunci rahasia dibuat otomatis sekali di Script Properties (MOONA_SESSION_SECRET).
 var MX_SESSION_DAYS = 30;
 // Penanda versi backend (tampil di <URL web app> tanpa parameter) — untuk cek deploy sudah masuk
-var MX_VERSI = '2026-12-17 pembelian';
+var MX_VERSI = '2026-12-17 pembelian-kas';
 
 // Aksi → modul yang boleh memakainya. Baca = punya akses modul (Lihat/Kelola).
 // Tulis = level Kelola. '*' = semua akun yang login. Owner selalu boleh.
@@ -597,7 +612,7 @@ var MX_PERM = {
   getActivityLog: 'activity', getActivityRecap: 'activity',
   getAccessMap: 'usermgmt', getAllUsers: 'usermgmt',
   getPlaybooks: 'playbook', getPlaybookDetail: 'playbook',
-  getRapatDaftar: 'rapat', getRapat: 'rapat', getRapatAngka: 'rapat', getTodoSaya: '*', getPembelian: 'pembelian', getBerkasPembelian: 'pembelian', simpanPR: 'pembelian', accPO: 'pembelian', batalPR: 'pembelian', kirimPenerimaan: 'pembelian', verifikasiPenerimaan: 'pembelian', buatFaktur: 'pembelian', batalFaktur: 'pembelian', buatMaker: 'pembelian', rilisPembayaran: 'pembelian', batalPembayaran: 'pembelian', simpanPemasok: 'pembelian', simpanPengaturanPersetujuan: 'pembelian', uploadBerkasPembelian: 'pembelian', getNotifikasi: '*', bacaNotifikasi: '*', daftarPush: '*', hapusPush: '*', tesNotifikasi: '*',
+  getRapatDaftar: 'rapat', getRapat: 'rapat', getRapatAngka: 'rapat', getTodoSaya: '*', getPembelian: 'pembelian', getBerkasPembelian: 'pembelian', simpanPR: 'pembelian', accPO: 'pembelian', batalPR: 'pembelian', kirimPenerimaan: 'pembelian', verifikasiPenerimaan: 'pembelian', buatFaktur: 'pembelian', batalFaktur: 'pembelian', buatMaker: 'pembelian', rilisPembayaran: 'pembelian', batalPembayaran: 'pembelian', simpanPemasok: 'pembelian', simpanPengaturanPersetujuan: 'pembelian', uploadBerkasPembelian: 'pembelian', simpanNotaKk: 'pembelian', hapusNotaKk: 'pembelian', kirimLpjKk: 'pembelian', verifikasiNotaKk: 'pembelian', buatDanaKk: 'pembelian', rilisDanaKk: 'pembelian', batalDanaKk: 'pembelian', catatPengembalianKk: 'pembelian', simpanTagihanRutin: 'pembelian', bayarTagihan: 'pembelian', simpanBiayaKantor: 'pembelian', accBiayaKantor: 'pembelian', makerBiayaKantor: 'pembelian', rilisBiayaKantor: 'pembelian', batalBiayaKantor: 'pembelian', getNotifikasi: '*', bacaNotifikasi: '*', daftarPush: '*', hapusPush: '*', tesNotifikasi: '*',
   // tulis
   addUser: 'usermgmt', updateUser: 'usermgmt', setUserActive: 'usermgmt', resetPassword: 'usermgmt',
   saveRoleAccess: 'usermgmt', deleteRole: 'usermgmt', saveUserAccess: 'usermgmt',
@@ -3287,8 +3302,8 @@ function addCashflow(data) {
 }
 
 // Catatan biaya dari faktur pembelian (Ref FK:...) hanya berubah lewat menu Pembelian, supaya faktur & biaya proyek tetap sama
-var MX_CF_DARI_FAKTUR = 'Catatan ini dibuat otomatis dari faktur pembelian. Ubah atau batalkan lewat menu Pembelian.';
-function mxCfDariFaktur_(r) { return !!r && /^FK:/.test(mxLiveTeks_(r.Ref)); }
+var MX_CF_DARI_FAKTUR = 'Catatan ini dibuat otomatis dari faktur pembelian / nota petty cash. Ubah atau batalkan lewat menu Pembelian.';
+function mxCfDariFaktur_(r) { return !!r && /^(FK|KK):/.test(mxLiveTeks_(r.Ref)); }
 function updateCashflow(data) {
   var sh = sheet('Cashflow'), tb = mxTabel_(sh), r = mxCari_(tb, data.id);
   if (!r) return mxGagal_('Catatan pengeluaran tidak ditemukan');
@@ -4546,7 +4561,7 @@ function getKeuanganProyek() {
   });
   var biaya = baca('Cashflow').filter(function (c) { return mxNum_(c.Keluar) > 0; }).map(function (c) {
     var asal = String(c.Project_ID || ''), akar = asal ? mxAkar_(km, asal) : '';
-    return { id: String(c.ID), pid: akar, asal: akar !== asal ? mxNamaKeluarga_(km, asal) : '', t: mxTglPeriode_(c.Minggu, c.Tanggal), akun: mxAkunCf_(c), n: mxNum_(c.Keluar), ket: String(c.Keterangan || ''), per: String(c.Minggu || ''), catat: mxTglIso_(c.Tanggal), fk: /^FK:/.test(mxLiveTeks_(c.Ref)) ? 1 : 0 };
+    return { id: String(c.ID), pid: akar, asal: akar !== asal ? mxNamaKeluarga_(km, asal) : '', t: mxTglPeriode_(c.Minggu, c.Tanggal), akun: mxAkunCf_(c), n: mxNum_(c.Keluar), ket: String(c.Keterangan || ''), per: String(c.Minggu || ''), catat: mxTglIso_(c.Tanggal), fk: /^(FK|KK):/.test(mxLiveTeks_(c.Ref)) ? 1 : 0, sumber: /^FK:/.test(mxLiveTeks_(c.Ref)) ? 'Faktur' : /^KK:/.test(mxLiveTeks_(c.Ref)) ? 'Petty cash' : '' };
   });
   var proyek = pr.filter(function (p) { return p.ID && km.induk[String(p.ID)] === String(p.ID); }).map(function (p) {
     var id = String(p.ID), rp = rab[id] || [], kel = mxPunyaBagian_(km, id), prog = mxProgresProyek_(p, rp, ld[id] || [], sctx, kel ? mxAnggota_(km, id) : null);
@@ -4617,9 +4632,11 @@ function pecahCashflow(data) {
 }
 
 // ── Opex perusahaan ──
+var MX_OPEX_OTOMATIS = 'Catatan ini dibuat otomatis dari pembayaran biaya kantor / petty cash. Ubah lewat menu Pembelian.';
 var MX_OPEX_HEAD = ['ID', 'Tanggal', 'Akun', 'Jumlah', 'Keterangan', 'Sebar', 'Oleh', 'Oleh_ID', 'DicatatPada', 'Diubah', 'DiubahOleh', 'Ref'];
 function mxOpexBaris_(r) {
-  return { id: mxLiveTeks_(r.ID), t: mxTglIso_(r.Tanggal instanceof Date ? r.Tanggal : mxLiveTeks_(r.Tanggal)), akun: mxLiveTeks_(r.Akun), n: mxNum_(r.Jumlah), ket: mxLiveTeks_(r.Keterangan), sebar: mxLiveTeks_(r.Sebar), oleh: mxLiveTeks_(r.Oleh) };
+  var ref = mxLiveTeks_(r.Ref);
+  return { id: mxLiveTeks_(r.ID), t: mxTglIso_(r.Tanggal instanceof Date ? r.Tanggal : mxLiveTeks_(r.Tanggal)), akun: mxLiveTeks_(r.Akun), n: mxNum_(r.Jumlah), ket: mxLiveTeks_(r.Keterangan), sebar: mxLiveTeks_(r.Sebar), oleh: mxLiveTeks_(r.Oleh), asal: /^BK:/.test(ref) ? 'Biaya kantor' : /^KK:/.test(ref) ? 'Petty cash' : '' };
 }
 function getOpex() {
   var sh = sheet('Opex');
@@ -4634,6 +4651,7 @@ function simpanOpex(data) {
     var sh = mxSheet_('Opex', MX_OPEX_HEAD), tb = mxTabel_(sh);
     if (id) {
       var r = mxCari_(tb, id); if (!r) return mxGagal_('Catatan opex tidak ditemukan. Muat ulang halaman.');
+      if (/^(BK|KK):/.test(mxLiveTeks_(r.Ref))) return mxGagal_(MX_OPEX_OTOMATIS);
       mxTulis_(tb, r, { Tanggal: tgl, Akun: x.baris[0].akun, Jumlah: x.baris[0].n, Keterangan: x.baris[0].ket, Sebar: x.baris[0].sebar, Diubah: crmSekarang_(), DiubahOleh: String(a.nama || '') });
       return response({ status: 'ok', jumlah: 1 });
     }
@@ -4652,6 +4670,7 @@ function hapusOpex(data) {
   var sh = sheet('Opex'); if (!sh) return mxGagal_('Catatan opex tidak ditemukan');
   var tb = mxTabel_(sh), r = mxCari_(tb, data.id);
   if (!r) return mxGagal_('Catatan opex tidak ditemukan. Muat ulang halaman.');
+  if (/^(BK|KK):/.test(mxLiveTeks_(r.Ref))) return mxGagal_(MX_OPEX_OTOMATIS);
   sh.deleteRow(r._row);
   return response({ status: 'ok' });
 }
@@ -7381,8 +7400,10 @@ function mxPbAtur_(users) {
   var fin = users.filter(function (u) { return String(u.Role) === 'Finance'; });
   var nama = function (re) { return fin.filter(function (u) { return re.test(String(u.Nama || '')); }).map(function (u) { return String(u.ID); }); };
   var daftar = function (k, bawaan) { if (m[k] !== undefined && m[k] !== '') { try { var a = JSON.parse(m[k]); if (Array.isArray(a)) return a.map(String); } catch (e) {} } return bawaan; };
-  var maker = daftar('maker', nama(/suci/i));
+  var maker = daftar('maker', nama(/suci/i)), perilisDef = daftar('perilis', nama(/elfira/i));
+  var kk = mxKkAtur_(m, users, { maker: maker, perilis: perilisDef });
   return {
+    batasKasKecil: kk.batasKasKecil, batasOwnerKantor: kk.batasOwnerKantor, accKantor: kk.accKantor, verifKk: kk.verifKk, pemegang: kk.pemegang,
     batasOwner: m.batas_owner !== undefined && m.batas_owner !== '' ? mxNum_(m.batas_owner) : 15000000,
     accPo: daftar('acc_po', mxIdDariRole_(users, ['OperasionalManager'])),
     verifikasi: daftar('verifikasi', maker), faktur: daftar('faktur', maker), maker: maker,
@@ -7404,6 +7425,19 @@ function simpanPengaturanPersetujuan(data) {
     isi[{ accPo: 'acc_po', verifikasi: 'verifikasi', faktur: 'faktur', maker: 'maker', perilis: 'perilis' }[k]] = JSON.stringify(a);
   });
   if (cek) return mxGagal_('Pilih minimal satu orang untuk setiap peran');
+  if (data.batasKasKecil !== undefined) { var bk = Math.round(mxNum_(data.batasKasKecil)); if (!(bk > 0) || bk > 1e9) return mxGagal_('Batas petty cash per nota harus lebih dari 0'); isi.batas_kas_kecil = bk; }
+  if (data.batasOwnerKantor !== undefined) { var bo = Math.round(mxNum_(data.batasOwnerKantor)); if (!(bo >= 0) || bo > 1e11) return mxGagal_('Batas acc Owner biaya kantor harus angka 0 atau lebih'); isi.batas_owner_kantor = bo; }
+  var cek2 = '';
+  [['accKantor', 'acc_kantor'], ['verifKk', 'verif_kk']].forEach(function (kv) {
+    if (data[kv[0]] === undefined) return; var a2 = (Array.isArray(data[kv[0]]) ? data[kv[0]] : []).map(String).filter(function (x) { return ids[x]; });
+    if (!a2.length) cek2 = cek2 || kv[0]; isi[kv[1]] = JSON.stringify(a2);
+  });
+  if (cek2) return mxGagal_('Pilih minimal satu orang untuk acc biaya kantor dan verifikasi petty cash');
+  if (data.pemegang !== undefined) {
+    var pm = [], dob = {}, errP = '';
+    (Array.isArray(data.pemegang) ? data.pemegang : []).forEach(function (x) { var id = String(x && x.id || ''), pl = Math.round(mxNum_(x && x.plafon)); if (!ids[id] || dob[id]) return; if (!(pl > 0) || pl > 1e9) { errP = 'Isi plafon setiap pemegang'; return; } dob[id] = 1; pm.push({ id: id, plafon: pl }); });
+    if (errP) return mxGagal_(errP); isi.kk_pemegang = JSON.stringify(pm);
+  }
   return mxRpKunci_(function () {
     var tb = mxTabel_(mxSheet_('PengaturanPersetujuan', MX_PP_HEAD)), now = crmSekarang_(), oleh = String(data.actor.nama || ''), lama = mxPbAtur_(users);
     Object.keys(isi).forEach(function (k) {
@@ -7510,14 +7544,16 @@ function getPembelian(params, u) {
   if (!lihatUpah) pb.forEach(function (r) { if (r.Jenis !== 'Upah tukang') return; upahId[r.ID] = 1; r.Items = r.Items.map(function (x) { return { nama: x.nama, tukangId: x.tukangId, volume: x.volume, satuan: x.satuan, harga: null }; }); r.Total = ''; r.uang = { faktur: 0, potong: 0, uangMuka: 0, umMenunggu: 0, lunas: 0, lunasMenunggu: 0, diterima: 0, menungguVerif: 0, utang: 0, sisaUangMuka: 0 }; r.upahTertutup = true; });
   var bukanUpah = function (x) { return !upahId[x.Pembelian_ID]; };
   return response({ status: 'ok', data: {
-    atur: { batasOwner: atur.batasOwner, accPo: orang(atur.accPo), verifikasi: orang(atur.verifikasi), faktur: orang(atur.faktur), maker: orang(atur.maker), perilis: orang(atur.perilis), tersimpan: atur.tersimpan },
+    atur: { batasOwner: atur.batasOwner, accPo: orang(atur.accPo), verifikasi: orang(atur.verifikasi), faktur: orang(atur.faktur), maker: orang(atur.maker), perilis: orang(atur.perilis), tersimpan: atur.tersimpan,
+      batasKasKecil: atur.batasKasKecil, batasOwnerKantor: atur.batasOwnerKantor, accKantor: orang(atur.accKantor), verifKk: orang(atur.verifKk), pemegang: atur.pemegang.map(function (p) { return { id: p.id, nama: nm[p.id] || p.id, plafon: p.plafon }; }) },
     users: u.role === 'Owner' ? users.map(function (x) { return { id: String(x.ID), nama: mxLiveTeks_(x.Nama), role: mxLiveTeks_(x.Role) }; }) : [],
     saya: { id: String(u.id), role: String(u.role), pembuat: mxPbPembuat_(u), accPo: mxPbBoleh_(u, atur, 'accPo'), owner: u.role === 'Owner', verifikasi: mxPbBoleh_(u, atur, 'verifikasi'), faktur: mxPbBoleh_(u, atur, 'faktur'), maker: mxPbBoleh_(u, atur, 'maker'), perilis: mxPbBoleh_(u, atur, 'perilis'), keu: keu, tarif: mxPbBolehUpah_(u), lihatUpah: lihatUpah },
     proyek: proyek, pemasok: bersih(D.pm.rows, pmKolom),
     pembelian: pb.reverse(), penerimaan: bersih(D.tr.rows, MX_TR_HEAD).map(function (r) { try { r.Foto = JSON.parse(r.Foto || '[]'); } catch (e) { r.Foto = []; } return r; }),
     faktur: bersih(D.fk.rows, MX_FK_HEAD).filter(bukanUpah).map(function (f) { f.sisa = mxPbSisaFaktur_(D.fk.rows.filter(function (x) { return mxLiveTeks_(x.ID) === f.ID; })[0], D); return f; }),
     pembayaran: bersih(D.by.rows, MX_BY_HEAD).filter(bukanUpah),
-    jenis: Object.keys(MX_PB_JENIS), rekening: MX_PB_REKENING
+    jenis: Object.keys(MX_PB_JENIS), rekening: MX_PB_REKENING,
+    kas: mxKkUntuk_(u, atur, users), coa: mxCoa_().filter(function (c) { return c.aktif; })
   } });
 }
 
@@ -7759,7 +7795,7 @@ function uploadBerkasPembelian(data) {
   if (!b64) return mxGagal_('Berkas kosong');
   if (b64.length > MX_FOTO_MAX_BYTES * 4 / 3) return mxGagal_('Berkas terlalu besar (maks 8 MB)');
   var tgl = mxToday_(), ext = mime === 'application/pdf' ? 'pdf' : mime === 'image/png' ? 'png' : mime === 'image/webp' ? 'webp' : 'jpg';
-  var jenis = { lampiran: 'Lampiran PR', barang: 'Barang sampai', nota: 'Nota', maker: 'Bukti maker' }[String(data.jenis)] || 'Lampiran PR';
+  var jenis = { lampiran: 'Lampiran PR', barang: 'Barang sampai', nota: 'Nota', maker: 'Bukti maker', kas: 'Petty cash', kantor: 'Biaya kantor' }[String(data.jenis)] || 'Lampiran PR';
   var nama = jenis.toLowerCase().replace(/ /g, '_') + '_' + tgl + '_' + Utilities.formatDate(new Date(), 'Asia/Jakarta', 'HHmmss') + '_' + Math.floor(Math.random() * 9000 + 1000) + '.' + ext;
   var folder = mxSubfolder_(mxSubfolder_(mxSubfolder_(mxFolderRoot_('MOONA_KEU_FOLDER', 'Moona Hub — Keuangan'), 'Pembelian'), jenis), tgl.slice(0, 7));
   var file = folder.createFile(Utilities.newBlob(Utilities.base64Decode(b64), mime, nama));
@@ -7773,6 +7809,7 @@ function getBerkasPembelian(params) {
   D.tr.rows.forEach(function (r) { if (mxLiveTeks_(r.Foto).indexOf(fid) >= 0) ada = true; });
   D.fk.rows.forEach(function (r) { if (mxLiveTeks_(r.FotoNota) === fid) ada = true; });
   D.by.rows.forEach(function (r) { if (mxLiveTeks_(r.BuktiMaker) === fid) ada = true; });
+  if (!ada) { var K = mxKkData_(); K.kn.rows.forEach(function (r) { if (mxLiveTeks_(r.Foto).indexOf(fid) >= 0) ada = true; }); K.kd.rows.forEach(function (r) { if (mxLiveTeks_(r.Bukti) === fid) ada = true; }); K.bk.rows.forEach(function (r) { if (mxLiveTeks_(r.Lampiran).indexOf(fid) >= 0 || mxLiveTeks_(r.BuktiMaker) === fid) ada = true; }); }
   if (!ada) return mxGagal_('Berkas tidak terdaftar di pembelian');
   try { var blob = DriveApp.getFileById(fid).getBlob(); return response({ status: 'ok', mime: blob.getContentType(), data: Utilities.base64Encode(blob.getBytes()) }); }
   catch (e) { return mxGagal_('Berkas tidak bisa dibuka'); }
@@ -7782,4 +7819,386 @@ function mxAksesPembelian_(role, mods, levels) {
   if (levels['pembelian'] === 'none') { delete levels['pembelian']; var i = mods.indexOf('pembelian'); if (i >= 0) mods.splice(i, 1); return; }
   if (levels['pembelian']) return;
   if (['Owner', 'OperasionalManager', 'SiteEngineer', 'Finance'].indexOf(String(role).trim()) >= 0) { mods.push('pembelian'); levels['pembelian'] = 'manage'; }
+}
+
+// ══════════════════════════════════════════════════════════════════════════
+// Petty cash (kas kecil per pemegang) & biaya kantor — keputusan Adhim 17 Des 2026 10.32
+// Pemegang: SE, PM, Manops, direktur, admin finance (diatur Owner di Pengaturan: orang + plafon).
+// Nota ≤ batas (bawaan Rp 500.000) tanpa PR; LPJ tiap Senin → verifikasi admin finance → isi ulang (maker → rilis).
+// Uang di pemegang bukan biaya; nota jadi biaya proyek (Cashflow Ref KK:) / opex (Opex Ref KK:) saat disetujui.
+// Tagihan rutin kantor tanpa acc; pengajuan biaya kantor acc manager finance, ≥ batas → acc Owner. Opex 2027 per transaksi.
+// ══════════════════════════════════════════════════════════════════════════
+var MX_KN_HEAD = ['ID', 'User_ID', 'Pemegang', 'Tanggal', 'Tujuan', 'Project_ID', 'Akun', 'Toko', 'Keterangan', 'Nominal', 'Foto', 'Status', 'LPJ_ID', 'AlasanTolak', 'DiverifikasiOleh', 'DiverifikasiPada', 'Biaya_ID', 'DibuatPada', 'Diubah'];
+var MX_KL_HEAD = ['ID', 'NoLPJ', 'User_ID', 'Pemegang', 'Total', 'Disetujui', 'Ditolak', 'Status', 'DiajukanPada', 'DiverifikasiOleh', 'DiverifikasiPada'];
+var MX_KD_HEAD = ['ID', 'User_ID', 'Pemegang', 'Jenis', 'LPJ_ID', 'Nominal', 'Rekening', 'Bukti', 'Catatan', 'Status', 'DibuatOleh', 'DibuatOleh_ID', 'DibuatPada', 'DirilisOleh', 'TanggalRilis', 'AlasanBatal'];
+var MX_TG_HEAD = ['ID', 'Nama', 'Akun', 'Penerima', 'NoPelanggan', 'TglJatuhTempo', 'Perkiraan', 'Rekening', 'Catatan', 'Aktif', 'Diubah', 'DiubahOleh'];
+var MX_BK_HEAD = ['ID', 'NoBK', 'Jenis', 'Tagihan_ID', 'Periode', 'Judul', 'Akun', 'Penerima', 'Items', 'Total', 'Lampiran', 'Catatan', 'Status', 'DibuatPada', 'DibuatOleh', 'DibuatOleh_ID', 'AccPada', 'AccOleh', 'AccOwnerPada', 'AccOwnerOleh', 'DitolakOleh', 'AlasanTolak', 'Rekening', 'BuktiMaker', 'MakerOleh', 'MakerPada', 'DirilisOleh', 'TanggalRilis', 'Opex_ID', 'Diubah'];
+var MX_KN_ST = { catat: 'Dicatat', tunggu: 'Menunggu verifikasi', ok: 'Disetujui', tolak: 'Ditolak', batal: 'Batal' };
+var MX_BK_ST = { acc: 'Menunggu acc', owner: 'Menunggu acc Owner', ok: 'Disetujui', rilis: 'Menunggu rilis', bayar: 'Dibayar', tolak: 'Ditolak', batal: 'Batal' };
+
+// Pengaturan tambahan (tabel PengaturanPersetujuan yang sama)
+function mxKkAtur_(m, users, dasar) {
+  var daftar = function (k, bawaan) { if (m[k] !== undefined && m[k] !== '') { try { var a = JSON.parse(m[k]); if (Array.isArray(a)) return a.map(String); } catch (e) {} } return bawaan; };
+  var pem = []; try { pem = JSON.parse(m.kk_pemegang || '[]'); } catch (e2) {}
+  var aktif = {}; users.forEach(function (u) { aktif[String(u.ID)] = 1; });
+  return {
+    batasKasKecil: m.batas_kas_kecil !== undefined && m.batas_kas_kecil !== '' ? mxNum_(m.batas_kas_kecil) : 500000,
+    batasOwnerKantor: m.batas_owner_kantor !== undefined && m.batas_owner_kantor !== '' ? mxNum_(m.batas_owner_kantor) : 15000000,
+    accKantor: daftar('acc_kantor', dasar.perilis),
+    verifKk: daftar('verif_kk', dasar.maker),
+    pemegang: (Array.isArray(pem) ? pem : []).filter(function (p) { return p && aktif[String(p.id)]; }).map(function (p) { return { id: String(p.id), plafon: Math.round(mxNum_(p.plafon)) }; })
+  };
+}
+// buat = true untuk penulisan (sheet dibuat saat pertama dipakai); baca saja tidak membuat sheet
+function mxKkData_(buat) {
+  var t = function (n, h) { return buat ? mxTabel_(mxSheet_(n, h)) : mxRpTabel_(n, h); };
+  return { kn: t('KasKecilNota', MX_KN_HEAD), kl: t('KasKecilLPJ', MX_KL_HEAD), kd: t('KasKecilDana', MX_KD_HEAD), tg: t('TagihanRutin', MX_TG_HEAD), bk: t('BiayaKantor', MX_BK_HEAD) };
+}
+function mxKkPemegang_(atur, uid) { return atur.pemegang.filter(function (p) { return p.id === String(uid); })[0] || null; }
+function mxKkSaldo_(uid, K, plafon) {
+  var o = { plafon: plafon || 0, dana: 0, danaMenunggu: 0, nota: 0, disetujui: 0, ditolak: 0, menunggu: 0, belumLpj: 0 };
+  K.kd.rows.forEach(function (d) {
+    if (mxLiveTeks_(d.User_ID) !== String(uid)) return; var st = mxLiveTeks_(d.Status), n = mxNum_(d.Nominal), kembali = mxLiveTeks_(d.Jenis) === 'Pengembalian';
+    if (st === 'Dirilis') o.dana += kembali ? -n : n; else if (st === 'Menunggu rilis' && !kembali) o.danaMenunggu += n;
+  });
+  K.kn.rows.forEach(function (x) {
+    if (mxLiveTeks_(x.User_ID) !== String(uid)) return; var st = mxLiveTeks_(x.Status), n = mxNum_(x.Nominal);
+    if (st === MX_KN_ST.batal) return; o.nota += n;
+    if (st === MX_KN_ST.ok) o.disetujui += n; else if (st === MX_KN_ST.tolak) o.ditolak += n; else if (st === MX_KN_ST.tunggu) o.menunggu += n; else o.belumLpj += n;
+  });
+  o.uangDiTangan = o.dana - o.nota;          // uang tunai yang semestinya masih dipegang
+  o.tanggungan = o.dana - o.disetujui;        // belum dipertanggungjawabkan (Kas In Transit)
+  return o;
+}
+function mxKkBolehVerif_(u, atur) { return String(u.role) === 'Owner' || (atur.verifKk || []).indexOf(String(u.id)) >= 0 || (atur.perilis || []).indexOf(String(u.id)) >= 0; }
+function mxKkBersih_(rows, kolom) { return rows.map(function (r) { var o = {}; kolom.forEach(function (k) { var v = r[k]; o[k] = v instanceof Date ? mxTglIso_(v) : (typeof v === 'number' ? v : mxLiveTeks_(v)); }); return o; }); }
+function mxKkJson_(s) { try { var a = JSON.parse(s || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
+function mxKkBerkas_(a, maks) { return (Array.isArray(a) ? a : []).map(String).filter(function (s) { return /^[\w-]{10,}$/.test(s); }).slice(0, maks || 10); }
+function mxKkSenin_(iso) { var d = new Date(iso + 'T00:00:00Z'), w = (d.getUTCDay() + 6) % 7; d.setUTCDate(d.getUTCDate() - w); return d.toISOString().slice(0, 10); }
+
+// Bagian petty cash & biaya kantor untuk getPembelian
+function mxKkUntuk_(u, atur, users) {
+  var K = mxKkData_(), keu = ['Owner', 'Finance'].indexOf(String(u.role)) >= 0, nm = {};
+  users.forEach(function (x) { nm[String(x.ID)] = mxLiveTeks_(x.Nama); });
+  var saya = mxKkPemegang_(atur, u.id), lihatSemua = keu || mxKkBolehVerif_(u, atur);
+  var pem = atur.pemegang.filter(function (p) { return lihatSemua || p.id === String(u.id); }).map(function (p) { var s = mxKkSaldo_(p.id, K, p.plafon); s.id = p.id; s.nama = nm[p.id] || p.id; return s; });
+  var milik = function (r) { return lihatSemua || mxLiveTeks_(r.User_ID) === String(u.id); };
+  var hari = mxToday_(), bln = hari.slice(0, 7);
+  var bk = mxKkBersih_(K.bk.rows, MX_BK_HEAD).filter(function (r) { return keu || (atur.accKantor || []).indexOf(String(u.id)) >= 0 || r.DibuatOleh_ID === String(u.id); })
+    .map(function (r) { r.Items = mxKkJson_(r.Items); r.Lampiran = mxKkJson_(r.Lampiran); return r; }).reverse();
+  var tg = keu ? mxKkBersih_(K.tg.rows, MX_TG_HEAD).map(function (t) {
+    var tgl = Math.min(28, Math.max(1, Math.round(mxNum_(t.TglJatuhTempo)) || 1)), jt = bln + '-' + ('0' + tgl).slice(-2);
+    var bayar = K.bk.rows.filter(function (b) { return mxLiveTeks_(b.Tagihan_ID) === t.ID && mxLiveTeks_(b.Periode) === bln && [MX_BK_ST.batal, MX_BK_ST.tolak].indexOf(mxLiveTeks_(b.Status)) < 0; })[0];
+    t.periode = bln; t.jatuhTempo = jt; t.sudah = bayar ? mxLiveTeks_(bayar.Status) : ''; t.bkId = bayar ? mxLiveTeks_(bayar.ID) : '';
+    t.segera = t.Aktif !== 'FALSE' && !bayar && mxRpTambahHari_(hari, 5) >= jt;
+    var lalu = K.bk.rows.filter(function (b) { return mxLiveTeks_(b.Tagihan_ID) === t.ID && mxLiveTeks_(b.Status) === MX_BK_ST.bayar; }).pop();
+    t.terakhir = lalu ? mxNum_(lalu.Total) : 0;
+    return t;
+  }) : [];
+  return {
+    atur: { batasKasKecil: atur.batasKasKecil, batasOwnerKantor: atur.batasOwnerKantor },
+    saya: { pemegang: !!saya, plafon: saya ? saya.plafon : 0, verif: mxKkBolehVerif_(u, atur), accKantor: String(u.role) === 'Owner' || (atur.accKantor || []).indexOf(String(u.id)) >= 0 },
+    pemegang: pem,
+    nota: mxKkBersih_(K.kn.rows, MX_KN_HEAD).filter(milik).reverse(),
+    lpj: mxKkBersih_(K.kl.rows, MX_KL_HEAD).filter(milik).reverse(),
+    dana: mxKkBersih_(K.kd.rows, MX_KD_HEAD).filter(milik).reverse(),
+    tagihan: tg, biayaKantor: bk, senin: mxKkSenin_(hari), hariIni: hari
+  };
+}
+
+// ── Nota petty cash (pemegang) ──
+function simpanNotaKk(data) {
+  var u = data.actor, users = mxUsersAktif_(), atur = mxPbAtur_(users), p = mxKkPemegang_(atur, u.id);
+  if (!p) return mxGagal_('Kamu belum terdaftar sebagai pemegang petty cash');
+  var tgl = mxIsoDate_(data.tanggal), tujuan = String(data.tujuan || ''), n = Math.round(mxNum_(data.nominal)), akun = String(data.akun || '');
+  if (!tgl) return mxGagal_('Tanggal nota wajib diisi');
+  if (tgl > mxToday_()) return mxGagal_('Tanggal nota tidak boleh setelah hari ini');
+  if (tgl < mxRpTambahHari_(mxToday_(), -60)) return mxGagal_('Nota lebih dari 60 hari, hubungi Finance');
+  if (['Proyek', 'Kantor'].indexOf(tujuan) < 0) return mxGagal_('Pilih untuk proyek atau kantor');
+  if (!(n > 0)) return mxGagal_('Nominal harus lebih dari 0');
+  if (n > atur.batasKasKecil) return mxGagal_('Di atas ' + mxRpTeks_(atur.batasKasKecil) + ' per nota harus lewat PR-PO (proyek) atau pengajuan biaya kantor');
+  if (!mxAkunSah_(akun, tujuan === 'Proyek' ? 'HPP' : 'OPEX')) return mxGagal_('Pilih akun ' + (tujuan === 'Proyek' ? 'biaya proyek' : 'biaya kantor'));
+  var pid = '';
+  if (tujuan === 'Proyek') { var km = mxIndukMapSheet_(); pid = String(data.projectId || ''); if (!km.ada[pid]) return mxGagal_('Pilih proyeknya'); pid = km.induk[pid] || pid; }
+  var ket = String(data.keterangan || '').trim().slice(0, 300); if (ket.length < 3) return mxGagal_('Tulis untuk apa belanjanya');
+  var foto = mxKkBerkas_(data.foto, 5); if (!foto.length) return mxGagal_('Foto nota wajib');
+  return mxRpKunci_(function () {
+    var K = mxKkData_(true), now = crmSekarang_(), r = data.id ? mxCari_(K.kn, data.id) : null;
+    if (data.id && (!r || mxLiveTeks_(r.User_ID) !== String(u.id))) return mxGagal_('Nota tidak ditemukan. Muat ulang halaman.');
+    if (r && [MX_KN_ST.catat, MX_KN_ST.tolak].indexOf(mxLiveTeks_(r.Status)) < 0) return mxGagal_('Nota yang sudah dikirim di LPJ tidak bisa diubah');
+    var isi = { Tanggal: tgl, Tujuan: tujuan, Project_ID: pid, Akun: akun, Toko: String(data.toko || '').trim().slice(0, 80), Keterangan: ket, Nominal: n, Foto: JSON.stringify(foto), Status: MX_KN_ST.catat, LPJ_ID: '', AlasanTolak: '', Diubah: now };
+    if (r) mxTulis_(K.kn, r, isi); else { isi.ID = mxRpId_('KN'); isi.User_ID = String(u.id); isi.Pemegang = String(u.nama || ''); isi.DibuatPada = now; mxTambah_(K.kn, isi); }
+    var s = mxKkSaldo_(u.id, mxKkData_(), p.plafon);
+    return response({ status: 'ok', id: r ? mxLiveTeks_(r.ID) : isi.ID, saldo: s });
+  });
+}
+function hapusNotaKk(data) {
+  var u = data.actor;
+  return mxRpKunci_(function () {
+    var K = mxKkData_(true), r = mxCari_(K.kn, data.id);
+    if (!r || mxLiveTeks_(r.User_ID) !== String(u.id)) return mxGagal_('Nota tidak ditemukan');
+    if ([MX_KN_ST.catat, MX_KN_ST.tolak].indexOf(mxLiveTeks_(r.Status)) < 0) return mxGagal_('Nota yang sudah dikirim di LPJ tidak bisa dihapus');
+    mxTulis_(K.kn, r, { Status: MX_KN_ST.batal, Diubah: crmSekarang_() });
+    return response({ status: 'ok' });
+  });
+}
+function kirimLpjKk(data) {
+  var u = data.actor, users = mxUsersAktif_(), atur = mxPbAtur_(users);
+  if (!mxKkPemegang_(atur, u.id)) return mxGagal_('Kamu belum terdaftar sebagai pemegang petty cash');
+  return mxRpKunci_(function () {
+    var K = mxKkData_(true), now = crmSekarang_();
+    var nota = K.kn.rows.filter(function (x) { return mxLiveTeks_(x.User_ID) === String(u.id) && mxLiveTeks_(x.Status) === MX_KN_ST.catat; });
+    if (!nota.length) return mxGagal_('Belum ada nota baru untuk LPJ');
+    var tot = nota.reduce(function (t, x) { return t + mxNum_(x.Nominal); }, 0), id = mxRpId_('LPJ'), no = mxPbNomor_(K.kl.rows, 'NoLPJ', 'LPJ');
+    mxTambah_(K.kl, { ID: id, NoLPJ: no, User_ID: String(u.id), Pemegang: String(u.nama || ''), Total: tot, Disetujui: 0, Ditolak: 0, Status: MX_KN_ST.tunggu, DiajukanPada: now });
+    nota.forEach(function (x) { mxTulis_(K.kn, x, { Status: MX_KN_ST.tunggu, LPJ_ID: id, Diubah: now }); });
+    try { mxNotif_(atur.verifKk.filter(function (v) { return v !== String(u.id); }), { jenis: 'approval', judul: 'LPJ petty cash: ' + mxRpTeks_(tot), isi: u.nama + ' · ' + nota.length + ' nota · ' + no, link: 'moona-v2-pembelian.html?tab=kas', ref: id }, u.id); } catch (e) {}
+    MX_LOG_RINGKAS = no + ' · ' + nota.length + ' nota · ' + mxRpTeks_(tot);
+    return response({ status: 'ok', id: id, noLPJ: no, jumlah: nota.length, total: tot });
+  });
+}
+// Verifikasi nota (admin finance; tidak boleh nota sendiri). daftar: [{id, setuju, alasan}]
+function verifikasiNotaKk(data) {
+  var u = data.actor, users = mxUsersAktif_(), atur = mxPbAtur_(users);
+  if (!mxKkBolehVerif_(u, atur)) return mxGagal_('Verifikasi nota oleh admin finance');
+  var daftar = Array.isArray(data.daftar) ? data.daftar.slice(0, 200) : [];
+  if (!daftar.length) return mxGagal_('Tidak ada nota yang dipilih');
+  for (var i = 0; i < daftar.length; i++) if (daftar[i].setuju === false && String(daftar[i].alasan || '').trim().length < 3) return mxGagal_('Tulis alasan untuk nota yang ditolak');
+  return mxRpKunci_(function () {
+    var K = mxKkData_(true), now = crmSekarang_(), lpjDisentuh = {}, n = 0, nTolak = 0, pemTolak = {};
+    for (var j = 0; j < daftar.length; j++) {
+      var d = daftar[j], r = mxCari_(K.kn, d.id);
+      if (!r) return mxGagal_('Nota tidak ditemukan. Muat ulang halaman.');
+      if (mxLiveTeks_(r.User_ID) === String(u.id)) return mxGagal_('Nota sendiri diverifikasi orang lain');
+      if (mxLiveTeks_(r.Status) !== MX_KN_ST.tunggu) return mxGagal_('Nota ' + mxLiveTeks_(r.Keterangan).slice(0, 30) + ' sudah ' + mxLiveTeks_(r.Status).toLowerCase());
+    }
+    daftar.forEach(function (d) {
+      var r = mxCari_(K.kn, d.id), ket = 'Petty cash ' + mxLiveTeks_(r.Pemegang) + (mxLiveTeks_(r.Toko) ? ' · ' + mxLiveTeks_(r.Toko) : '') + ' · ' + mxLiveTeks_(r.Keterangan);
+      lpjDisentuh[mxLiveTeks_(r.LPJ_ID)] = 1;
+      if (d.setuju === false) { mxTulis_(K.kn, r, { Status: MX_KN_ST.tolak, AlasanTolak: String(d.alasan).trim().slice(0, 300), DiverifikasiOleh: String(u.nama || ''), DiverifikasiPada: now }); nTolak++; pemTolak[mxLiveTeks_(r.User_ID)] = 1; return; }
+      var bid;
+      if (mxLiveTeks_(r.Tujuan) === 'Proyek') {
+        var sh = sheet('Cashflow'), h = mxEnsureCols_(sh, ['Oleh', 'Ref']); bid = 'CF-' + nowId() + '-kk' + n;
+        var cf = { ID: bid, Project_ID: mxLiveTeks_(r.Project_ID), Minggu: '', Tanggal: mxTglIso_(r.Tanggal instanceof Date ? r.Tanggal : mxLiveTeks_(r.Tanggal)), Masuk: '0', Keluar: mxNum_(r.Nominal), Kategori: mxLiveTeks_(r.Akun), Keterangan: ket.slice(0, 500), Oleh: mxLiveTeks_(r.Pemegang), Ref: 'KK:' + mxLiveTeks_(r.ID) };
+        sh.appendRow(h.map(function (k) { return mxSel_(cf[k] === undefined ? '' : cf[k]); }));
+      } else {
+        var ot = mxTabel_(mxSheet_('Opex', MX_OPEX_HEAD)); bid = 'OPX-' + nowId() + '-kk' + n;
+        mxTambah_(ot, { ID: bid, Tanggal: mxTglIso_(r.Tanggal instanceof Date ? r.Tanggal : mxLiveTeks_(r.Tanggal)), Akun: mxLiveTeks_(r.Akun), Jumlah: mxNum_(r.Nominal), Keterangan: ket.slice(0, 500), Sebar: '', Oleh: mxLiveTeks_(r.Pemegang), Oleh_ID: mxLiveTeks_(r.User_ID), DicatatPada: now, Ref: 'KK:' + mxLiveTeks_(r.ID) });
+      }
+      mxTulis_(K.kn, r, { Status: MX_KN_ST.ok, DiverifikasiOleh: String(u.nama || ''), DiverifikasiPada: now, Biaya_ID: bid }); n++;
+    });
+    // LPJ selesai diverifikasi → minta isi ulang ke maker
+    var K2 = mxKkData_();
+    Object.keys(lpjDisentuh).forEach(function (lid) {
+      var l = mxCari_(K2.kl, lid); if (!l) return;
+      var ns = K2.kn.rows.filter(function (x) { return mxLiveTeks_(x.LPJ_ID) === lid; });
+      if (ns.some(function (x) { return mxLiveTeks_(x.Status) === MX_KN_ST.tunggu; })) return;
+      var ok = 0, tl = 0; ns.forEach(function (x) { var st = mxLiveTeks_(x.Status); if (st === MX_KN_ST.ok) ok += mxNum_(x.Nominal); else if (st === MX_KN_ST.tolak) tl += mxNum_(x.Nominal); });
+      mxTulis_(K2.kl, l, { Disetujui: ok, Ditolak: tl, Status: ok > 0 ? 'Diverifikasi' : 'Selesai', DiverifikasiOleh: String(u.nama || ''), DiverifikasiPada: now });
+      try {
+        if (ok > 0) mxNotif_(atur.maker, { jenis: 'approval', judul: 'Isi ulang petty cash: ' + mxRpTeks_(ok), isi: mxLiveTeks_(l.Pemegang) + ' · ' + mxLiveTeks_(l.NoLPJ) + ' sudah diverifikasi', link: 'moona-v2-pembelian.html?tab=kas', ref: lid }, u.id);
+        mxNotif_([mxLiveTeks_(l.User_ID)], { jenis: 'hasil', judul: 'LPJ diverifikasi: ' + mxLiveTeks_(l.NoLPJ), isi: 'Disetujui ' + mxRpTeks_(ok) + (tl ? ' · ditolak ' + mxRpTeks_(tl) : ''), link: 'moona-v2-pembelian.html?tab=kas' }, u.id);
+      } catch (e) {}
+    });
+    MX_LOG_RINGKAS = n + ' nota disetujui' + (nTolak ? ', ' + nTolak + ' ditolak' : '');
+    return response({ status: 'ok', disetujui: n, ditolak: nTolak });
+  });
+}
+// ── Dana petty cash: isi awal / isi ulang (maker → rilis), pengembalian dari pemegang ──
+function buatDanaKk(data) {
+  var u = data.actor, users = mxUsersAktif_(), atur = mxPbAtur_(users);
+  if (!mxPbBoleh_(u, atur, 'maker')) return mxGagal_('Maker oleh admin finance');
+  var p = mxKkPemegang_(atur, data.userId); if (!p) return mxGagal_('Pemegang tidak terdaftar');
+  var jenis = String(data.jenis || ''), n = Math.round(mxNum_(data.nominal)), rek = String(data.rekening || ''), bukti = mxKkBerkas_([data.bukti], 1)[0];
+  if (['Isi awal', 'Isi ulang'].indexOf(jenis) < 0) return mxGagal_('Jenis tidak dikenal');
+  if (!(n > 0)) return mxGagal_('Nominal harus lebih dari 0');
+  if (MX_PB_REKENING.indexOf(rek) < 0) return mxGagal_('Pilih rekening');
+  if (!bukti) return mxGagal_('Unggah bukti maker');
+  return mxRpKunci_(function () {
+    var K = mxKkData_(true), s = mxKkSaldo_(p.id, K, p.plafon), lid = '';
+    if (jenis === 'Isi ulang') {
+      var l = mxCari_(K.kl, data.lpjId); if (!l || mxLiveTeks_(l.User_ID) !== p.id) return mxGagal_('Pilih LPJ yang diisi ulang');
+      if (mxLiveTeks_(l.Status) !== 'Diverifikasi') return mxGagal_('LPJ ini ' + (mxLiveTeks_(l.Status) === 'Selesai' ? 'sudah selesai' : 'belum selesai diverifikasi'));
+      if (K.kd.rows.some(function (d) { return mxLiveTeks_(d.LPJ_ID) === mxLiveTeks_(l.ID) && mxLiveTeks_(d.Status) !== 'Batal'; })) return mxGagal_('Isi ulang LPJ ini sudah dibuat');
+      if (n > mxNum_(l.Disetujui)) return mxGagal_('Isi ulang paling banyak ' + mxRpTeks_(mxNum_(l.Disetujui)) + ' (nota disetujui)');
+      lid = mxLiveTeks_(l.ID);
+    } else if (s.tanggungan + s.danaMenunggu + n > p.plafon) return mxGagal_('Melebihi plafon ' + mxRpTeks_(p.plafon) + ' (masih di pemegang ' + mxRpTeks_(s.tanggungan + s.danaMenunggu) + ')');
+    var id = mxRpId_('KD'), nama = users.filter(function (x) { return String(x.ID) === p.id; })[0];
+    mxTambah_(K.kd, { ID: id, User_ID: p.id, Pemegang: nama ? mxLiveTeks_(nama.Nama) : p.id, Jenis: jenis, LPJ_ID: lid, Nominal: n, Rekening: rek, Bukti: bukti, Catatan: String(data.catatan || '').slice(0, 200), Status: 'Menunggu rilis', DibuatOleh: String(u.nama || ''), DibuatOleh_ID: String(u.id), DibuatPada: crmSekarang_() });
+    try { mxNotif_(atur.perilis, { jenis: 'approval', judul: 'Petty cash menunggu rilis: ' + mxRpTeks_(n), isi: (nama ? mxLiveTeks_(nama.Nama) : '') + ' · ' + jenis.toLowerCase() + ' · maker ' + u.nama, link: 'moona-v2-pembelian.html?tab=kas', ref: id }, u.id); } catch (e) {}
+    return response({ status: 'ok', id: id });
+  });
+}
+function rilisDanaKk(data) {
+  var u = data.actor, atur = mxPbAtur_();
+  if (!mxPbBoleh_(u, atur, 'perilis')) return mxGagal_('Rilis oleh manager finance');
+  var tgl = mxIsoDate_(data.tanggal) || mxToday_(); if (tgl > mxToday_()) return mxGagal_('Tanggal rilis tidak boleh setelah hari ini');
+  return mxRpKunci_(function () {
+    var K = mxKkData_(true), d = mxCari_(K.kd, data.id); if (!d) return mxGagal_('Tidak ditemukan. Muat ulang halaman.');
+    if (mxLiveTeks_(d.Status) !== 'Menunggu rilis') return mxGagal_('Sudah ' + mxLiveTeks_(d.Status).toLowerCase());
+    mxTulis_(K.kd, d, { Status: 'Dirilis', DirilisOleh: String(u.nama || ''), TanggalRilis: tgl });
+    var lid = mxLiveTeks_(d.LPJ_ID); if (lid) { var l = mxCari_(K.kl, lid); if (l) mxTulis_(K.kl, l, { Status: 'Selesai' }); }
+    try { mxNotif_([mxLiveTeks_(d.User_ID)], { jenis: 'hasil', judul: 'Petty cash masuk: ' + mxRpTeks_(mxNum_(d.Nominal)), isi: mxLiveTeks_(d.Jenis) + ' dari ' + mxLiveTeks_(d.Rekening), link: 'moona-v2-pembelian.html?tab=kas' }, u.id); } catch (e) {}
+    return response({ status: 'ok' });
+  });
+}
+function batalDanaKk(data) {
+  var u = data.actor, atur = mxPbAtur_(), alasan = String(data.alasan || '').trim().slice(0, 200);
+  if (!mxPbBoleh_(u, atur, 'maker') && !mxPbBoleh_(u, atur, 'perilis')) return mxGagal_('Dibatalkan oleh Finance');
+  if (alasan.length < 3) return mxGagal_('Tulis alasan pembatalan');
+  return mxRpKunci_(function () {
+    var K = mxKkData_(true), d = mxCari_(K.kd, data.id); if (!d) return mxGagal_('Tidak ditemukan');
+    if (mxLiveTeks_(d.Status) !== 'Menunggu rilis') return mxGagal_('Hanya yang menunggu rilis yang bisa dibatalkan');
+    mxTulis_(K.kd, d, { Status: 'Batal', AlasanBatal: alasan });
+    return response({ status: 'ok' });
+  });
+}
+// Pemegang menyetor sisa petty cash ke rekening (plafon diturunkan / berhenti memegang): dicatat Finance dengan bukti transfer.
+// Nota ditolak diganti pemegang ke kas kecilnya sendiri lalu notanya dihapus (hapusNotaKk) — bukan lewat sini.
+function catatPengembalianKk(data) {
+  var u = data.actor, users = mxUsersAktif_(), atur = mxPbAtur_(users);
+  if (!mxPbBoleh_(u, atur, 'maker') && !mxPbBoleh_(u, atur, 'perilis')) return mxGagal_('Dicatat oleh Finance');
+  var uid = String(data.userId || ''), n = Math.round(mxNum_(data.nominal)), rek = String(data.rekening || ''), bukti = mxKkBerkas_([data.bukti], 1)[0], tgl = mxIsoDate_(data.tanggal) || mxToday_();
+  if (!(n > 0)) return mxGagal_('Nominal harus lebih dari 0');
+  if (MX_PB_REKENING.indexOf(rek) < 0) return mxGagal_('Pilih rekening tujuan');
+  if (!bukti) return mxGagal_('Unggah bukti transfer');
+  return mxRpKunci_(function () {
+    var K = mxKkData_(true), s = mxKkSaldo_(uid, K, 0);
+    if (n > Math.max(0, s.uangDiTangan)) return mxGagal_('Paling banyak ' + mxRpTeks_(Math.max(0, s.uangDiTangan)) + ' (uang yang masih dipegang)');
+    var nama = users.filter(function (x) { return String(x.ID) === uid; })[0];
+    mxTambah_(K.kd, { ID: mxRpId_('KD'), User_ID: uid, Pemegang: nama ? mxLiveTeks_(nama.Nama) : uid, Jenis: 'Pengembalian', Nominal: n, Rekening: rek, Bukti: bukti, Catatan: String(data.catatan || '').slice(0, 200), Status: 'Dirilis', DibuatOleh: String(u.nama || ''), DibuatOleh_ID: String(u.id), DibuatPada: crmSekarang_(), DirilisOleh: String(u.nama || ''), TanggalRilis: tgl });
+    return response({ status: 'ok' });
+  });
+}
+
+// ── Tagihan rutin kantor (template; dibayar tanpa acc) ──
+function simpanTagihanRutin(data) {
+  var u = data.actor; if (['Owner', 'Finance'].indexOf(String(u.role)) < 0) return mxGagal_('Tagihan rutin diatur Finance');
+  var nama = String(data.nama || '').trim().slice(0, 80), akun = String(data.akun || ''), tgl = Math.round(mxNum_(data.tglJatuhTempo)), rek = String(data.rekening || 'BCA HO');
+  if (!nama) return mxGagal_('Isi nama tagihan');
+  if (!mxAkunSah_(akun, 'OPEX')) return mxGagal_('Pilih akun biaya kantor');
+  if (!(tgl >= 1 && tgl <= 28)) return mxGagal_('Tanggal jatuh tempo 1 sampai 28');
+  if (MX_PB_REKENING.indexOf(rek) < 0) return mxGagal_('Pilih rekening');
+  return mxRpKunci_(function () {
+    var K = mxKkData_(true), r = data.id ? mxCari_(K.tg, data.id) : null; if (data.id && !r) return mxGagal_('Tagihan tidak ditemukan. Muat ulang halaman.');
+    var isi = { Nama: nama, Akun: akun, Penerima: String(data.penerima || '').trim().slice(0, 80), NoPelanggan: String(data.noPelanggan || '').trim().slice(0, 60), TglJatuhTempo: tgl, Perkiraan: Math.max(0, Math.round(mxNum_(data.perkiraan))), Rekening: rek, Catatan: String(data.catatan || '').slice(0, 200), Aktif: data.aktif === false ? 'FALSE' : 'TRUE', Diubah: crmSekarang_(), DiubahOleh: String(u.nama || '') };
+    if (r) mxTulis_(K.tg, r, isi); else { isi.ID = mxRpId_('TG'); mxTambah_(K.tg, isi); }
+    return response({ status: 'ok', id: r ? mxLiveTeks_(r.ID) : isi.ID });
+  });
+}
+function bayarTagihan(data) {
+  var u = data.actor, users = mxUsersAktif_(), atur = mxPbAtur_(users);
+  if (!mxPbBoleh_(u, atur, 'maker')) return mxGagal_('Maker oleh admin finance');
+  var per = String(data.periode || ''), n = Math.round(mxNum_(data.nominal)), rek = String(data.rekening || ''), bukti = mxKkBerkas_([data.buktiMaker], 1)[0], lamp = mxKkBerkas_(data.lampiran, 5);
+  if (!/^\d{4}-\d{2}$/.test(per)) return mxGagal_('Periode tagihan tidak valid');
+  if (!(n > 0)) return mxGagal_('Isi nominal sesuai tagihan');
+  if (MX_PB_REKENING.indexOf(rek) < 0) return mxGagal_('Pilih rekening');
+  if (!lamp.length) return mxGagal_('Lampirkan tagihan (foto / PDF)');
+  if (!bukti) return mxGagal_('Unggah bukti maker');
+  return mxRpKunci_(function () {
+    var K = mxKkData_(true), t = mxCari_(K.tg, data.tagihanId); if (!t) return mxGagal_('Tagihan tidak ditemukan');
+    if (K.bk.rows.some(function (b) { return mxLiveTeks_(b.Tagihan_ID) === mxLiveTeks_(t.ID) && mxLiveTeks_(b.Periode) === per && [MX_BK_ST.batal, MX_BK_ST.tolak].indexOf(mxLiveTeks_(b.Status)) < 0; })) return mxGagal_('Tagihan periode ini sudah dibayar / sedang diproses');
+    var now = crmSekarang_(), id = mxRpId_('BK'), no = mxPbNomor_(K.bk.rows, 'NoBK', 'BK');
+    mxTambah_(K.bk, { ID: id, NoBK: no, Jenis: 'Tagihan rutin', Tagihan_ID: mxLiveTeks_(t.ID), Periode: per, Judul: mxLiveTeks_(t.Nama), Akun: mxLiveTeks_(t.Akun), Penerima: mxLiveTeks_(t.Penerima), Items: '[]', Total: n, Lampiran: JSON.stringify(lamp), Catatan: String(data.catatan || '').slice(0, 300), Status: MX_BK_ST.rilis, DibuatPada: now, DibuatOleh: String(u.nama || ''), DibuatOleh_ID: String(u.id), Rekening: rek, BuktiMaker: bukti, MakerOleh: String(u.nama || ''), MakerPada: now, Diubah: now });
+    try { mxNotif_(atur.perilis, { jenis: 'approval', judul: 'Tagihan menunggu rilis: ' + mxRpTeks_(n), isi: mxLiveTeks_(t.Nama) + ' · ' + per + ' · maker ' + u.nama, link: 'moona-v2-pembelian.html?tab=kantor', ref: id }, u.id); } catch (e) {}
+    MX_LOG_RINGKAS = mxLiveTeks_(t.Nama) + ' ' + per + ' · ' + mxRpTeks_(n);
+    return response({ status: 'ok', id: id, noBK: no });
+  });
+}
+// ── Pengajuan biaya kantor tidak rutin ──
+function simpanBiayaKantor(data) {
+  var u = data.actor, users = mxUsersAktif_(), atur = mxPbAtur_(users), akun = String(data.akun || ''), judul = String(data.judul || '').trim().slice(0, 120);
+  if (!judul) return mxGagal_('Isi judul pengajuan');
+  if (!mxAkunSah_(akun, 'OPEX')) return mxGagal_('Pilih akun biaya kantor');
+  var items = (Array.isArray(data.items) ? data.items : []).slice(0, 40).map(function (x) { return { nama: String(x.nama || '').trim().slice(0, 120), volume: mxNum_(x.volume), satuan: String(x.satuan || '').trim().slice(0, 20), harga: Math.round(mxNum_(x.harga)) }; }).filter(function (x) { return x.nama; });
+  if (!items.length) return mxGagal_('Isi minimal satu rincian');
+  for (var i = 0; i < items.length; i++) { if (!(items[i].volume > 0)) return mxGagal_('Baris ' + (i + 1) + ': jumlah harus lebih dari 0'); if (!(items[i].harga > 0)) return mxGagal_('Baris ' + (i + 1) + ': harga harus lebih dari 0'); }
+  var total = Math.round(items.reduce(function (t, x) { return t + x.harga * x.volume; }, 0)), lamp = mxKkBerkas_(data.lampiran, 10);
+  return mxRpKunci_(function () {
+    var K = mxKkData_(true), now = crmSekarang_(), r = data.id ? mxCari_(K.bk, data.id) : null;
+    if (data.id && (!r || mxLiveTeks_(r.Jenis) !== 'Pengajuan')) return mxGagal_('Pengajuan tidak ditemukan. Muat ulang halaman.');
+    if (r && mxLiveTeks_(r.DibuatOleh_ID) !== String(u.id) && String(u.role) !== 'Owner') return mxGagal_('Hanya pembuat yang bisa mengubah');
+    if (r && [MX_BK_ST.acc, MX_BK_ST.owner, MX_BK_ST.tolak, MX_BK_ST.ok].indexOf(mxLiveTeks_(r.Status)) < 0) return mxGagal_('Pengajuan berstatus ' + mxLiveTeks_(r.Status) + ' tidak bisa diubah');
+    var isi = { Judul: judul, Akun: akun, Penerima: String(data.penerima || '').trim().slice(0, 80), Items: JSON.stringify(items), Total: total, Lampiran: JSON.stringify(lamp), Catatan: String(data.catatan || '').slice(0, 300), Status: MX_BK_ST.acc, AccPada: '', AccOleh: '', AccOwnerPada: '', AccOwnerOleh: '', DitolakOleh: '', AlasanTolak: '', Diubah: now };
+    var id;
+    if (r) { mxTulis_(K.bk, r, isi); id = mxLiveTeks_(r.ID); }
+    else { id = mxRpId_('BK'); isi.ID = id; isi.NoBK = mxPbNomor_(K.bk.rows, 'NoBK', 'BK'); isi.Jenis = 'Pengajuan'; isi.DibuatPada = now; isi.DibuatOleh = String(u.nama || ''); isi.DibuatOleh_ID = String(u.id); mxTambah_(K.bk, isi); }
+    try { mxNotif_(atur.accKantor, { jenis: 'approval', judul: 'Biaya kantor menunggu acc: ' + mxRpTeks_(total), isi: judul + ' · dari ' + u.nama, link: 'moona-v2-pembelian.html?tab=kantor', ref: id }, u.id); } catch (e) {}
+    return response({ status: 'ok', id: id });
+  });
+}
+function accBiayaKantor(data) {
+  var u = data.actor, users = mxUsersAktif_(), atur = mxPbAtur_(users), setuju = data.setuju !== false, alasan = String(data.alasan || '').trim().slice(0, 300);
+  if (!setuju && alasan.length < 3) return mxGagal_('Tulis alasan penolakan');
+  return mxRpKunci_(function () {
+    var K = mxKkData_(true), r = mxCari_(K.bk, data.id); if (!r) return mxGagal_('Pengajuan tidak ditemukan');
+    var st = mxLiveTeks_(r.Status), now = crmSekarang_(), nama = String(u.nama || ''), total = mxNum_(r.Total), isi;
+    if (st === MX_BK_ST.acc) { if (String(u.role) !== 'Owner' && (atur.accKantor || []).indexOf(String(u.id)) < 0) return mxGagal_('Acc biaya kantor oleh manager finance'); }
+    else if (st === MX_BK_ST.owner) { if (String(u.role) !== 'Owner') return mxGagal_('Menunggu acc Owner'); }
+    else return mxGagal_('Pengajuan berstatus ' + st);
+    if (mxLiveTeks_(r.DibuatOleh_ID) === String(u.id) && String(u.role) !== 'Owner') return mxGagal_('Pengajuan sendiri di-acc orang lain');
+    var link = 'moona-v2-pembelian.html?tab=kantor';
+    if (!setuju) {
+      mxTulis_(K.bk, r, { Status: MX_BK_ST.tolak, DitolakOleh: nama, AlasanTolak: alasan, Diubah: now });
+      try { mxNotif_([mxLiveTeks_(r.DibuatOleh_ID)], { jenis: 'hasil', judul: 'Biaya kantor ditolak', isi: mxLiveTeks_(r.Judul) + ' · ' + alasan, link: link }, u.id); } catch (e) {}
+      return response({ status: 'ok', status2: MX_BK_ST.tolak });
+    }
+    var perluOwner = st === MX_BK_ST.acc && String(u.role) !== 'Owner' && total >= atur.batasOwnerKantor;
+    isi = st === MX_BK_ST.acc ? { AccPada: now, AccOleh: nama } : { AccOwnerPada: now, AccOwnerOleh: nama };
+    if (String(u.role) === 'Owner') { isi.AccOwnerPada = now; isi.AccOwnerOleh = nama; if (st === MX_BK_ST.acc) { isi.AccPada = now; isi.AccOleh = nama; } }
+    isi.Status = perluOwner ? MX_BK_ST.owner : MX_BK_ST.ok; isi.Diubah = now;
+    mxTulis_(K.bk, r, isi);
+    try {
+      if (perluOwner) mxNotif_(mxIdDariRole_(users, ['Owner']), { jenis: 'approval', judul: 'Biaya kantor menunggu acc Owner: ' + mxRpTeks_(total), isi: mxLiveTeks_(r.Judul) + ' · sudah acc ' + nama, link: link }, u.id);
+      else { mxNotif_(atur.maker, { jenis: 'approval', judul: 'Biaya kantor siap dibayar: ' + mxRpTeks_(total), isi: mxLiveTeks_(r.Judul), link: link }, u.id); mxNotif_([mxLiveTeks_(r.DibuatOleh_ID)], { jenis: 'hasil', judul: 'Biaya kantor disetujui', isi: mxLiveTeks_(r.Judul) + ' · ' + mxRpTeks_(total), link: link }, u.id); }
+    } catch (e2) {}
+    return response({ status: 'ok', status2: isi.Status });
+  });
+}
+function makerBiayaKantor(data) {
+  var u = data.actor, atur = mxPbAtur_(), rek = String(data.rekening || ''), bukti = mxKkBerkas_([data.buktiMaker], 1)[0];
+  if (!mxPbBoleh_(u, atur, 'maker')) return mxGagal_('Maker oleh admin finance');
+  if (MX_PB_REKENING.indexOf(rek) < 0) return mxGagal_('Pilih rekening');
+  if (!bukti) return mxGagal_('Unggah bukti maker');
+  return mxRpKunci_(function () {
+    var K = mxKkData_(true), r = mxCari_(K.bk, data.id); if (!r) return mxGagal_('Tidak ditemukan');
+    if (mxLiveTeks_(r.Status) !== MX_BK_ST.ok) return mxGagal_('Belum disetujui / sudah diproses');
+    var now = crmSekarang_(); mxTulis_(K.bk, r, { Status: MX_BK_ST.rilis, Rekening: rek, BuktiMaker: bukti, MakerOleh: String(u.nama || ''), MakerPada: now, Diubah: now });
+    try { mxNotif_(atur.perilis, { jenis: 'approval', judul: 'Biaya kantor menunggu rilis: ' + mxRpTeks_(mxNum_(r.Total)), isi: mxLiveTeks_(r.Judul) + ' · maker ' + u.nama, link: 'moona-v2-pembelian.html?tab=kantor', ref: mxLiveTeks_(r.ID) }, u.id); } catch (e) {}
+    return response({ status: 'ok' });
+  });
+}
+// Rilis → opex tercatat satu baris per transaksi (Ref BK:<id>)
+function rilisBiayaKantor(data) {
+  var u = data.actor, atur = mxPbAtur_(), tgl = mxIsoDate_(data.tanggal) || mxToday_();
+  if (!mxPbBoleh_(u, atur, 'perilis')) return mxGagal_('Rilis oleh manager finance');
+  if (tgl > mxToday_()) return mxGagal_('Tanggal rilis tidak boleh setelah hari ini');
+  return mxRpKunci_(function () {
+    var K = mxKkData_(true), r = mxCari_(K.bk, data.id); if (!r) return mxGagal_('Tidak ditemukan');
+    if (mxLiveTeks_(r.Status) !== MX_BK_ST.rilis) return mxGagal_('Tidak sedang menunggu rilis');
+    var its = mxKkJson_(mxLiveTeks_(r.Items)), now = crmSekarang_();
+    var ket = [mxLiveTeks_(r.Judul), mxLiveTeks_(r.Penerima), mxLiveTeks_(r.Periode) ? 'periode ' + mxLiveTeks_(r.Periode) : '', its.length ? its.map(function (x) { return x.nama + ' ' + x.volume + (x.satuan ? ' ' + x.satuan : ''); }).join(', ') : '', mxLiveTeks_(r.NoBK)].filter(Boolean).join(' · ');
+    var ot = mxTabel_(mxSheet_('Opex', MX_OPEX_HEAD)), oid = 'OPX-' + nowId() + '-bk';
+    mxTambah_(ot, { ID: oid, Tanggal: tgl, Akun: mxLiveTeks_(r.Akun), Jumlah: mxNum_(r.Total), Keterangan: ket.slice(0, 500), Sebar: '', Oleh: mxLiveTeks_(r.MakerOleh), Oleh_ID: '', DicatatPada: now, Ref: 'BK:' + mxLiveTeks_(r.ID) });
+    mxTulis_(K.bk, r, { Status: MX_BK_ST.bayar, DirilisOleh: String(u.nama || ''), TanggalRilis: tgl, Opex_ID: oid, Diubah: now });
+    try { if (mxLiveTeks_(r.Jenis) === 'Pengajuan') mxNotif_([mxLiveTeks_(r.DibuatOleh_ID)], { jenis: 'hasil', judul: 'Biaya kantor dibayar', isi: mxLiveTeks_(r.Judul) + ' · ' + mxRpTeks_(mxNum_(r.Total)), link: 'moona-v2-pembelian.html?tab=kantor' }, u.id); } catch (e) {}
+    MX_LOG_RINGKAS = mxLiveTeks_(r.NoBK) + ' dibayar · ' + mxRpTeks_(mxNum_(r.Total));
+    return response({ status: 'ok', opexId: oid });
+  });
+}
+// Batal: sebelum dibayar. Maker dibatalkan → pengajuan kembali Disetujui; tagihan → Batal (bayar ulang dari daftar tagihan)
+function batalBiayaKantor(data) {
+  var u = data.actor, atur = mxPbAtur_(), alasan = String(data.alasan || '').trim().slice(0, 300);
+  if (alasan.length < 3) return mxGagal_('Tulis alasan pembatalan');
+  return mxRpKunci_(function () {
+    var K = mxKkData_(true), r = mxCari_(K.bk, data.id); if (!r) return mxGagal_('Tidak ditemukan');
+    var st = mxLiveTeks_(r.Status), keu = mxPbBoleh_(u, atur, 'maker') || mxPbBoleh_(u, atur, 'perilis'), pembuat = mxLiveTeks_(r.DibuatOleh_ID) === String(u.id);
+    if ([MX_BK_ST.bayar, MX_BK_ST.batal].indexOf(st) >= 0) return mxGagal_('Sudah ' + st.toLowerCase());
+    if (st === MX_BK_ST.rilis && !keu) return mxGagal_('Sudah di-maker; dibatalkan oleh Finance');
+    if (st !== MX_BK_ST.rilis && !pembuat && !keu && String(u.role) !== 'Owner') return mxGagal_('Hanya pembuat atau Finance');
+    var now = crmSekarang_();
+    if (st === MX_BK_ST.rilis && mxLiveTeks_(r.Jenis) === 'Pengajuan') mxTulis_(K.bk, r, { Status: MX_BK_ST.ok, Rekening: '', BuktiMaker: '', MakerOleh: '', MakerPada: '', Catatan: (mxLiveTeks_(r.Catatan) + ' · maker dibatalkan: ' + alasan).slice(0, 300), Diubah: now });
+    else mxTulis_(K.bk, r, { Status: MX_BK_ST.batal, AlasanTolak: alasan, Diubah: now });
+    return response({ status: 'ok' });
+  });
 }
