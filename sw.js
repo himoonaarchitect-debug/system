@@ -10,11 +10,11 @@
 //   moona-core.js (cache "moona-data-v1", per user, dihapus saat keluar).
 // Kalau mengubah daftar PRECACHE, naikkan versi CACHE di bawah.
 // ============================================================
-var CACHE = 'moona-hub-v11';
+var CACHE = 'moona-hub-v12';
 var PRECACHE = [
   '/offline.html',
-  '/moona-ui.css?v=18',
-  '/moona-core.js?v=18',
+  '/moona-ui.css?v=19',
+  '/moona-core.js?v=19',
   '/moona-logo.svg',
   '/favicon.svg',
   '/icons/icon-192.png'
@@ -88,4 +88,38 @@ self.addEventListener('fetch', function (e) {
       return caches.match(req).then(function (hit) { return hit || Response.error(); });
     })
   );
+});
+
+// ── Notifikasi HP (17 Des 2026) ──
+// Server mengirim push tanpa isi; isi diambil dari hub memakai alamat langganan HP ini (getNotifPush).
+var MOONA_API = 'https://script.google.com/macros/s/AKfycbx8-PT1ZpbuCfSLoso8gF2JDpuN7nKI1zU1K-7AA4sBVZhrRyU_w_rN6KjBuQoKtGQQkw/exec';
+function tampilNotif(judul, isi, link, n) {
+  return self.registration.showNotification(judul, {
+    body: isi, icon: '/icons/icon-192.png', tag: 'moona-notif', renotify: true,
+    data: { url: link || '/moona-v2-dashboard.html' }
+  }).then(function () {
+    try { if (n && self.navigator.setAppBadge) self.navigator.setAppBadge(n); } catch (e) {}
+  });
+}
+self.addEventListener('push', function (e) {
+  e.waitUntil(self.registration.pushManager.getSubscription().then(function (sub) {
+    if (!sub) return null;
+    return fetch(MOONA_API + '?action=getNotifPush&endpoint=' + encodeURIComponent(sub.endpoint), { cache: 'no-store' }).then(function (r) { return r.json(); });
+  }).then(function (d) {
+    var list = (d && d.data) || [];
+    if (!list.length) return tampilNotif('Moona Hub', 'Ada pemberitahuan baru', '/moona-v2-dashboard.html', 0);
+    var x = list[0], lain = (d.belum || list.length) - 1;
+    return tampilNotif(x.judul, x.isi + (lain > 0 ? ' · +' + lain + ' lainnya' : ''), '/' + String(x.link || 'moona-v2-dashboard.html').replace(/^\//, ''), d.belum || list.length);
+  }).catch(function () { return tampilNotif('Moona Hub', 'Ada pemberitahuan baru', '/moona-v2-dashboard.html', 0); }));
+});
+self.addEventListener('notificationclick', function (e) {
+  e.notification.close();
+  var url = new URL((e.notification.data && e.notification.data.url) || '/moona-v2-dashboard.html', self.location.origin).href;
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (list) {
+    for (var i = 0; i < list.length; i++) {
+      var c = list[i];
+      if (c.url.indexOf(self.location.origin) === 0 && 'focus' in c) return (c.navigate ? c.navigate(url) : Promise.resolve()).then(function () { return c.focus(); }).catch(function () { return self.clients.openWindow(url); });
+    }
+    return self.clients.openWindow(url);
+  }));
 });

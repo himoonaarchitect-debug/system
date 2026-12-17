@@ -21,8 +21,10 @@ function doPost(e) {
     delete data.sid;
     mxMulaiLacak_();
     MX_LOG_RINGKAS = '';     // diisi aksi tertentu (mis. revisi laporan) untuk kolom Ringkasan Log Aktivitas
+    var sebelumNotif = null; try { sebelumNotif = mxNotifSebelum_(action, data); } catch (eN) {}
     var res = dispatchPost(action, data);
     logActivity(u.id, u.role, action, data.id || '', 'ok', MX_LOG_RINGKAS || '');
+    try { mxNotifSesudah_(action, data, u, res, sebelumNotif); } catch (eN2) { console.log('notifikasi gagal: ' + eN2); }   // pemberitahuan tidak boleh menggagalkan aksi
     mxSelesaiTulis_();       // data berubah → cache jawaban GET lama tidak dipakai lagi
     return res;
   } catch (err) {
@@ -106,6 +108,10 @@ function dispatchPost(action, data) {
     if (action === 'simpanCoa') return simpanCoa(data);
     if (action === 'simpanRapProyek') return simpanRapProyek(data);
     if (action === 'simpanHargaJual') return simpanHargaJual(data);
+    if (action === 'bacaNotifikasi') return bacaNotifikasi(data);
+    if (action === 'daftarPush') return daftarPush(data);
+    if (action === 'hapusPush') return hapusPush(data);
+    if (action === 'tesNotifikasi') return tesNotifikasi(data);
     if (action === 'deleteCashflow') return deleteCashflow(data);
     if (action === 'deleteInvoice') return deleteInvoice(data);
     if (action === 'simpanInvoice') return simpanInvoice(data);
@@ -190,6 +196,7 @@ function doGet(e) {
     // Aksi publik untuk portal klien (pakai token portal klien)
     if (action === 'validateClientToken') return validateClientToken(e.parameter);
     if (action === 'getClientData') return getClientData(e.parameter);
+    if (action === 'getNotifPush') return getNotifPush(e.parameter);   // service worker HP, dikenali dari alamat langganan
     // Kunci sesi di URL bernama "sesi". Nama "sid" TIDAK bisa dipakai: server Google
     // memblokir permintaan yang membawa parameter sid (fetch gagal sebelum script jalan).
     var u = mxAuth_(e.parameter.sesi || e.parameter.sid);
@@ -258,6 +265,7 @@ function routeGet_(e, u) {
   if (action === 'getRapat') return getRapat(e.parameter);
   if (action === 'getRapatAngka') return getRapatAngka(e.parameter);
   if (action === 'getTodoSaya') return getTodoSaya(u);
+  if (action === 'getNotifikasi') return getNotifikasi(e.parameter, u);
   return response({ status: 'ok', message: 'Moona API v2 aktif' });
 }
 
@@ -547,7 +555,7 @@ function response(data) {
 // Kunci rahasia dibuat otomatis sekali di Script Properties (MOONA_SESSION_SECRET).
 var MX_SESSION_DAYS = 30;
 // Penanda versi backend (tampil di <URL web app> tanpa parameter) — untuk cek deploy sudah masuk
-var MX_VERSI = '2026-12-17 rab-harga-jual';
+var MX_VERSI = '2026-12-17 notifikasi';
 
 // Aksi → modul yang boleh memakainya. Baca = punya akses modul (Lihat/Kelola).
 // Tulis = level Kelola. '*' = semua akun yang login. Owner selalu boleh.
@@ -574,7 +582,7 @@ var MX_PERM = {
   getActivityLog: 'activity', getActivityRecap: 'activity',
   getAccessMap: 'usermgmt', getAllUsers: 'usermgmt',
   getPlaybooks: 'playbook', getPlaybookDetail: 'playbook',
-  getRapatDaftar: 'rapat', getRapat: 'rapat', getRapatAngka: 'rapat', getTodoSaya: '*',
+  getRapatDaftar: 'rapat', getRapat: 'rapat', getRapatAngka: 'rapat', getTodoSaya: '*', getNotifikasi: '*', bacaNotifikasi: '*', daftarPush: '*', hapusPush: '*', tesNotifikasi: '*',
   // tulis
   addUser: 'usermgmt', updateUser: 'usermgmt', setUserActive: 'usermgmt', resetPassword: 'usermgmt',
   saveRoleAccess: 'usermgmt', deleteRole: 'usermgmt', saveUserAccess: 'usermgmt',
@@ -7123,4 +7131,206 @@ function ubahStatusTodo(data) {
     mxTulis_(tb, r, { Status: st, SelesaiAt: st === 'Selesai' ? String(Date.now()) : '' });
     return response({ status: 'ok' });
   });
+}
+
+// ════════════════════════════════════════════════════
+// NOTIFIKASI (17 Des 2026, permintaan Adhim): pemberitahuan di hub + notifikasi HP (Web Push)
+// - Sheet Notifikasi: satu baris per penerima. Sheet PushLangganan: HP/browser yang mengaktifkan notifikasi.
+// - Web Push dikirim langsung dari Apps Script tanpa layanan luar: VAPID (ES256, kurva P-256) dihitung di sini.
+//   Pesan tanpa isi; service worker mengambil isinya lewat getNotifPush (dikenali dari alamat langganannya).
+// - Kunci VAPID dibuat otomatis sekali dan disimpan di Script Property MX_VAPID (jangan dibagikan).
+// ════════════════════════════════════════════════════
+var MX_NOTIF_HEAD = ['ID', 'User_ID', 'Jenis', 'Judul', 'Isi', 'Link', 'Ref', 'Dibuat', 'Dibaca'];
+var MX_PUSH_HEAD = ['ID', 'User_ID', 'Endpoint', 'UA', 'Dibuat', 'Terakhir', 'Aktif'];
+var MX_PUSH_HOST = /^https:\/\/(fcm\.googleapis\.com|updates\.push\.services\.mozilla\.com|push\.services\.mozilla\.com|web\.push\.apple\.com|[a-z0-9.-]+\.notify\.windows\.com|[a-z0-9.-]+\.push\.apple\.com)\//i;
+
+// ── P-256 / ES256 ──
+var MX_EC = (function () {
+  var p = BigInt('0xffffffff00000001000000000000000000000000ffffffffffffffffffffffff');
+  var n = BigInt('0xffffffff00000000ffffffffffffffffbce6faada7179e84f3b9cac2fc632551');
+  var G = [BigInt('0x6b17d1f2e12c4247f8bce6e563a440f277037d812deb33a0f4a13945d898c296'), BigInt('0x4fe342e2fe1a7f9b8ee7eb4a7c0f9e162bce33576b315ececbb6406837bf51f5'), BigInt(1)];
+  var Z = BigInt(0), S1 = BigInt(1), S2 = BigInt(2), S3 = BigInt(3), S4 = BigInt(4), S8 = BigInt(8);
+  function m(a, q) { var r = a % q; return r < Z ? r + q : r; }
+  function pw(b, e, q) { var r = S1; b = m(b, q); while (e > Z) { if (e & S1) r = r * b % q; b = b * b % q; e >>= S1; } return r; }
+  function inv(a, q) { return pw(a, q - S2, q); }
+  function dbl(P) {
+    var X = P[0], Y = P[1], Zz = P[2]; if (Zz === Z || Y === Z) return [S1, S1, Z];
+    var d = Zz * Zz % p, g = Y * Y % p, b = X * g % p, a = m(S3 * m(X - d, p) * (X + d), p);
+    var X3 = m(a * a - S8 * b, p), Z3 = m((Y + Zz) * (Y + Zz) - g - d, p), Y3 = m(a * m(S4 * b - X3, p) - S8 * g % p * g, p);
+    return [X3, Y3, Z3];
+  }
+  function add(P, Q) {
+    if (P[2] === Z) return Q; if (Q[2] === Z) return P;
+    var z1 = P[2] * P[2] % p, z2 = Q[2] * Q[2] % p, u1 = P[0] * z2 % p, u2 = Q[0] * z1 % p, s1 = P[1] * Q[2] % p * z2 % p, s2 = Q[1] * P[2] % p * z1 % p;
+    var h = m(u2 - u1, p), r = m(s2 - s1, p);
+    if (h === Z) return r === Z ? dbl(P) : [S1, S1, Z];
+    var hh = h * h % p, hhh = h * hh % p, v = u1 * hh % p;
+    var X3 = m(r * r - hhh - S2 * v, p), Y3 = m(r * m(v - X3, p) - s1 * hhh, p), Z3 = P[2] * Q[2] % p * h % p;
+    return [X3, Y3, Z3];
+  }
+  function mul(k, P) { var R = [S1, S1, Z], A = P; while (k > Z) { if (k & S1) R = add(R, A); A = dbl(A); k >>= S1; } return R; }
+  function afin(P) { var zi = inv(P[2], p), z2 = zi * zi % p; return [P[0] * z2 % p, P[1] * z2 % p * zi % p]; }
+  return { p: p, n: n, G: G, m: m, inv: inv, mul: mul, afin: afin };
+})();
+function mxBytesKeBig_(b) { var h = '0x'; for (var i = 0; i < b.length; i++) h += ('0' + ((b[i] + 256) % 256).toString(16)).slice(-2); return BigInt(h.length > 2 ? h : '0x0'); }
+function mxBigKeBytes_(x) { var h = x.toString(16); while (h.length < 64) h = '0' + h; var o = []; for (var i = 0; i < 64; i += 2) { var v = parseInt(h.substr(i, 2), 16); o.push(v > 127 ? v - 256 : v); } return o; }
+function mxB64u_(x) { return Utilities.base64EncodeWebSafe(x).replace(/=+$/, ''); }
+function mxSha256_(s) { return Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, s, Utilities.Charset.UTF_8); }
+function mxAcak256_(tambah) { return mxBytesKeBig_(mxSha256_([Utilities.getUuid(), Utilities.getUuid(), Utilities.getUuid(), Utilities.getUuid(), Date.now(), tambah || ''].join('|'))); }
+// Tanda tangan ES256 (r‖s, 64 byte). k = hash(acak + kunci + pesan): unik per pesan walau sumber acak lemah.
+function mxEs256_(pesan, d) {
+  var e = mxBytesKeBig_(mxSha256_(pesan)), n = MX_EC.n;
+  for (var coba = 0; coba < 8; coba++) {
+    var k = MX_EC.m(mxAcak256_(d.toString(16) + '|' + pesan + '|' + coba), n - BigInt(1)) + BigInt(1);
+    var r = MX_EC.m(MX_EC.afin(MX_EC.mul(k, MX_EC.G))[0], n); if (r === BigInt(0)) continue;
+    var s = MX_EC.m(MX_EC.inv(k, n) * MX_EC.m(e + r * d, n), n); if (s === BigInt(0)) continue;
+    return mxBigKeBytes_(r).concat(mxBigKeBytes_(s));
+  }
+  throw new Error('Gagal menandatangani');
+}
+function mxVapid_() {
+  var pr = PropertiesService.getScriptProperties(), v = pr.getProperty('MX_VAPID');
+  if (v) { var o = JSON.parse(v); return { d: BigInt('0x' + o.d), pub: o.pub }; }
+  var d = MX_EC.m(mxAcak256_('vapid'), MX_EC.n - BigInt(1)) + BigInt(1), Q = MX_EC.afin(MX_EC.mul(d, MX_EC.G));
+  var pub = mxB64u_([4].concat(mxBigKeBytes_(Q[0]), mxBigKeBytes_(Q[1])));
+  pr.setProperty('MX_VAPID', JSON.stringify({ d: d.toString(16), pub: pub, dibuat: crmSekarang_() }));
+  return { d: d, pub: pub };
+}
+function mxVapidJwt_(aud, vk) {
+  var c = CacheService.getScriptCache(), key = 'mx_vjwt_' + aud.replace(/[^a-z0-9]/gi, '_'), ada = c.get(key);
+  if (ada) return ada;
+  var isi = mxB64u_(JSON.stringify({ typ: 'JWT', alg: 'ES256' })) + '.' + mxB64u_(JSON.stringify({ aud: aud, exp: Math.floor(Date.now() / 1000) + 12 * 3600, sub: 'mailto:hi.moonaarchitect@gmail.com' }));
+  var jwt = isi + '.' + mxB64u_(mxEs256_(isi, vk.d));
+  c.put(key, jwt, 11 * 3600);
+  return jwt;
+}
+
+// ── Pengguna ──
+function mxUsersAktif_() {
+  var sh = sheet('Users'); if (!sh) return [];
+  return norm(sh.getDataRange().getValues()).filter(function (r) { return r.ID && String(r.Aktif).toUpperCase() !== 'FALSE' && String(r.Aktif).toLowerCase() !== 'nonaktif'; });
+}
+function mxIdDariNama_(users, nama) {
+  var k = String(nama || '').trim().toLowerCase(); if (!k) return '';
+  var u = users.filter(function (x) { return String(x.Nama || '').trim().toLowerCase() === k; })[0];
+  return u ? String(u.ID) : '';
+}
+function mxIdDariRole_(users, roles) { return users.filter(function (x) { return roles.indexOf(String(x.Role)) >= 0; }).map(function (x) { return String(x.ID); }); }
+
+// ── Kirim ──
+// ids: penerima; n: {jenis, judul, isi, link, ref}; kecuali: ID pelaku (tidak diberi tahu tentang aksinya sendiri)
+function mxNotif_(ids, n, kecuali) {
+  var uniq = {}; (ids || []).forEach(function (id) { id = String(id || ''); if (id && id !== String(kecuali || '')) uniq[id] = 1; });
+  var penerima = Object.keys(uniq); if (!penerima.length) return 0;
+  var sh = mxSheet_('Notifikasi', MX_NOTIF_HEAD), h = mxEnsureCols_(sh, MX_NOTIF_HEAD), now = crmSekarang_(), dasar = nowId();
+  var baris = penerima.map(function (id, i) {
+    var o = { ID: 'NTF-' + dasar + '-' + i, User_ID: id, Jenis: n.jenis || '', Judul: String(n.judul || '').slice(0, 120), Isi: String(n.isi || '').slice(0, 300), Link: n.link || '', Ref: n.ref || '', Dibuat: now, Dibaca: '' };
+    return h.map(function (k) { return mxSel_(o.hasOwnProperty(k) ? o[k] : ''); });
+  });
+  sh.getRange(sh.getLastRow() + 1, 1, baris.length, h.length).setValues(baris);
+  try { mxKirimPush_(penerima); } catch (e) { console.log('push gagal: ' + e); }
+  return penerima.length;
+}
+function mxKirimPush_(userIds) {
+  var sh = sheet('PushLangganan'); if (!sh) return 0;
+  var mau = {}; userIds.forEach(function (id) { mau[String(id)] = 1; });
+  var tb = mxTabel_(sh), subs = tb.rows.filter(function (r) { return mau[mxLiveTeks_(r.User_ID)] && String(r.Aktif).toUpperCase() === 'TRUE' && MX_PUSH_HOST.test(mxLiveTeks_(r.Endpoint)); });
+  if (!subs.length) return 0;
+  var vk = mxVapid_();
+  var res = UrlFetchApp.fetchAll(subs.map(function (r) {
+    var url = mxLiveTeks_(r.Endpoint), aud = url.match(/^https:\/\/[^/]+/)[0];
+    return { url: url, method: 'post', payload: '', muteHttpExceptions: true, headers: { TTL: '86400', Urgency: 'high', Authorization: 'vapid t=' + mxVapidJwt_(aud, vk) + ', k=' + vk.pub } };
+  }));
+  var cA = tb.h.indexOf('Aktif'), cT = tb.h.indexOf('Terakhir'), now = mxSel_(crmSekarang_()), ok = 0;
+  res.forEach(function (x, i) {
+    var kode = x.getResponseCode(), r = subs[i];
+    if (kode === 404 || kode === 410) sh.getRange(r._row, cA + 1).setValue('FALSE');      // langganan sudah tidak berlaku
+    else if (kode >= 200 && kode < 300) { ok++; if (cT >= 0) sh.getRange(r._row, cT + 1).setValue(now); }
+    else console.log('push ' + kode + ' ' + mxLiveTeks_(r.Endpoint).slice(0, 40));
+  });
+  return ok;
+}
+
+// ── Aksi ──
+function mxNotifUser_(uid) {
+  var sh = sheet('Notifikasi'); if (!sh) return [];
+  return mxTabel_(sh).rows.filter(function (r) { return mxLiveTeks_(r.User_ID) === uid; });
+}
+function getNotifikasi(params, u) {
+  var rows = mxNotifUser_(String(u.id)), belum = rows.filter(function (r) { return !mxLiveTeks_(r.Dibaca); }).length;
+  var data = rows.slice(-40).reverse().map(function (r) { return { id: mxLiveTeks_(r.ID), jenis: mxLiveTeks_(r.Jenis), judul: mxLiveTeks_(r.Judul), isi: mxLiveTeks_(r.Isi), link: mxLiveTeks_(r.Link), dibuat: mxLiveTeks_(r.Dibuat), dibaca: !!mxLiveTeks_(r.Dibaca) }; });
+  var vk = null; try { vk = mxVapid_().pub; } catch (e) {}
+  return response({ status: 'ok', data: data, belum: belum, vapid: vk });
+}
+function bacaNotifikasi(data) {
+  var uid = String(data.actor.id), semua = !!data.semua, mau = {}; (Array.isArray(data.ids) ? data.ids : []).forEach(function (x) { mau[String(x)] = 1; });
+  var sh = sheet('Notifikasi'); if (!sh) return response({ status: 'ok', data: { dibaca: 0 } });
+  var tb = mxTabel_(sh), c = tb.h.indexOf('Dibaca') + 1, now = mxSel_(crmSekarang_()), n = 0;
+  tb.rows.forEach(function (r) { if (mxLiveTeks_(r.User_ID) === uid && !mxLiveTeks_(r.Dibaca) && (semua || mau[mxLiveTeks_(r.ID)])) { sh.getRange(r._row, c).setValue(now); n++; } });
+  return response({ status: 'ok', data: { dibaca: n } });
+}
+function daftarPush(data) {
+  var ep = String(data.endpoint || '').trim(), uid = String(data.actor.id);
+  if (!MX_PUSH_HOST.test(ep) || ep.length > 1000) return mxGagal_('Alamat notifikasi tidak dikenal');
+  return mxRpKunci_(function () {
+    var sh = mxSheet_('PushLangganan', MX_PUSH_HEAD), tb = mxTabel_(sh), now = crmSekarang_(), ua = String(data.ua || '').slice(0, 160);
+    var r = tb.rows.filter(function (x) { return mxLiveTeks_(x.Endpoint) === ep; })[0];
+    if (r) { r.User_ID = uid; r.UA = ua; r.Aktif = 'TRUE'; r.Terakhir = now; mxTulisSemua_(tb); }
+    else sh.appendRow(tb.h.map(function (k) { return mxSel_({ ID: 'PSH-' + nowId(), User_ID: uid, Endpoint: ep, UA: ua, Dibuat: now, Terakhir: now, Aktif: 'TRUE' }[k] || ''); }));
+    return response({ status: 'ok' });
+  });
+}
+function hapusPush(data) {
+  var ep = String(data.endpoint || '').trim(), uid = String(data.actor.id), sh = sheet('PushLangganan');
+  if (!sh) return response({ status: 'ok' });
+  var tb = mxTabel_(sh), c = tb.h.indexOf('Aktif') + 1;
+  tb.rows.forEach(function (r) { if (mxLiveTeks_(r.Endpoint) === ep && mxLiveTeks_(r.User_ID) === uid) sh.getRange(r._row, c).setValue('FALSE'); });
+  return response({ status: 'ok' });
+}
+function tesNotifikasi(data) {
+  var n = mxNotif_([data.actor.id], { jenis: 'tes', judul: 'Notifikasi HP aktif', isi: 'Mulai sekarang tugas dan permintaan persetujuan muncul di HP ini.', link: 'moona-v2-dashboard.html' });
+  return response({ status: 'ok', data: { terkirim: n } });
+}
+// Publik (dipanggil service worker, tanpa sesi): dikenali dari alamat langganan yang hanya diketahui HP itu
+function getNotifPush(params) {
+  var ep = String((params && params.endpoint) || '').trim(), sh = sheet('PushLangganan');
+  if (!ep || !sh) return response({ status: 'ok', data: [] });
+  var s = mxTabel_(sh).rows.filter(function (r) { return mxLiveTeks_(r.Endpoint) === ep && String(r.Aktif).toUpperCase() === 'TRUE'; })[0];
+  if (!s) return response({ status: 'ok', data: [] });
+  var rows = mxNotifUser_(mxLiveTeks_(s.User_ID)).filter(function (r) { return !mxLiveTeks_(r.Dibaca); });
+  var data = rows.slice(-5).reverse().map(function (r) { return { id: mxLiveTeks_(r.ID), judul: mxLiveTeks_(r.Judul), isi: mxLiveTeks_(r.Isi), link: mxLiveTeks_(r.Link) }; });
+  return response({ status: 'ok', data: data, belum: rows.length });
+}
+
+// ── Kapan memberi tahu (dipanggil doPost setelah aksi berhasil) ──
+function mxNotifSebelum_(action, data) {
+  if (action === 'updateTaskAssign') { var t = mxCari_(mxTabel_(sheet('TaskAssign')), data.id); return { staf: t ? String(t.StaffNama || '') : '' }; }
+  if (action === 'simpanAddendum') return { baru: !data.id };   // aksi mengisi data.id sendiri untuk log
+  return null;
+}
+function mxNamaProyek_(pid) { var sh = sheet('Projects'); if (!sh) return ''; var r = mxCari_(mxTabel_(sh), pid); return r ? String(r.NamaProyek || '') : ''; }
+function mxNotifSesudah_(action, data, u, res, sebelum) {
+  var hasil = {}; try { hasil = JSON.parse(res.getContent()); } catch (e) { return; }
+  if (!hasil || hasil.status !== 'ok') return;
+  var users = null, U = function () { return users || (users = mxUsersAktif_()); }, pelaku = String(u.id), nama = String(u.nama || '');
+  if (action === 'addTaskAssign' || (action === 'updateTaskAssign' && sebelum && String(data.staffNama || '').trim().toLowerCase() !== sebelum.staf.trim().toLowerCase())) {
+    var pr = mxNamaProyek_(data.projectId || (mxCari_(mxTabel_(sheet('TaskAssign')), data.id) || {}).Project_ID);
+    mxNotif_([mxIdDariNama_(U(), data.staffNama)], { jenis: 'tugas', judul: 'Tugas baru: ' + (data.faseDesign || 'tugas proyek'), isi: (pr ? pr + ' · ' : '') + 'dari ' + nama + (data.tanggalSelesai ? ' · tenggat ' + mxIsoDate_(data.tanggalSelesai) : ''), link: 'moona-v2-dashboard.html', ref: hasil.id || data.id }, pelaku);
+  } else if (action === 'addLaporanBuildBatch') {
+    var n = Array.isArray(data.items) ? data.items.length : 0;
+    mxNotif_(mxIdDariRole_(U(), ['OperasionalManager']), { jenis: 'approval', judul: 'Laporan lapangan menunggu approval', isi: mxNamaProyek_(data.projectId) + ' · ' + n + ' item dari ' + (data.pic || nama), link: 'moona-v2-laporan-build-v4.html', ref: hasil.laporanId || '' }, pelaku);
+  } else if (action === 'addLaporanDesign') {
+    mxNotif_(mxIdDariRole_(U(), ['StudioHead']), { jenis: 'approval', judul: 'Laporan desain menunggu approval', isi: mxNamaProyek_(data.projectId) + ' · ' + (data.fase || '') + ' ' + (data.persentase || '') + '% dari ' + (data.pic || nama), link: 'moona-v2-laporan-design-v4.html', ref: hasil.id || '' }, pelaku);
+  } else if (action === 'approvalLaporanBuild' || action === 'approvalLaporanBuildBatch') {
+    var ids = action === 'approvalLaporanBuild' ? [String(data.id)] : (Array.isArray(data.ids) ? data.ids.map(String) : []), mau = {}; ids.forEach(function (x) { mau[x] = 1; });
+    var per = {}; mxTabel_(sheet('LaporanBuild')).rows.forEach(function (r) { if (!mau[String(r.ID)]) return; var k = String(r.PIC || '') + '|' + String(r.Project_ID); per[k] = per[k] || { pic: String(r.PIC || ''), pid: String(r.Project_ID), n: 0 }; per[k].n++; });
+    var ok = String(data.status) === 'Approved';
+    Object.keys(per).forEach(function (k) { var x = per[k]; mxNotif_([mxIdDariNama_(U(), x.pic)], { jenis: 'hasil', judul: 'Laporan lapangan ' + (ok ? 'disetujui' : 'ditolak'), isi: mxNamaProyek_(x.pid) + ' · ' + x.n + ' item' + (!ok && data.catatan ? ' · ' + String(data.catatan).slice(0, 120) : ''), link: 'moona-v2-laporan-build-v4.html' }, pelaku); });
+  } else if (action === 'approvalLaporanDesign') {
+    var ld = mxCari_(mxTabel_(sheet('LaporanDesign')), data.id); if (!ld) return;
+    var ok2 = String(data.status) === 'Approved';
+    mxNotif_([mxIdDariNama_(U(), ld.PIC)], { jenis: 'hasil', judul: 'Laporan desain ' + (ok2 ? 'disetujui' : 'ditolak'), isi: mxNamaProyek_(ld.Project_ID) + ' · ' + String(ld.FaseDesign || '') + (!ok2 && data.catatan ? ' · ' + String(data.catatan).slice(0, 120) : ''), link: 'moona-v2-laporan-design-v4.html' }, pelaku);
+  } else if (action === 'simpanAddendum' && sebelum && sebelum.baru) {
+    mxNotif_(mxIdDariRole_(U(), ['Finance']), { jenis: 'approval', judul: 'Addendum menunggu cek', isi: mxNamaProyek_(data.projectId) + ' · ' + mxRpTeks_(data.nilai) + ' · dicatat ' + nama, link: 'moona-v2-finance.html' }, pelaku);
+  }
 }

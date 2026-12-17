@@ -589,3 +589,47 @@ body.mx-client{background:var(--mx-paper)}
 @keyframes mx-denyut{0%,100%{opacity:.35}50%{opacity:1}}
 @media (prefers-reduced-motion:reduce){#mx-memperbarui .mx-titik{animation:none}}
 @media print{#mx-memperbarui{display:none!important}}
+
+/* ==========================================================================
+   NOTIFIKASI (17 Des 2026): lonceng, panel, ajakan aktifkan notifikasi HP
+   ========================================================================== */
+.mx-brand{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.mx-bell{position:relative;width:38px;height:38px;border:0;border-radius:10px;background:transparent;color:rgba(255,255,255,.78);display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0}
+.mx-bell:hover,.mx-bell:focus-visible,.mx-bell[aria-expanded="true"]{background:rgba(255,255,255,.1);color:#fff}
+.mx-bell svg{width:21px;height:21px}
+.mx-bell-n{position:absolute;top:3px;right:2px;min-width:17px;height:17px;padding:0 4px;border-radius:99px;background:#E5484D;color:#fff;font-size:10.5px;font-weight:700;line-height:17px;text-align:center;box-shadow:0 0 0 2px var(--mx-cyan-900)}
+.mx-bell-n[hidden]{display:none}
+.mx-bell-tb{display:none}
+#mx-notif{position:fixed;z-index:60;top:14px;left:256px;width:380px;max-width:calc(100vw - 24px);max-height:min(620px,calc(100vh - 28px));display:flex;flex-direction:column;background:var(--mx-white);color:var(--mx-ink);border:1px solid var(--mx-line);border-radius:14px;box-shadow:var(--mx-pop);overflow:hidden;font-family:var(--mx-font)}
+#mx-notif[hidden]{display:none}
+.mxn-head{display:flex;align-items:center;gap:10px;padding:14px 12px 10px 18px;border-bottom:1px solid var(--mx-line)}
+.mxn-head b{font-size:15px;font-weight:700;flex:1}
+.mxn-link{border:0;background:none;color:var(--mx-blue-600);font:inherit;font-size:12.5px;font-weight:600;cursor:pointer;padding:6px 4px;border-radius:6px}
+.mxn-link:hover{text-decoration:underline}
+.mxn-tutup{width:34px;height:34px;border:0;border-radius:8px;background:transparent;color:var(--mx-ink-2);display:flex;align-items:center;justify-content:center;cursor:pointer}
+.mxn-tutup:hover{background:var(--mx-paper)}
+.mxn-tutup svg{width:18px;height:18px}
+.mxn-push{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:11px 18px;background:var(--mx-blue-50);color:var(--mx-ink-2);font-size:12.5px;line-height:1.45;border-bottom:1px solid var(--mx-line)}
+.mxn-push span{flex:1;min-width:180px}
+.mxn-push-aktif{background:#ECF8F1;color:#1C6B43}
+.mxn-push-blokir{background:#FFF4E5;color:#8A5300}
+.mxn-list{list-style:none;margin:0;padding:4px 0;overflow-y:auto}
+.mxn-item{display:grid;gap:2px;width:100%;text-align:left;border:0;background:transparent;font:inherit;color:inherit;padding:11px 18px 11px 30px;cursor:pointer;position:relative}
+.mxn-item:hover,.mxn-item:focus-visible{background:var(--mx-paper)}
+.mxn-item.baru::before{content:"";position:absolute;left:14px;top:17px;width:8px;height:8px;border-radius:50%;background:var(--mx-blue)}
+.mxn-judul{font-size:13.5px;font-weight:600;color:var(--mx-ink)}
+.mxn-item:not(.baru) .mxn-judul{font-weight:500;color:var(--mx-ink-2)}
+.mxn-isi{font-size:12.5px;color:var(--mx-ink-2);line-height:1.45}
+.mxn-waktu{font-size:11.5px;color:var(--mx-ink-3)}
+.mxn-kosong{padding:28px 18px;text-align:center;color:var(--mx-ink-3);font-size:13px}
+#mx-push-ajak{position:fixed;z-index:55;left:50%;bottom:16px;transform:translateX(-50%);width:min(560px,calc(100vw - 24px));display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 14px;background:var(--mx-white);border:1px solid var(--mx-line);border-radius:14px;box-shadow:var(--mx-pop);font-family:var(--mx-font)}
+.mx-pa-ikon{width:36px;height:36px;border-radius:10px;background:var(--mx-blue-50);color:var(--mx-blue-600);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.mx-pa-ikon svg{width:20px;height:20px}
+.mx-pa-teks{flex:1;min-width:200px;font-size:12.5px;color:var(--mx-ink-2);line-height:1.45}
+.mx-pa-teks b{display:block;font-size:13.5px;color:var(--mx-ink)}
+@media (max-width:960px){
+  .mx-bell-sb{display:none}
+  .mx-bell-tb{display:flex;margin-left:auto;width:44px;height:44px}
+  #mx-notif{top:62px;left:8px;right:8px;width:auto;max-width:none;max-height:calc(100vh - 74px)}
+  #mx-push-ajak{bottom:calc(12px + env(safe-area-inset-bottom))}
+}

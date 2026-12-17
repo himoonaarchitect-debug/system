@@ -163,7 +163,7 @@ function moonaSessionExpired() {
 //    server, jadi hasil simpan pasti langsung terlihat.
 var MX_DATA_CACHE = 'moona-data-v1';
 var MX_SEGAR_MS = 30000, MX_UMUR_MAKS_MS = 72 * 3600000, MX_PASCA_SIMPAN_MS = 15000;   // 72 jam: pagi/Senin tetap tampil instan
-var MX_TANPA_CACHE = { getDokumenKeuangan: 1, getBuktiBayar: 1, getClientChat: 1, getActivityLog: 1, getMyAccess: 1 };
+var MX_TANPA_CACHE = { getDokumenKeuangan: 1, getBuktiBayar: 1, getClientChat: 1, getActivityLog: 1, getMyAccess: 1, getNotifikasi: 1 };
 var MX_LANGSUNG = { batch: 1, login: 1, validateClientToken: 1, getClientData: 1 };
 var MX_BATCH_MAKS = 12, MX_URL_MAKS = 6000, MX_TEKS_MAKS = 1500000;
 var mxF = window.fetch ? window.fetch.bind(window) : null;   // fetch asli (sebelum dibungkus)
@@ -420,7 +420,9 @@ var MOONA_ICONS = {
   'activity':'<path d="M3 12h4l2.7-7 4.6 14 2.7-7h4"/>',
   'usermgmt':'<circle cx="9" cy="8.5" r="3.4"/><path d="M3 19.5a6 6 0 0 1 12 0"/><path d="M15.5 5.3a3.4 3.4 0 0 1 0 6.4M21 19.5a6 6 0 0 0-3.6-5.5"/>',
   'logout':'<path d="M9.5 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h3.5"/><path d="M15.5 16.5L20 12l-4.5-4.5M20 12H9"/>',
-  'menu':'<path d="M4 7h16M4 12h16M4 17h16"/>'
+  'menu':'<path d="M4 7h16M4 12h16M4 17h16"/>',
+  'bell':'<path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15l1.5-2z"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0"/>',
+  'x':'<path d="M6 6l12 12M18 6L6 18"/>'
 };
 function moonaIcon(name) {
   return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (MOONA_ICONS[name] || '') + '</svg>';
@@ -432,6 +434,15 @@ function moonaInitials(nama) {
   return ((w[0][0] || '') + (w.length > 1 ? w[w.length - 1][0] : (w[0][1] || ''))).toUpperCase();
 }
 function moonaLogout() {
+  try {
+    if (localStorage.getItem('moona_push_ok') && navigator.serviceWorker && navigator.serviceWorker.controller) {
+      var sid = moonaSid();
+      navigator.serviceWorker.ready.then(function (reg) { return reg.pushManager.getSubscription(); }).then(function (sub) {
+        if (sub) mxF(MOONA_API, { method: 'POST', keepalive: true, body: JSON.stringify({ action: 'hapusPush', endpoint: sub.endpoint, sid: sid }) });
+      }).catch(function () {});
+    }
+    localStorage.removeItem('moona_push_ok');
+  } catch (e) {}
   moonaClearSession();
   location.href = 'moona-v2-login.html';
 }
@@ -464,6 +475,9 @@ function moonaBuildShell(cur) {
     + '<button class="mx-logout" type="button" onclick="moonaLogout()" title="Keluar" aria-label="Keluar">' + moonaIcon('logout') + '</button>'
     + '<span id="sf-name" hidden></span></div>';
   sb.innerHTML = h;
+  var lon = document.createElement('button'); lon.type = 'button'; lon.className = 'mx-bell mx-bell-sb'; lon.setAttribute('aria-label', 'Notifikasi'); lon.setAttribute('aria-haspopup', 'dialog');
+  lon.innerHTML = moonaIcon('bell') + '<span class="mx-bell-n" hidden></span>';
+  sb.querySelector('.mx-brand').appendChild(lon);
   sb.id = sb.id || 'mx-sidebar';
   sb.classList.add('mx-ready');
   document.body.classList.add('mx-app', 'mx-mod-' + cur);
@@ -472,7 +486,8 @@ function moonaBuildShell(cur) {
   var tb = document.createElement('header');
   tb.className = 'mx-topbar';
   tb.innerHTML = '<button class="mx-burger" type="button" aria-label="Buka menu" aria-controls="' + sb.id + '" aria-expanded="false">' + moonaIcon('menu') + '</button>'
-    + '<img class="mx-logo" src="' + logo + '" alt="Moona"><span class="mx-topbar-title">' + moonaEsc(curMod ? curMod.nama : '') + '</span>';
+    + '<img class="mx-logo" src="' + logo + '" alt="Moona"><span class="mx-topbar-title">' + moonaEsc(curMod ? curMod.nama : '') + '</span>'
+    + '<button class="mx-bell mx-bell-tb" type="button" aria-label="Notifikasi" aria-haspopup="dialog">' + moonaIcon('bell') + '<span class="mx-bell-n" hidden></span></button>';
   document.body.insertBefore(tb, document.body.firstChild);
   var scrim = document.createElement('div'); scrim.className = 'mx-scrim'; document.body.appendChild(scrim);
   var burger = tb.querySelector('.mx-burger');
@@ -484,6 +499,146 @@ function moonaBuildShell(cur) {
   burger.addEventListener('click', function () { setOpen(!document.body.classList.contains('mx-nav-open')); });
   scrim.addEventListener('click', function () { setOpen(false); burger.focus(); });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && document.body.classList.contains('mx-nav-open')) { setOpen(false); burger.focus(); } });
+  try { mxNotifMulai(); } catch (eN) {}
+}
+
+// ══ Notifikasi (17 Des 2026): lonceng + daftar pemberitahuan + notifikasi HP (Web Push) ══
+var MX_NOTIF = { data: [], belum: 0, vapid: null, siap: false, timer: null, pemicu: null };
+function mxPushDukung() { return 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window; }
+function mxIos() { return /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); }
+function mxStandalone() { try { return window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; } catch (e) { return false; } }
+function mxB64uKeBytes(s) { var b = atob(String(s).replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((s.length + 3) % 4)), o = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) o[i] = b.charCodeAt(i); return o; }
+function mxNotifMulai() {
+  if (document.getElementById('mx-notif')) return;
+  var pn = document.createElement('div'); pn.id = 'mx-notif'; pn.setAttribute('role', 'dialog'); pn.setAttribute('aria-label', 'Notifikasi'); pn.hidden = true;
+  document.body.appendChild(pn);
+  document.querySelectorAll('.mx-bell').forEach(function (b) { b.addEventListener('click', function (e) { e.stopPropagation(); mxNotifBuka(pn.hidden, b); }); });
+  document.addEventListener('click', function (e) { if (!pn.hidden && !pn.contains(e.target)) mxNotifBuka(false); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !pn.hidden) { mxNotifBuka(false); if (MX_NOTIF.pemicu) MX_NOTIF.pemicu.focus(); } });
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) mxNotifMuat(); });
+  setTimeout(mxNotifMuat, 900);
+  MX_NOTIF.timer = setInterval(function () { if (!document.hidden) mxNotifMuat(); }, 120000);
+}
+function mxNotifMuat() {
+  return fetch(MOONA_API + '?action=getNotifikasi', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (d) {
+    if (!d || d.status !== 'ok' || !Array.isArray(d.data)) return;      // server lama: lonceng tetap tampil tanpa angka
+    MX_NOTIF.data = d.data; MX_NOTIF.belum = d.belum || 0; MX_NOTIF.vapid = d.vapid || null; MX_NOTIF.siap = true;
+    mxNotifAngka(); mxNotifRender(); mxPushSinkron(); mxPushAjak();
+  }).catch(function () {});
+}
+function mxNotifAngka() {
+  var n = MX_NOTIF.belum;
+  document.querySelectorAll('.mx-bell').forEach(function (b) {
+    var x = b.querySelector('.mx-bell-n'); x.hidden = !n; x.textContent = n > 99 ? '99+' : String(n);
+    b.setAttribute('aria-label', n ? 'Notifikasi, ' + n + ' belum dibaca' : 'Notifikasi');
+  });
+  try { if (navigator.setAppBadge) { if (n) navigator.setAppBadge(n); else navigator.clearAppBadge(); } } catch (e) {}
+}
+function mxNotifBuka(buka, pemicu) {
+  var pn = document.getElementById('mx-notif'); if (!pn) return;
+  pn.hidden = !buka;
+  document.querySelectorAll('.mx-bell').forEach(function (b) { b.setAttribute('aria-expanded', buka ? 'true' : 'false'); });
+  if (buka) { MX_NOTIF.pemicu = pemicu || null; mxNotifRender(); mxNotifMuat(); var f = pn.querySelector('button'); if (f) f.focus(); }
+}
+function mxWaktuLalu(t) {
+  var m = String(t || '').match(/^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})/); if (!m) return String(t || '');
+  var d = new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]), s = (Date.now() - d.getTime()) / 60000;
+  if (s < 1) return 'baru saja'; if (s < 60) return Math.floor(s) + ' menit lalu'; if (s < 1440) return Math.floor(s / 60) + ' jam lalu';
+  if (s < 2880) return 'kemarin'; return d.getDate() + ' ' + ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'][d.getMonth()];
+}
+function mxPushStatus() {
+  if (!mxPushDukung()) return mxIos() && !mxStandalone() ? 'ios' : 'tidak';
+  if (Notification.permission === 'denied') return 'blokir';
+  if (Notification.permission === 'granted' && localStorage.getItem('moona_push_ok') === String((moonaSession() || {}).id)) return 'aktif';
+  return 'belum';
+}
+function mxNotifRender() {
+  var pn = document.getElementById('mx-notif'); if (!pn || pn.hidden) return;
+  var st = mxPushStatus(), h = '<div class="mxn-head"><b>Notifikasi</b>'
+    + (MX_NOTIF.belum ? '<button type="button" class="mxn-link" data-mxn="semua">Tandai semua dibaca</button>' : '')
+    + '<button type="button" class="mxn-tutup" data-mxn="tutup" aria-label="Tutup">' + moonaIcon('x') + '</button></div>';
+  h += '<div class="mxn-push mxn-push-' + st + '">' + ({
+    aktif: '<span>✓ Notifikasi HP aktif di perangkat ini</span><button type="button" class="mxn-link" data-mxn="matikan">Matikan</button>',
+    belum: '<span>Dapatkan pemberitahuan tugas dan persetujuan di HP ini.</span><button type="button" class="btn btn-primary btn-sm" data-mxn="aktifkan">Aktifkan notifikasi</button>',
+    blokir: '<span>Notifikasi diblokir. Izinkan notifikasi untuk Moona Hub di pengaturan HP/browser, lalu buka lagi.</span>',
+    ios: '<span>Di iPhone: buka Moona Hub dari ikon di layar utama (Bagikan → Tambahkan ke Layar Utama), lalu aktifkan di sini.</span>',
+    tidak: '<span>Browser ini belum mendukung notifikasi HP. Pemberitahuan tetap muncul di lonceng ini.</span>'
+  })[st] + '</div>';
+  if (!MX_NOTIF.siap) h += '<div class="mxn-kosong">Memuat…</div>';
+  else if (!MX_NOTIF.data.length) h += '<div class="mxn-kosong">Belum ada pemberitahuan.</div>';
+  else h += '<ul class="mxn-list">' + MX_NOTIF.data.map(function (n) {
+    return '<li><button type="button" class="mxn-item' + (n.dibaca ? '' : ' baru') + '" data-mxn="buka" data-id="' + moonaEsc(n.id) + '" data-link="' + moonaEsc(n.link || '') + '">'
+      + '<span class="mxn-judul">' + moonaEsc(n.judul) + '</span><span class="mxn-isi">' + moonaEsc(n.isi) + '</span><span class="mxn-waktu">' + moonaEsc(mxWaktuLalu(n.dibuat)) + '</span></button></li>';
+  }).join('') + '</ul>';
+  pn.innerHTML = h;
+  pn.onclick = function (e) {
+    var b = e.target.closest('[data-mxn]'); if (!b) return; e.stopPropagation();
+    var a = b.getAttribute('data-mxn');
+    if (a === 'tutup') mxNotifBuka(false);
+    else if (a === 'semua') mxNotifBaca({ semua: true });
+    else if (a === 'aktifkan') mxPushAktifkan(b);
+    else if (a === 'matikan') mxPushMatikan();
+    else if (a === 'buka') { var id = b.getAttribute('data-id'), ln = b.getAttribute('data-link'); mxNotifBaca({ ids: [id] }).then(function () { if (ln) location.href = ln; }); }
+  };
+}
+function mxNotifBaca(isi) {
+  MX_NOTIF.data.forEach(function (n) { if (isi.semua || (isi.ids || []).indexOf(n.id) >= 0) n.dibaca = true; });
+  MX_NOTIF.belum = MX_NOTIF.data.filter(function (n) { return !n.dibaca; }).length; mxNotifAngka(); mxNotifRender();
+  return fetch(MOONA_API, { method: 'POST', body: JSON.stringify(Object.assign({ action: 'bacaNotifikasi' }, isi)) }).then(function (r) { return r.json(); }).catch(function () {});
+}
+function mxPushDaftar(sub) {
+  return fetch(MOONA_API, { method: 'POST', body: JSON.stringify({ action: 'daftarPush', endpoint: sub.endpoint, ua: navigator.userAgent.slice(0, 160) }) }).then(function (r) { return r.json(); });
+}
+function mxPushAktifkan(tombol) {
+  if (!MX_NOTIF.vapid) { if (typeof showToast === 'function') showToast('Server notifikasi belum siap'); return; }
+  if (tombol) { tombol.disabled = true; tombol.textContent = 'Mengaktifkan…'; }
+  var uid = String((moonaSession() || {}).id);
+  Notification.requestPermission().then(function (izin) {
+    if (izin !== 'granted') throw new Error('izin');
+    return navigator.serviceWorker.ready;
+  }).then(function (reg) {
+    return reg.pushManager.getSubscription().then(function (ada) { return ada || reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: mxB64uKeBytes(MX_NOTIF.vapid) }); });
+  }).then(mxPushDaftar).then(function (d) {
+    if (!d || d.status !== 'ok') throw new Error((d && d.message) || 'gagal');
+    localStorage.setItem('moona_push_ok', uid); localStorage.setItem('moona_push_t', String(Date.now()));
+    var aj = document.getElementById('mx-push-ajak'); if (aj) aj.remove();
+    return fetch(MOONA_API, { method: 'POST', body: JSON.stringify({ action: 'tesNotifikasi' }) });
+  }).then(function () { mxNotifMuat(); }).catch(function (e) {
+    if (typeof showToast === 'function') showToast(e && e.message === 'izin' ? 'Notifikasi tidak diizinkan' : 'Gagal mengaktifkan notifikasi');
+    mxNotifRender();
+  });
+}
+function mxPushMatikan() {
+  if (!mxPushDukung()) return;
+  navigator.serviceWorker.ready.then(function (reg) { return reg.pushManager.getSubscription(); }).then(function (sub) {
+    localStorage.removeItem('moona_push_ok');
+    if (!sub) return;
+    return fetch(MOONA_API, { method: 'POST', body: JSON.stringify({ action: 'hapusPush', endpoint: sub.endpoint }) }).then(function () { return sub.unsubscribe(); });
+  }).then(mxNotifRender, mxNotifRender);
+}
+// HP yang sudah aktif: daftarkan ulang sehari sekali (juga kalau orang lain login di HP yang sama → notifikasi ikut pindah)
+function mxPushSinkron() {
+  if (!mxPushDukung() || Notification.permission !== 'granted' || !MX_NOTIF.vapid) return;
+  var uid = String((moonaSession() || {}).id), t = Number(localStorage.getItem('moona_push_t') || 0);
+  if (localStorage.getItem('moona_push_ok') === uid && Date.now() - t < 864e5) return;
+  navigator.serviceWorker.ready.then(function (reg) { return reg.pushManager.getSubscription(); }).then(function (sub) {
+    if (!sub) { localStorage.removeItem('moona_push_ok'); return; }
+    return mxPushDaftar(sub).then(function (d) { if (d && d.status === 'ok') { localStorage.setItem('moona_push_ok', uid); localStorage.setItem('moona_push_t', String(Date.now())); } });
+  }).catch(function () {});
+}
+// Ajakan sekali per perangkat (bisa ditunda 7 hari)
+function mxPushAjak() {
+  if (mxPushStatus() !== 'belum' || document.getElementById('mx-push-ajak')) return;
+  if (Date.now() < Number(localStorage.getItem('moona_push_nanti') || 0)) return;
+  var b = document.createElement('div'); b.id = 'mx-push-ajak'; b.setAttribute('role', 'region'); b.setAttribute('aria-label', 'Aktifkan notifikasi');
+  b.innerHTML = '<span class="mx-pa-ikon" aria-hidden="true">' + moonaIcon('bell') + '</span><span class="mx-pa-teks"><b>Aktifkan notifikasi HP</b>Tugas baru dan permintaan persetujuan langsung muncul di HP ini.</span>'
+    + '<button type="button" class="btn btn-sm" data-pa="nanti">Nanti</button><button type="button" class="btn btn-primary btn-sm" data-pa="aktif">Aktifkan</button>';
+  b.addEventListener('click', function (e) {
+    var t = e.target.closest('[data-pa]'); if (!t) return;
+    if (t.getAttribute('data-pa') === 'nanti') { localStorage.setItem('moona_push_nanti', String(Date.now() + 7 * 864e5)); b.remove(); }
+    else mxPushAktifkan(t);
+  });
+  document.body.appendChild(b);
 }
 
 // Dipanggil di awal tiap modul: if (!moonaRequireAccess('crm')) throw ...
