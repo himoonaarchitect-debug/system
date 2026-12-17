@@ -3286,9 +3286,13 @@ function addCashflow(data) {
   return response({ status: 'ok', id });
 }
 
+// Catatan biaya dari faktur pembelian (Ref FK:...) hanya berubah lewat menu Pembelian, supaya faktur & biaya proyek tetap sama
+var MX_CF_DARI_FAKTUR = 'Catatan ini dibuat otomatis dari faktur pembelian. Ubah atau batalkan lewat menu Pembelian.';
+function mxCfDariFaktur_(r) { return !!r && /^FK:/.test(mxLiveTeks_(r.Ref)); }
 function updateCashflow(data) {
   var sh = sheet('Cashflow'), tb = mxTabel_(sh), r = mxCari_(tb, data.id);
   if (!r) return mxGagal_('Catatan pengeluaran tidak ditemukan');
+  if (mxCfDariFaktur_(r)) return mxGagal_(MX_CF_DARI_FAKTUR);
   var isi = {};
   if (data.tgl !== undefined) { if (!mxIsoDate_(data.tgl)) return mxGagal_('Tanggal tidak valid'); isi.Tanggal = data.tgl; }
   if (data.keluar !== undefined) { if (!(mxNum_(data.keluar) > 0)) return mxGagal_('Nominal harus lebih dari 0'); isi.Keluar = mxNum_(data.keluar); }
@@ -3302,6 +3306,7 @@ function updateCashflow(data) {
 
 function deleteCashflow(data) {
   const sh = sheet('Cashflow');
+  if (mxCfDariFaktur_(mxCari_(mxTabel_(sh), data.id))) return mxGagal_(MX_CF_DARI_FAKTUR);
   const rows = sh.getDataRange().getValues();
   for (let i = 1; i < rows.length; i++) {
     if (String(rows[i][0]) === String(data.id)) { sh.deleteRow(i + 1); break; }
@@ -4541,7 +4546,7 @@ function getKeuanganProyek() {
   });
   var biaya = baca('Cashflow').filter(function (c) { return mxNum_(c.Keluar) > 0; }).map(function (c) {
     var asal = String(c.Project_ID || ''), akar = asal ? mxAkar_(km, asal) : '';
-    return { id: String(c.ID), pid: akar, asal: akar !== asal ? mxNamaKeluarga_(km, asal) : '', t: mxTglPeriode_(c.Minggu, c.Tanggal), akun: mxAkunCf_(c), n: mxNum_(c.Keluar), ket: String(c.Keterangan || ''), per: String(c.Minggu || ''), catat: mxTglIso_(c.Tanggal) };
+    return { id: String(c.ID), pid: akar, asal: akar !== asal ? mxNamaKeluarga_(km, asal) : '', t: mxTglPeriode_(c.Minggu, c.Tanggal), akun: mxAkunCf_(c), n: mxNum_(c.Keluar), ket: String(c.Keterangan || ''), per: String(c.Minggu || ''), catat: mxTglIso_(c.Tanggal), fk: /^FK:/.test(mxLiveTeks_(c.Ref)) ? 1 : 0 };
   });
   var proyek = pr.filter(function (p) { return p.ID && km.induk[String(p.ID)] === String(p.ID); }).map(function (p) {
     var id = String(p.ID), rp = rab[id] || [], kel = mxPunyaBagian_(km, id), prog = mxProgresProyek_(p, rp, ld[id] || [], sctx, kel ? mxAnggota_(km, id) : null);
@@ -4597,6 +4602,7 @@ function pecahCashflow(data) {
   return mxRpKunci_(function () {
     var sh = sheet('Cashflow'), h = mxEnsureCols_(sh, ['Oleh', 'Ref']), tb = mxTabel_(sh), r = mxCari_(tb, data.id);
     if (!r) return mxGagal_('Catatan tidak ditemukan. Muat ulang halaman.');
+    if (mxCfDariFaktur_(r)) return mxGagal_(MX_CF_DARI_FAKTUR);
     var total = x.baris.reduce(function (t, b) { return t + b.n; }, 0), asal = Math.round(mxNum_(r.Keluar));
     if (total !== asal) return mxGagal_('Jumlah pecahan ' + mxRpTeks_(total) + ' belum sama dengan catatan asal ' + mxRpTeks_(asal));
     var base = nowId(), ketAsal = String(r.Keterangan || '');
@@ -7534,9 +7540,11 @@ function simpanPR(data) {
   });
 }
 function mxPbAjukan_(data, D, r, x) {
-  if (!x.lengkap) return mxGagal_('Isi harga semua item sebelum diajukan (PR tersimpan sebagai draf)');
-  if (!mxLiveTeks_(r.Pemasok_ID)) return mxGagal_('Pilih pemasok / tukang sebelum diajukan (PR tersimpan sebagai draf)');
-  if (!(x.total > 0)) return mxGagal_('Total PO harus lebih dari 0');
+  // Gagal diajukan: PR tetap tersimpan sebagai draf; id dikirim supaya simpan berikutnya tidak membuat PR baru
+  var gagal = function (m) { return response({ status: 'error', message: m + ' (PR tersimpan sebagai draf)', id: mxLiveTeks_(r.ID), noPR: mxLiveTeks_(r.NoPR) }); };
+  if (!x.lengkap) return gagal('Isi harga semua item sebelum diajukan');
+  if (!mxLiveTeks_(r.Pemasok_ID)) return gagal('Pilih pemasok / tukang sebelum diajukan');
+  if (!(x.total > 0)) return gagal('Total PO harus lebih dari 0');
   var now = crmSekarang_(), atur = mxPbAtur_(), u = data.actor;
   mxTulis_(D.pb, r, { Status: MX_PB_ST.ops, DiajukanPada: now, DitolakPada: '', DitolakOleh: '', AlasanTolak: '' });
   try { mxNotif_(atur.accPo, { jenis: 'approval', judul: 'PO menunggu acc: ' + mxRpTeks_(x.total), isi: mxNamaProyek_(r.Project_ID) + ' · ' + mxLiveTeks_(r.Jenis) + ' · ' + (mxLiveTeks_(r.Judul) || mxLiveTeks_(r.NoPR)) + ' dari ' + u.nama, link: 'moona-v2-pembelian.html?id=' + mxLiveTeks_(r.ID), ref: mxLiveTeks_(r.ID) }, u.id); } catch (e) {}
@@ -7654,7 +7662,7 @@ function batalFaktur(data) {
     var ada = D.by.rows.some(function (b) { return mxLiveTeks_(b.Faktur_ID) === mxLiveTeks_(f.ID) && mxLiveTeks_(b.Status) !== 'Batal'; });
     if (ada) return mxGagal_('Faktur sudah punya pembayaran. Batalkan pembayaran yang menunggu rilis dulu; yang sudah dirilis tidak bisa dibatalkan.');
     mxTulis_(D.fk, f, { Status: 'Batal', AlasanBatal: alasan, DibatalkanOleh: String(u.nama || ''), DibatalkanPada: crmSekarang_() });
-    var cid = mxLiveTeks_(f.Cashflow_ID); if (cid) deleteCashflow({ id: cid });
+    var cid = mxLiveTeks_(f.Cashflow_ID); if (cid) { var cfTb = mxTabel_(sheet('Cashflow')), cfR = mxCari_(cfTb, cid); if (cfR) cfTb.sh.deleteRow(cfR._row); }
     var r = mxCari_(D.pb, mxLiveTeks_(f.Pembelian_ID)); if (r && mxLiveTeks_(r.Status) === MX_PB_ST.selesai) mxTulis_(D.pb, r, { Status: MX_PB_ST.ok });
     try { mxNotif_(mxPbAtur_().faktur.concat(r ? [mxLiveTeks_(r.DibuatOleh_ID)] : []), { jenis: 'hasil', judul: 'Faktur dibatalkan: ' + mxLiveTeks_(f.NoFaktur), isi: mxNamaProyek_(f.Project_ID) + ' · ' + mxRpTeks_(f.Nominal) + ' · ' + alasan, link: 'moona-v2-pembelian.html?id=' + mxLiveTeks_(f.Pembelian_ID) }, u.id); } catch (e) {}
     MX_LOG_RINGKAS = mxLiveTeks_(f.NoFaktur) + ' dibatalkan · ' + alasan;

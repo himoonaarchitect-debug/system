@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Moona v2 — Pembelian</title>
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#0F2A4F">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Moona Hub">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<style>*{box-sizing:border-box;margin:0;padding:0}
+:root{--card:#fff;--border:#E2E8F1;--text:#13223A;--text2:#4D5C74;--text3:#7F8DA3;--radius:12px;--radius-sm:8px;
+  --amber:#8A5300;--amber-bg:#FFF4E5;--green:#1C6B43;--green-bg:#ECF8F1;--red:#A32D2D;--red-bg:#FCEBEB;--blue:#2B5392;--blue-bg:#EEF3FB;--gray:#4D5C74;--gray-bg:#F1F4F8}
+body{background:#F3F6FA;font-family:"Plus Jakarta Sans","Inter",system-ui,sans-serif;color:var(--text);font-size:14px;min-height:100vh}
+.app{display:flex;min-height:100vh}
+.sidebar{width:248px;position:fixed;top:0;left:0;height:100vh;z-index:10}
+.main{margin-left:248px;flex:1;padding:24px;min-width:0}
+.topbar{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.page-title{font-size:20px;font-weight:700}.page-sub{font-size:12.5px;color:var(--text3);margin-top:3px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:8px 14px;border-radius:var(--radius-sm);border:1px solid #CCD5E3;background:#fff;color:var(--text);font:inherit;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap;min-height:38px}
+.btn:disabled{opacity:.5;cursor:not-allowed}.btn-primary{background:#406EB6;border-color:#406EB6;color:#fff}.btn-red{background:#B3262D;border-color:#B3262D;color:#fff}.btn-sm{min-height:32px;padding:5px 11px;font-size:12.5px}
+.tabs{display:flex;gap:20px;border-bottom:1px solid var(--border);margin-bottom:16px;overflow-x:auto}
+.tab{background:none;border:0;border-bottom:2px solid transparent;padding:10px 0;font:inherit;font-size:13.5px;font-weight:600;color:var(--text3);cursor:pointer;white-space:nowrap;margin-bottom:-1px}
+.tab[aria-selected="true"]{color:#2B5392;border-bottom-color:#406EB6}
+.tab .n{display:inline-block;min-width:18px;margin-left:6px;padding:0 6px;border-radius:99px;background:#E5484D;color:#fff;font-size:11px;line-height:18px;text-align:center}
+.card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius)}
+.empty{text-align:center;padding:30px 16px;color:var(--text3);font-size:13px}
+.pill{display:inline-flex;align-items:center;padding:2px 9px;border-radius:99px;font-size:11.5px;font-weight:600;white-space:nowrap;background:var(--gray-bg);color:var(--gray)}
+.pill.amber{background:var(--amber-bg);color:var(--amber)}.pill.green{background:var(--green-bg);color:var(--green)}.pill.red{background:var(--red-bg);color:var(--red)}.pill.blue{background:var(--blue-bg);color:var(--blue)}
+.pb-filter{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.pb-filter .form-input{width:auto;min-width:180px}
+.pb-list{display:grid;gap:8px}
+.pb-row{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) auto;gap:6px 16px;align-items:center;width:100%;text-align:left;font:inherit;color:inherit;background:#fff;border:1px solid var(--border);border-radius:var(--radius);padding:13px 16px;cursor:pointer}
+.pb-row:hover,.pb-row:focus-visible{border-color:#7096CF}
+.pb-no{font-size:12px;color:var(--text3);font-variant-numeric:tabular-nums}
+.pb-judul{font-weight:650;font-size:14px;margin-top:2px}
+.pb-sub{font-size:12.5px;color:var(--text2);margin-top:2px}
+.pb-kanan{text-align:right;display:grid;gap:4px;justify-items:end}
+.pb-total{font-weight:700;font-variant-numeric:tabular-nums}
+.pb-langkah{grid-column:1/-1;font-size:12.5px;color:var(--text2);display:flex;align-items:center;gap:6px}
+.pb-langkah.saya{color:#8A5300;font-weight:600}
+.pb-langkah.saya::before{content:"";width:7px;height:7px;border-radius:50%;background:#E08A00}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-bottom:14px}
+.stat{background:#fff;border:1px solid var(--border);border-radius:var(--radius);padding:13px 15px}
+.stat-l{font-size:12px;color:var(--text3)}.stat-v{font-size:18px;font-weight:700;margin-top:3px;font-variant-numeric:tabular-nums}
+.sek{margin:18px 0 8px;font-size:14px;font-weight:700}
+.tbl{width:100%;border-collapse:collapse;font-size:13px}
+.tbl th{text-align:left;font-size:11.5px;color:var(--text3);font-weight:600;padding:8px 10px;border-bottom:1px solid var(--border)}
+.tbl td{padding:9px 10px;border-bottom:1px solid #EEF2F7;vertical-align:top}
+.tbl .n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(10,29,58,.44);z-index:100;align-items:flex-start;justify-content:center;padding:5vh 14px 30px;overflow-y:auto}
+.modal-overlay.open{display:flex}
+.modal{background:#fff;border-radius:16px;width:100%;max-width:520px}
+.modal.lebar{max-width:820px}
+.modal-header{padding:16px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:10px}
+.modal-title{font-size:16px;font-weight:700}
+.modal-close{width:36px;height:36px;border-radius:8px;border:1px solid var(--border);background:#fff;cursor:pointer;font-size:16px;color:var(--text2)}
+.modal-body{padding:18px 20px}
+.modal-footer{padding:12px 20px;border-top:1px solid var(--border);display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;background:#F7F9FC;border-radius:0 0 16px 16px}
+.form-group{margin-bottom:12px}
+.form-label{display:block;font-size:12.5px;font-weight:600;color:var(--text2);margin-bottom:5px}
+.form-input{width:100%;min-height:40px;padding:8px 10px;border:1px solid #CCD5E3;border-radius:var(--radius-sm);font:inherit;font-size:14px;background:#fff;color:var(--text)}
+textarea.form-input{min-height:70px;resize:vertical}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.form-hint{font-size:12px;color:var(--text3);margin-top:4px}
+.form-err{color:#B3262D;font-size:13px;font-weight:600;margin-top:8px}
+.form-err:empty{display:none}
+.it-row{display:grid;grid-template-columns:minmax(0,2fr) 84px 84px minmax(0,1fr) 36px;gap:6px;margin-bottom:6px;align-items:center}
+.it-row.upah{grid-template-columns:minmax(0,2fr) 84px minmax(0,1fr) 36px}
+.it-x{width:36px;height:36px;border:1px solid var(--border);border-radius:8px;background:#fff;cursor:pointer;color:var(--text2)}
+.it-head{font-size:11.5px;color:var(--text3);font-weight:600}
+.it-total{font-weight:700;text-align:right;margin-top:6px}
+.chk{display:flex;align-items:center;gap:8px;font-size:13.5px;cursor:pointer;min-height:36px}
+.chk input{width:18px;height:18px;flex-shrink:0}
+#m-form .chk{margin-bottom:10px}
+.berkas{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.berkas button{font:inherit;font-size:12.5px;padding:6px 10px;border:1px solid var(--border);border-radius:8px;background:#F7F9FC;cursor:pointer;color:var(--blue)}
+.d-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px 16px;margin-bottom:14px}
+.d-l{font-size:12px;color:var(--text3)}.d-v{font-size:13.5px;font-weight:600;margin-top:2px}
+.uang{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin:12px 0}
+.uang div{background:#F7F9FC;border:1px solid var(--border);border-radius:10px;padding:9px 11px}
+.uang b{display:block;font-size:14.5px;font-variant-numeric:tabular-nums;margin-top:2px}
+.uang span{font-size:11.5px;color:var(--text3)}
+.jejak{font-size:12.5px;color:var(--text2);line-height:1.7;margin-top:6px}
+.aksi{display:flex;gap:8px;flex-wrap:wrap}
+.foto-v{max-width:100%;border-radius:10px;display:block;margin:0 auto}
+.toast{position:fixed;bottom:20px;right:20px;background:#0F2A4F;color:#fff;padding:11px 16px;border-radius:10px;font-size:13px;z-index:200;opacity:0;transition:opacity .2s;pointer-events:none;max-width:min(420px,calc(100vw - 40px))}
+.toast.show{opacity:1}
+.pb-atur .chk{min-height:32px}
+.pb-atur fieldset{border:1px solid var(--border);border-radius:10px;padding:10px 14px;margin-bottom:12px}
+.pb-atur legend{font-size:13px;font-weight:700;padding:0 6px}
+@media (max-width:960px){
+  .main{margin-left:0;padding:72px 14px 40px}
+  .pb-row{grid-template-columns:minmax(0,1fr) auto}
+  .pb-row .pb-tengah{grid-column:1/-1;order:3}
+  .form-row{grid-template-columns:1fr}
+  .it-row{grid-template-columns:1fr 1fr 40px;grid-template-areas:"n n n" "v s x" "h h h";padding-bottom:8px;border-bottom:1px dashed var(--border);margin-bottom:8px}
+  .it-row>:nth-child(1){grid-area:n}.it-row>:nth-child(2){grid-area:v}.it-row>:nth-child(3){grid-area:s}.it-row>:nth-child(4){grid-area:h}.it-row>:nth-child(5){grid-area:x;justify-self:end}
+  .it-row.upah{grid-template-columns:1fr 1fr 40px;grid-template-areas:"n n n" "v h x"}
+  .it-row.upah>:nth-child(1){grid-area:n}.it-row.upah>:nth-child(2){grid-area:v}.it-row.upah>:nth-child(3){grid-area:h}.it-row.upah>:nth-child(4){grid-area:x}
+  .it-head{display:none}
+  .modal-overlay{padding:0}
+  .modal,.modal.lebar{max-width:none;min-height:100vh;border-radius:0}
+  .modal-footer{border-radius:0;position:sticky;bottom:0}
+  .tbl{font-size:12.5px}
+}
+</style>
+<link rel="stylesheet" href="moona-ui.css?v=20">
+</head>
+<body>
+<div class="app">
+<div class="sidebar"></div>
+<div class="main" id="main-content">
+  <div class="topbar">
+    <div><h1 class="page-title">Pembelian</h1><div class="page-sub">PR → PO → acc → barang sampai → faktur → pembayaran</div></div>
+    <button class="btn btn-primary" type="button" id="btn-pr" hidden>+ PR baru</button>
+  </div>
+  <div class="tabs" id="pb-tabs" role="tablist" aria-label="Bagian pembelian"></div>
+  <div id="pb-isi"><div class="empty">Memuat…</div></div>
+</div>
+</div>
+
+<div class="modal-overlay" id="m-doc"><div class="modal lebar" role="dialog" aria-modal="true" aria-labelledby="m-doc-t">
+  <div class="modal-header"><div><div class="modal-title" id="m-doc-t">–</div><div class="pb-no" id="m-doc-s"></div></div><button class="modal-close" type="button" data-tutup="m-doc" aria-label="Tutup">✕</button></div>
+  <div class="modal-body" id="m-doc-b"></div>
+  <div class="modal-footer" id="m-doc-f"></div>
+</div></div>
+<div class="modal-overlay" id="m-form"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="m-form-t">
+  <div class="modal-header"><div class="modal-title" id="m-form-t">–</div><button class="modal-close" type="button" data-tutup="m-form" aria-label="Tutup">✕</button></div>
+  <div class="modal-body"><div id="m-form-b"></div><div class="form-err" id="m-form-e" role="alert"></div></div>
+  <div class="modal-footer" id="m-form-f"></div>
+</div></div>
+<div class="modal-overlay" id="m-foto"><div class="modal lebar" role="dialog" aria-modal="true" aria-label="Berkas">
+  <div class="modal-header"><div class="modal-title">Berkas</div><button class="modal-close" type="button" data-tutup="m-foto" aria-label="Tutup">✕</button></div>
+  <div class="modal-body" id="m-foto-b"></div>
+</div></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="moona-core.js?v=20"></script>
+<script>
+if (!moonaRequireAccess('pembelian')) throw new Error('Akses ditolak');
+const API = MOONA_API, esc = moonaEsc, $ = id => document.getElementById(id);
+const rp = n => 'Rp ' + Math.round(Number(n) || 0).toLocaleString('id-ID');
+const ST = { draf: 'Draf', ops: 'Menunggu acc Manops', owner: 'Menunggu acc Owner', ok: 'Disetujui', tolak: 'Ditolak', batal: 'Batal', selesai: 'Selesai' };
+let FORM_PR = null, D = null, TAB = new URLSearchParams(location.search).get('tab') || 'tindakan', CARI = '', F_PROYEK = '', F_STATUS = '', DOC = null, FORM_KIRIM = null;
+function showToast(m) { const t = $('toast'); t.textContent = m; t.classList.add('show'); clearTimeout(showToast.t); showToast.t = setTimeout(() => t.classList.remove('show'), 3400); }
+function hariIni() { return moonaToday(); }
+
+// ── Data ──
+async function muat(segar) {
+  try {
+    const d = await (await fetch(API + '?action=getPembelian', segar ? { cache: 'no-store' } : undefined)).json();
+    if (d.status !== 'ok' || !d.data) throw new Error(/tidak dikenal/i.test(d.message || '') || !d.data ? 'Server belum versi Pembelian' : d.message);
+    D = d.data; $('btn-pr').hidden = !D.saya.pembuat; render();
+    if (DOC) bukaDoc(DOC, true); else { const id = new URLSearchParams(location.search).get('id'); if (id) bukaDoc(id); }
+  } catch (e) { $('pb-isi').innerHTML = '<div class="card empty">Gagal memuat: ' + esc(moonaPesanError(e)) + '</div>'; }
+}
+async function kirim(body) {
+  const d = await (await fetch(API, { method: 'POST', body: JSON.stringify(body) })).json();
+  if (d.status !== 'ok') { const e = new Error(/tidak dikenal/i.test(d.message || '') ? 'Server belum versi Pembelian' : (d.message || 'Gagal menyimpan')); e.data = d; throw e; }
+  return d;
+}
+moonaSaatDataBaru(() => muat());
+const proyek = id => (D.proyek.find(p => p.id === id) || {});
+const namaProyek = id => { const p = proyek(id); return p.nama || id || '–'; };
+const pemasok = id => D.pemasok.find(p => p.ID === id) || null;
+const pbById = id => D.pembelian.find(x => x.ID === id);
+function warna(st) { return { [ST.ops]: 'amber', [ST.owner]: 'amber', [ST.ok]: 'blue', [ST.selesai]: 'green', [ST.tolak]: 'red', 'Menunggu verifikasi': 'amber', 'Diterima': 'green', 'Ditolak': 'red', 'Menunggu rilis': 'amber', 'Dirilis': 'green', 'Aktif': 'blue', 'Batal': '' }[st] || ''; }
+const pill = st => '<span class="pill ' + warna(st) + '">' + esc(st) + '</span>';
+function pembayaranPO(id) { return D.pembayaran.filter(b => b.Pembelian_ID === id); }
+function langkah(pb) {
+  const s = D.saya, u = pb.uang || {}, upah = pb.Jenis === 'Upah tukang', tot = Number(pb.Total) || 0;
+  const menungguRilis = pembayaranPO(pb.ID).some(b => b.Status === 'Menunggu rilis');
+  switch (pb.Status) {
+    case ST.draf: return { t: 'Lengkapi harga & pemasok, lalu ajukan', saya: s.pembuat };
+    case ST.tolak: return { t: 'Ditolak: perbaiki lalu ajukan ulang', saya: s.pembuat };
+    case ST.ops: return { t: 'Menunggu acc Manops', saya: s.accPo };
+    case ST.owner: return { t: 'Menunggu acc Owner', saya: s.owner };
+    case ST.batal: return { t: 'Dibatalkan', saya: false };
+    case ST.selesai: return { t: menungguRilis ? 'Menunggu rilis pembayaran' : 'Selesai', saya: menungguRilis && s.perilis };
+  }
+  if (menungguRilis) return { t: 'Pembayaran menunggu rilis', saya: s.perilis };
+  if (pb.BayarDulu === 'Ya' && !u.uangMuka && !u.umMenunggu && !u.faktur) return { t: 'Pemasok minta dibayar dulu (maker)', saya: s.maker };
+  if (u.menungguVerif) return { t: 'Verifikasi dokumentasi barang sampai', saya: s.verifikasi };
+  if (!upah && !u.diterima) return { t: 'Menunggu dokumentasi barang sampai dari SE', saya: s.pembuat };
+  if (u.faktur < tot - 0.5) return { t: 'Buat faktur dari nota', saya: s.faktur };
+  if (u.utang > 0.5) return { t: 'Bayar utang ke pemasok (maker)', saya: s.maker };
+  return { t: 'Menunggu', saya: false };
+}
+
+// ── Tampilan daftar ──
+function tabs() {
+  const s = D.saya, perlu = D.pembelian.filter(p => langkah(p).saya).length + D.pembayaran.filter(b => b.Status === 'Menunggu rilis' && s.perilis && !pbById(b.Pembelian_ID)).length;
+  const daftar = [['tindakan', 'Perlu tindakan', perlu], ['semua', 'Semua PR/PO']];
+  if (s.keu || s.maker || s.perilis || s.verifikasi || s.faktur) daftar.push(['uang', 'Utang & pembayaran']);
+  daftar.push(['pemasok', 'Pemasok & tukang']);
+  if (s.owner) daftar.push(['atur', 'Pengaturan']);
+  if (!daftar.some(x => x[0] === TAB)) TAB = 'tindakan';
+  $('pb-tabs').innerHTML = daftar.map(x => '<button class="tab" type="button" role="tab" aria-selected="' + (x[0] === TAB) + '" data-tab="' + x[0] + '">' + esc(x[1]) + (x[2] ? '<span class="n">' + x[2] + '</span>' : '') + '</button>').join('');
+}
+function render() {
+  if (!D) return; tabs();
+  const el = $('pb-isi');
+  if (TAB === 'pemasok') return renderPemasok(el);
+  if (TAB === 'atur') return renderAtur(el);
+  if (TAB === 'uang') return renderUang(el);
+  let list = D.pembelian;
+  if (TAB === 'tindakan') list = list.filter(p => langkah(p).saya);
+  const q = CARI.trim().toLowerCase();
+  list = list.filter(p => (!F_PROYEK || p.Project_ID === F_PROYEK) && (!F_STATUS || p.Status === F_STATUS) &&
+    (!q || [p.NoPR, p.NoPO, p.Judul, p.Jenis, namaProyek(p.Project_ID), (pemasok(p.Pemasok_ID) || {}).Nama].join(' ').toLowerCase().includes(q)));
+  const prPilih = [...new Set(D.pembelian.map(p => p.Project_ID))];
+  let h = '<div class="pb-filter"><input class="form-input" type="search" id="pb-cari" placeholder="Cari nomor, judul, pemasok…" aria-label="Cari" value="' + esc(CARI) + '">' +
+    '<select class="form-input" id="pb-fproyek" aria-label="Saring proyek"><option value="">Semua proyek</option>' + prPilih.map(id => '<option value="' + esc(id) + '"' + (id === F_PROYEK ? ' selected' : '') + '>' + esc(namaProyek(id)) + '</option>').join('') + '</select>' +
+    (TAB === 'semua' ? '<select class="form-input" id="pb-fstatus" aria-label="Saring status"><option value="">Semua status</option>' + Object.values(ST).map(s => '<option' + (s === F_STATUS ? ' selected' : '') + '>' + s + '</option>').join('') + '</select>' : '') + '</div>';
+  if (!list.length) h += '<div class="card empty">' + (TAB === 'tindakan' ? 'Tidak ada yang menunggu tindakanmu.' : 'Belum ada PR/PO.') + (D.saya.pembuat ? ' Buat PR baru dengan tombol "+ PR baru".' : '') + '</div>';
+  else h += '<div class="pb-list">' + list.map(barisPB).join('') + '</div>';
+  el.innerHTML = h;
+}
+function barisPB(p) {
+  const l = langkah(p), pm = pemasok(p.Pemasok_ID);
+  return '<button type="button" class="pb-row" data-doc="' + esc(p.ID) + '"><div><div class="pb-no">' + esc(p.NoPO || p.NoPR) + ' · ' + esc(p.Jenis) + '</div><div class="pb-judul">' + esc(p.Judul || (p.Items[0] || {}).nama || p.Jenis) + '</div></div>' +
+    '<div class="pb-tengah"><div class="pb-sub">' + esc(namaProyek(p.Project_ID)) + '</div><div class="pb-sub">' + esc(pm ? pm.Nama : 'Pemasok belum dipilih') + '</div></div>' +
+    '<div class="pb-kanan"><span class="pb-total">' + (Number(p.Total) ? rp(p.Total) : '–') + '</span>' + pill(p.Status) + '</div>' +
+    '<div class="pb-langkah' + (l.saya ? ' saya' : '') + '">' + esc(l.t) + '</div></button>';
+}
+function renderUang(el) {
+  const s = D.saya, aktifF = D.faktur.filter(f => f.Status === 'Aktif'), utang = aktifF.filter(f => f.sisa > 0.5);
+  const rilis = D.pembayaran.filter(b => b.Status === 'Menunggu rilis'), verif = D.penerimaan.filter(t => t.Status === 'Menunggu verifikasi');
+  const um = D.pembelian.filter(p => (p.uang || {}).sisaUangMuka > 0.5);
+  const jml = (a, f) => a.reduce((t, x) => t + (Number(f(x)) || 0), 0);
+  let h = '<div class="stats"><div class="stat"><div class="stat-l">Utang ke pemasok</div><div class="stat-v">' + rp(jml(utang, f => f.sisa)) + '</div></div>' +
+    '<div class="stat"><div class="stat-l">Menunggu rilis</div><div class="stat-v">' + rp(jml(rilis, b => b.Nominal)) + '</div></div>' +
+    '<div class="stat"><div class="stat-l">Uang muka belum terpotong</div><div class="stat-v">' + rp(jml(um, p => p.uang.sisaUangMuka)) + '</div></div>' +
+    '<div class="stat"><div class="stat-l">PO disetujui belum difaktur</div><div class="stat-v">' + rp(jml(D.pembelian.filter(p => p.Status === ST.ok), p => Math.max(0, Number(p.Total) - p.uang.faktur))) + '</div></div></div>';
+  const tabel = (judul, kolom, baris, kosong) => '<div class="sek">' + judul + '</div><div class="card" style="overflow-x:auto">' + (baris.length ? '<table class="tbl"><thead><tr>' + kolom.map(k => '<th' + (k.n ? ' class="n"' : '') + '>' + k.t + '</th>').join('') + '<th></th></tr></thead><tbody>' + baris.join('') + '</tbody></table>' : '<div class="empty">' + kosong + '</div>') + '</div>';
+  const po = id => { const p = pbById(id) || {}; return esc(p.NoPO || p.NoPR || '') + '<div class="pb-sub">' + esc(namaProyek(p.Project_ID)) + '</div>'; };
+  h += tabel('Pembayaran menunggu rilis', [{ t: 'PO' }, { t: 'Jenis' }, { t: 'Rekening' }, { t: 'Nominal', n: 1 }], rilis.map(b => '<tr><td>' + po(b.Pembelian_ID) + '</td><td>' + esc(b.Jenis) + '<div class="pb-sub">maker ' + esc(b.DibuatOleh) + '</div></td><td>' + esc(b.Rekening) + '</td><td class="n">' + rp(b.Nominal) + '</td><td class="n"><button class="btn btn-sm" type="button" data-doc="' + esc(b.Pembelian_ID) + '">Buka</button></td></tr>'), 'Tidak ada pembayaran yang menunggu rilis.');
+  h += tabel('Dokumentasi barang menunggu verifikasi', [{ t: 'PO' }, { t: 'Tanggal' }, { t: 'Dari' }], verif.map(t => '<tr><td>' + po(t.Pembelian_ID) + '</td><td>' + esc(moonaFmtDate(t.Tanggal)) + '</td><td>' + esc(t.DikirimOleh) + '</td><td class="n"><button class="btn btn-sm" type="button" data-doc="' + esc(t.Pembelian_ID) + '">Buka</button></td></tr>'), 'Tidak ada dokumentasi yang menunggu verifikasi.');
+  h += tabel('Utang ke pemasok', [{ t: 'Faktur' }, { t: 'Pemasok' }, { t: 'Tanggal' }, { t: 'Sisa', n: 1 }], utang.map(f => '<tr><td>' + esc(f.NoFaktur) + '<div class="pb-sub">' + esc(namaProyek(f.Project_ID)) + '</div></td><td>' + esc((pemasok(f.Pemasok_ID) || {}).Nama || '–') + '</td><td>' + esc(moonaFmtDate(f.Tanggal)) + '</td><td class="n">' + rp(f.sisa) + '</td><td class="n"><button class="btn btn-sm" type="button" data-doc="' + esc(f.Pembelian_ID) + '">Buka</button></td></tr>'), 'Tidak ada utang.');
+  el.innerHTML = h;
+}
+function renderPemasok(el) {
+  const s = D.saya, boleh = s.keu || s.tarif || s.role === 'OperasionalManager';
+  const urut = D.pemasok.slice().sort((a, b) => (a.Jenis + a.Nama).localeCompare(b.Jenis + b.Nama));
+  el.innerHTML = '<div class="pb-filter">' + (boleh ? '<button class="btn btn-primary" type="button" data-aksi="pemasok-baru">+ Pemasok / tukang</button>' : '') + '</div><div class="card" style="overflow-x:auto">' +
+    (urut.length ? '<table class="tbl"><thead><tr><th>Nama</th><th>Jenis</th><th>Kontak</th><th class="n">Tarif harian</th>' + (s.keu ? '<th>Rekening</th>' : '') + '<th>Status</th><th></th></tr></thead><tbody>' +
+      urut.map(p => '<tr><td><b>' + esc(p.Nama) + '</b>' + (p.Keahlian ? '<div class="pb-sub">' + esc(p.Keahlian) + '</div>' : '') + '</td><td>' + esc(p.Jenis) + '</td><td>' + esc(p.Kontak || '–') + '</td><td class="n">' + (p.Jenis === 'Tukang' ? (Number(p.TarifHarian) ? rp(p.TarifHarian) : '<span class="pill amber">Belum diatur</span>') : '–') + '</td>' +
+        (s.keu ? '<td>' + (p.NoRek ? esc(p.Bank + ' ' + p.NoRek) + '<div class="pb-sub">a.n. ' + esc(p.AtasNama) + '</div>' : '–') + '</td>' : '') + '<td>' + (p.Aktif === 'FALSE' ? pill('Nonaktif') : '<span class="pill green">Aktif</span>') + '</td><td class="n">' + (boleh ? '<button class="btn btn-sm" type="button" data-pemasok="' + esc(p.ID) + '">Ubah</button>' : '') + '</td></tr>').join('') + '</tbody></table>'
+      : '<div class="empty">Belum ada pemasok / tukang.' + (boleh ? ' Tambahkan dulu sebelum membuat PO.' : '') + '</div>') + '</div>';
+}
+function renderAtur(el) {
+  const a = D.atur, pilihan = (k, judul, ket, roles) => {
+    const ids = (a[k] || []).map(x => x.id), users = D.users.filter(u => !roles || roles.includes(u.role) || ids.includes(u.id));
+    return '<fieldset><legend>' + judul + '</legend><div class="form-hint" style="margin:0 0 6px">' + ket + '</div>' + users.map(u => '<label class="chk"><input type="checkbox" name="' + k + '" value="' + esc(u.id) + '"' + (ids.includes(u.id) ? ' checked' : '') + '> ' + esc(u.nama) + ' <span class="pb-sub">· ' + esc(u.role) + '</span></label>').join('') + '</fieldset>';
+  };
+  el.innerHTML = '<div class="card pb-atur" style="padding:18px;max-width:640px"><form id="f-atur">' +
+    '<div class="form-group"><label class="form-label" for="a-batas">PO mulai nilai ini perlu acc Owner (setelah acc Manops)</label><input class="form-input" id="a-batas" inputmode="numeric" value="' + Number(a.batasOwner).toLocaleString('id-ID') + '"><div class="form-hint">Sekarang ' + rp(a.batasOwner) + '. Owner selalu bisa melakukan semua langkah.</div></div>' +
+    pilihan('accPo', 'Acc PO tahap pertama', 'Biasanya Manajer Operasional.', ['OperasionalManager', 'Owner']) +
+    pilihan('verifikasi', 'Verifikasi dokumentasi barang sampai', 'Yang mengecek foto barang / surat jalan dari SE.', ['Finance', 'OperasionalManager']) +
+    pilihan('faktur', 'Buat faktur', 'Admin finance.', ['Finance']) +
+    pilihan('maker', 'Buat maker di BCA', 'Admin finance.', ['Finance']) +
+    pilihan('perilis', 'Rilis pembayaran & batal faktur', 'Manager finance.', ['Finance']) +
+    '<div class="form-err" id="a-err" role="alert"></div><button class="btn btn-primary" type="submit" id="a-simpan">Simpan pengaturan</button>' +
+    (a.tersimpan ? '' : '<div class="form-hint" style="margin-top:8px">Belum pernah disimpan: yang tercentang adalah isian bawaan.</div>') + '</form></div>';
+  moonaFormatInputAngka($('a-batas'));
+}
+
+// ── Detail dokumen ──
+function bukaModal(id) { $(id).classList.add('open'); const f = $(id).querySelector('input,select,textarea,button:not(.modal-close)'); setTimeout(() => (f || $(id).querySelector('.modal-close')).focus(), 30); }
+function tutupModal(id) { $(id).classList.remove('open'); if (id === 'm-doc') { DOC = null; if (new URLSearchParams(location.search).get('id')) history.replaceState({}, '', 'moona-v2-pembelian.html'); } }
+function bukaDoc(id, diam) {
+  const p = pbById(id); if (!p) { if (!diam) showToast('PR/PO tidak ditemukan'); return; }
+  DOC = id; const s = D.saya, u = p.uang, pm = pemasok(p.Pemasok_ID), upah = p.Jenis === 'Upah tukang', tot = Number(p.Total) || 0;
+  $('m-doc-t').textContent = (p.Judul || p.Jenis) + ' · ' + namaProyek(p.Project_ID);
+  $('m-doc-s').innerHTML = esc(p.NoPO ? p.NoPO + ' · ' + p.NoPR : p.NoPR) + ' ' + pill(p.Status);
+  const l = langkah(p);
+  let h = '<div class="pb-langkah' + (l.saya ? ' saya' : '') + '" style="margin-bottom:12px">Langkah berikutnya: ' + esc(l.t) + '</div>';
+  if (p.Status === ST.tolak) h += '<div class="card" style="padding:10px 12px;background:var(--red-bg);border-color:#F5C2C2;color:var(--red);margin-bottom:12px">Ditolak ' + esc(p.DitolakOleh) + ': ' + esc(p.AlasanTolak) + '</div>';
+  h += '<div class="d-grid"><div><div class="d-l">Jenis</div><div class="d-v">' + esc(p.Jenis) + '</div></div><div><div class="d-l">Pemasok</div><div class="d-v">' + esc(pm ? pm.Nama + ' (' + pm.Jenis + ')' : 'Belum dipilih') + '</div></div>' +
+    '<div><div class="d-l">Dibuat</div><div class="d-v">' + esc(p.DibuatOleh) + ' · ' + esc(moonaFmtDate(p.DibuatPada)) + '</div></div>' + (p.BayarDulu === 'Ya' ? '<div><div class="d-l">Pembayaran</div><div class="d-v">Bayar dulu sebelum dikirim</div></div>' : '') + '</div>';
+  h += '<div style="overflow-x:auto"><table class="tbl"><thead><tr><th>Item</th><th class="n">Volume</th><th class="n">Harga</th><th class="n">Jumlah</th></tr></thead><tbody>' +
+    p.Items.map(it => '<tr><td>' + esc(it.nama) + '</td><td class="n">' + esc(it.volume) + ' ' + esc(it.satuan) + '</td><td class="n">' + (it.harga == null ? '–' : rp(it.harga)) + '</td><td class="n">' + (it.harga == null ? '–' : rp(it.harga * it.volume)) + '</td></tr>').join('') +
+    '<tr><td colspan="3"><b>Total</b></td><td class="n"><b>' + (tot ? rp(tot) : '–') + '</b></td></tr></tbody></table></div>';
+  if (p.Catatan) h += '<div class="jejak">Catatan: ' + esc(p.Catatan) + '</div>';
+  if (p.Lampiran.length) h += '<div class="berkas">' + p.Lampiran.map((f, i) => '<button type="button" data-berkas="' + esc(f) + '">Lampiran ' + (i + 1) + '</button>').join('') + '</div>';
+  if ([ST.ok, ST.selesai].includes(p.Status)) h += '<div class="uang"><div><span>Faktur</span><b>' + rp(u.faktur) + '</b></div><div><span>Uang muka</span><b>' + rp(u.sisaUangMuka) + '</b></div><div><span>Sudah dibayar</span><b>' + rp(u.lunas + u.uangMuka) + '</b></div><div><span>Utang</span><b>' + rp(Math.max(0, u.utang - u.lunasMenunggu)) + '</b></div><div><span>Menunggu rilis</span><b>' + rp(u.umMenunggu + u.lunasMenunggu) + '</b></div></div>';
+  const trs = D.penerimaan.filter(t => t.Pembelian_ID === id);
+  if (!upah && [ST.ok, ST.selesai].includes(p.Status)) h += '<div class="sek">Dokumentasi barang sampai</div>' + (trs.length ? trs.map(t => '<div class="card" style="padding:10px 12px;margin-bottom:6px"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><div><b>' + esc(moonaFmtDate(t.Tanggal)) + '</b> · ' + esc(t.DikirimOleh) + (t.Catatan ? '<div class="pb-sub">' + esc(t.Catatan) + '</div>' : '') + (t.AlasanTolak ? '<div class="pb-sub" style="color:var(--red)">Ditolak: ' + esc(t.AlasanTolak) + '</div>' : '') + '</div><div>' + pill(t.Status) + '</div></div>' +
+    '<div class="berkas">' + t.Foto.map((f, i) => '<button type="button" data-berkas="' + esc(f) + '">Foto ' + (i + 1) + '</button>').join('') + '</div>' +
+    (t.Status === 'Menunggu verifikasi' && s.verifikasi ? '<div class="aksi" style="margin-top:8px"><button class="btn btn-sm btn-primary" type="button" data-verif="' + esc(t.ID) + '">Barang sesuai, terima</button><button class="btn btn-sm" type="button" data-verif-tolak="' + esc(t.ID) + '">Tolak</button></div>' : '') + '</div>').join('') : '<div class="pb-sub">Belum ada.</div>');
+  const fks = D.faktur.filter(f => f.Pembelian_ID === id);
+  if (fks.length) h += '<div class="sek">Faktur</div><div style="overflow-x:auto"><table class="tbl"><thead><tr><th>No</th><th>Tanggal</th><th class="n">Nominal</th><th class="n">Potong uang muka</th><th class="n">Sisa</th><th>Status</th><th></th></tr></thead><tbody>' +
+    fks.map(f => '<tr><td>' + esc(f.NoFaktur) + (f.NoNota ? '<div class="pb-sub">nota ' + esc(f.NoNota) + '</div>' : '') + (f.FotoNota ? '<div class="berkas"><button type="button" data-berkas="' + esc(f.FotoNota) + '">Nota</button></div>' : '') + '</td><td>' + esc(moonaFmtDate(f.Tanggal)) + '</td><td class="n">' + rp(f.Nominal) + '</td><td class="n">' + rp(f.PotongUangMuka) + '</td><td class="n">' + (f.Status === 'Aktif' ? rp(f.sisa) : '–') + '</td><td>' + pill(f.Status) + (f.AlasanBatal ? '<div class="pb-sub">' + esc(f.AlasanBatal) + '</div>' : '') + '</td><td class="n">' +
+      (f.Status === 'Aktif' && f.sisa > 0.5 && s.maker ? '<button class="btn btn-sm btn-primary" type="button" data-bayar="' + esc(f.ID) + '">Bayar</button> ' : '') + (f.Status === 'Aktif' && s.perilis ? '<button class="btn btn-sm" type="button" data-batal-faktur="' + esc(f.ID) + '">Batal</button>' : '') + '</td></tr>').join('') + '</tbody></table></div>';
+  const bys = pembayaranPO(id);
+  if (bys.length) h += '<div class="sek">Pembayaran</div><div style="overflow-x:auto"><table class="tbl"><thead><tr><th>Jenis</th><th>Rekening</th><th class="n">Nominal</th><th>Status</th><th></th></tr></thead><tbody>' +
+    bys.map(b => { const f = D.faktur.find(x => x.ID === b.Faktur_ID); return '<tr><td>' + esc(b.Jenis) + (f ? '<div class="pb-sub">' + esc(f.NoFaktur) + '</div>' : '') + '<div class="pb-sub">maker ' + esc(b.DibuatOleh) + '</div></td><td>' + esc(b.Rekening) + '<div class="berkas"><button type="button" data-berkas="' + esc(b.BuktiMaker) + '">Bukti maker</button></div></td><td class="n">' + rp(b.Nominal) + '</td><td>' + pill(b.Status) + (b.Status === 'Dirilis' ? '<div class="pb-sub">' + esc(b.DirilisOleh) + ' · ' + esc(moonaFmtDate(b.TanggalRilis)) + '</div>' : '') + '</td><td class="n">' +
+      (b.Status === 'Menunggu rilis' && s.perilis ? '<button class="btn btn-sm btn-primary" type="button" data-rilis="' + esc(b.ID) + '">Sudah dirilis</button> ' : '') + (b.Status === 'Menunggu rilis' && (s.maker || s.perilis) ? '<button class="btn btn-sm" type="button" data-batal-bayar="' + esc(b.ID) + '">Batal</button>' : '') + '</td></tr>'; }).join('') + '</tbody></table></div>';
+  h += '<div class="jejak">' + [p.DiajukanPada && 'Diajukan ' + moonaFmtDateTime(p.DiajukanPada), p.AccOpsOleh && 'Acc ' + p.AccOpsOleh + ' · ' + moonaFmtDateTime(p.AccOpsPada), p.AccOwnerOleh && p.AccOwnerOleh !== p.AccOpsOleh && 'Acc Owner ' + p.AccOwnerOleh + ' · ' + moonaFmtDateTime(p.AccOwnerPada)].filter(Boolean).map(esc).join('<br>') + '</div>';
+  $('m-doc-b').innerHTML = h;
+  // Tombol sesuai langkah & peran
+  const tb = [], adaUang = u.faktur > 0 || u.uangMuka + u.umMenunggu + u.lunas + u.lunasMenunggu > 0;
+  if (s.pembuat && [ST.draf, ST.tolak].includes(p.Status)) tb.push('<button class="btn btn-primary" type="button" data-aksi="ubah">Lengkapi & ajukan</button>');
+  else if (s.pembuat && [ST.ops, ST.owner, ST.ok].includes(p.Status) && !adaUang) tb.push('<button class="btn" type="button" data-aksi="ubah">Ubah PO</button>');
+  if ((p.Status === ST.ops && s.accPo) || (p.Status === ST.owner && s.owner)) tb.push('<button class="btn" type="button" data-aksi="tolak">Tolak</button>', '<button class="btn btn-primary" type="button" data-aksi="acc">Setujui ' + rp(tot) + '</button>');
+  if (p.Status === ST.ok && !upah && s.pembuat) tb.push('<button class="btn' + (u.diterima ? '' : ' btn-primary') + '" type="button" data-aksi="terima">Kirim dokumentasi barang sampai</button>');
+  if ([ST.ok, ST.selesai].includes(p.Status) && s.faktur && (upah || u.diterima) && u.faktur < tot - 0.5) tb.push('<button class="btn btn-primary" type="button" data-aksi="faktur">Buat faktur</button>');
+  if (p.Status === ST.ok && s.maker && u.faktur < tot - 0.5) tb.push('<button class="btn" type="button" data-aksi="uangmuka">Bayar dulu / DP</button>');
+  if (s.pembuat && [ST.draf, ST.tolak, ST.ops, ST.owner, ST.ok].includes(p.Status) && !adaUang) tb.push('<button class="btn" type="button" data-aksi="batal" style="margin-right:auto">Batalkan PR</button>');
+  $('m-doc-f').innerHTML = tb.join('') || '<span class="pb-sub">Tidak ada tindakan untukmu di langkah ini.</span>';
+  $('m-doc-f').style.display = '';
+  if (!$('m-doc').classList.contains('open')) bukaModal('m-doc');
+}
+
+// ── Form umum ──
+function bukaForm(judul, isi, tombol, kirimFn, opsi) {
+  $('m-form-t').textContent = judul; $('m-form-b').innerHTML = isi; $('m-form-e').textContent = '';
+  $('m-form-f').innerHTML = (opsi && opsi.tombolLain || '') + '<button class="btn" type="button" data-tutup="m-form">Batal</button><button class="btn ' + (opsi && opsi.bahaya ? 'btn-red' : 'btn-primary') + '" type="button" id="m-form-ok">' + esc(tombol) + '</button>';
+  FORM_KIRIM = kirimFn; $('m-form').querySelectorAll('[data-angka]').forEach(el => moonaFormatInputAngka(el));
+  bukaModal('m-form');
+}
+async function jalankanForm(tombolEl, fn) {
+  const b = tombolEl || $('m-form-ok'), asli = b.textContent, dalamForm = $('m-form').contains(b) && $('m-form').classList.contains('open'); $('m-form-e').textContent = '';
+  b.disabled = true; b.textContent = 'Menyimpan…';
+  try { await fn(); } catch (e) { if (dalamForm) $('m-form-e').textContent = moonaPesanError(e); else showToast('Gagal: ' + moonaPesanError(e)); } finally { if (b.isConnected) { b.disabled = false; b.textContent = asli; } }
+}
+const nilai = id => { const el = $(id); return el ? el.value.trim() : ''; };
+const angka = id => moonaBacaAngka(nilai(id)) || 0;
+async function selesai(pesan, tutupDoc) { tutupModal('m-form'); if (tutupDoc) tutupModal('m-doc'); showToast(pesan); await muat(true); }
+
+// Unggah berkas (foto dikecilkan dulu; PDF apa adanya)
+async function unggah(file, jenis) {
+  let dataUrl;
+  if (/^image\//.test(file.type)) dataUrl = await moonaKecilkanFoto(file);
+  else if (file.type === 'application/pdf') dataUrl = await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => rej(new Error('Berkas tidak bisa dibaca')); r.readAsDataURL(file); });
+  else throw new Error('"' + file.name + '" bukan foto atau PDF');
+  return (await kirim({ action: 'uploadBerkasPembelian', data: dataUrl, jenis })).id;
+}
+function pemilihBerkas(id, jenis, label, multi, terima) {
+  return '<div class="form-group"><label class="form-label" for="' + id + '">' + label + '</label><input class="form-input" type="file" id="' + id + '" accept="' + (terima || 'image/*,application/pdf') + '"' + (multi ? ' multiple' : '') + ' data-jenis="' + jenis + '"><div class="form-hint" id="' + id + '-st"></div></div>';
+}
+async function unggahDari(id) {
+  const el = $(id), files = el ? Array.from(el.files || []) : [], st = $(id + '-st'), ids = [];
+  for (let i = 0; i < files.length; i++) { st.textContent = 'Mengunggah ' + (i + 1) + ' dari ' + files.length + '…'; ids.push(await unggah(files[i], el.dataset.jenis)); }
+  if (files.length) st.textContent = files.length + ' berkas terunggah';
+  return ids;
+}
+async function lihatBerkas(id) {
+  $('m-foto-b').innerHTML = '<div class="empty">Membuka…</div>'; bukaModal('m-foto');
+  try {
+    const d = await (await fetch(API + '?action=getBerkasPembelian&id=' + encodeURIComponent(id))).json();
+    if (d.status !== 'ok') throw new Error(d.message);
+    if (/^image\//.test(d.mime)) $('m-foto-b').innerHTML = '<img class="foto-v" alt="Berkas pembelian" src="data:' + esc(d.mime) + ';base64,' + d.data + '">';
+    else { const b = await (await fetch('data:' + d.mime + ';base64,' + d.data)).blob(); $('m-foto-b').innerHTML = '<a class="btn btn-primary" target="_blank" rel="noopener" href="' + URL.createObjectURL(b) + '">Buka PDF</a>'; }
+  } catch (e) { $('m-foto-b').innerHTML = '<div class="empty">' + esc(moonaPesanError(e)) + '</div>'; }
+}
+
+// ── Form PR / PO ──
+function opsiPemasok(jenis, pilih) {
+  const cocok = D.pemasok.filter(p => p.Aktif !== 'FALSE' && (jenis === 'Upah tukang' ? p.Jenis === 'Tukang' : (jenis === 'Borongan' ? true : p.Jenis !== 'Tukang')));
+  return '<option value="">Pilih…</option>' + cocok.map(p => '<option value="' + esc(p.ID) + '"' + (p.ID === pilih ? ' selected' : '') + '>' + esc(p.Nama) + ' · ' + esc(p.Jenis) + '</option>').join('');
+}
+function barisItem(it, jenis) {
+  it = it || {};
+  if (jenis === 'Upah tukang') {
+    const t = D.pemasok.filter(p => p.Jenis === 'Tukang' && p.Aktif !== 'FALSE');
+    return '<div class="it-row upah"><select class="form-input" data-f="tukang" aria-label="Tukang"><option value="">Pilih tukang…</option>' + t.map(p => '<option value="' + esc(p.ID) + '" data-tarif="' + (Number(p.TarifHarian) || 0) + '"' + (p.ID === it.tukangId ? ' selected' : '') + '>' + esc(p.Nama) + (Number(p.TarifHarian) ? ' · ' + rp(p.TarifHarian) + '/hari' : ' · tarif belum diatur') + '</option>').join('') + '</select>' +
+      '<input class="form-input" data-f="volume" inputmode="decimal" placeholder="Hari" aria-label="Jumlah hari" value="' + esc(it.volume || '') + '"><div class="pb-sub" data-f="sub" style="text-align:right">–</div><button class="it-x" type="button" data-hapus-item aria-label="Hapus baris">✕</button></div>';
+  }
+  return '<div class="it-row"><input class="form-input" data-f="nama" placeholder="Nama item" aria-label="Nama item" value="' + esc(it.nama || '') + '"><input class="form-input" data-f="volume" inputmode="decimal" placeholder="Volume" aria-label="Volume" value="' + esc(it.volume || '') + '"><input class="form-input" data-f="satuan" placeholder="Satuan" aria-label="Satuan" value="' + esc(it.satuan || '') + '">' +
+    '<input class="form-input" data-f="harga" inputmode="numeric" placeholder="Harga satuan" aria-label="Harga satuan" value="' + (it.harga == null ? '' : Number(it.harga).toLocaleString('id-ID')) + '"><button class="it-x" type="button" data-hapus-item aria-label="Hapus baris">✕</button></div>';
+}
+function bacaItems() {
+  const jenis = nilai('f-jenis');
+  return Array.from(document.querySelectorAll('#f-items .it-row')).map(r => {
+    const g = f => r.querySelector('[data-f="' + f + '"]');
+    if (jenis === 'Upah tukang') return { tukangId: g('tukang').value, volume: Number(g('volume').value.replace(',', '.')) || 0 };
+    const hg = g('harga').value.trim();
+    return { nama: g('nama').value.trim(), volume: Number(g('volume').value.replace(',', '.')) || 0, satuan: g('satuan').value.trim(), harga: hg === '' ? '' : moonaBacaAngka(hg) };
+  }).filter(x => x.nama || x.tukangId);
+}
+function hitungTotal() {
+  const jenis = nilai('f-jenis'); let t = 0, lengkap = true;
+  document.querySelectorAll('#f-items .it-row').forEach(r => {
+    if (jenis === 'Upah tukang') { const s = r.querySelector('[data-f="tukang"]'), o = s.selectedOptions[0], tarif = o ? Number(o.dataset.tarif) || 0 : 0, v = Number(r.querySelector('[data-f="volume"]').value.replace(',', '.')) || 0; r.querySelector('[data-f="sub"]').textContent = tarif && v ? rp(tarif * v) : '–'; t += tarif * v; if (s.value && !tarif) lengkap = false; }
+    else { const h = r.querySelector('[data-f="harga"]').value.trim(), v = Number(r.querySelector('[data-f="volume"]').value.replace(',', '.')) || 0; if (r.querySelector('[data-f="nama"]').value.trim() && h === '') lengkap = false; t += (moonaBacaAngka(h) || 0) * v; }
+  });
+  $('f-total').textContent = 'Total ' + rp(t) + (lengkap ? '' : ' · ada harga yang belum diisi');
+}
+function bukaFormPR(p) {
+  FORM_PR = p || null;
+  const pr = D.proyek.filter(x => !/finish|cancel|batal|selesai/i.test(x.status) || (p && x.id === p.Project_ID)).sort((a, b) => a.nama.localeCompare(b.nama));
+  const jenis = p ? p.Jenis : 'Material';
+  const isi = '<div class="form-row"><div class="form-group"><label class="form-label" for="f-proyek">Proyek</label><select class="form-input" id="f-proyek"><option value="">Pilih proyek…</option>' + pr.map(x => '<option value="' + esc(x.id) + '"' + (p && x.id === p.Project_ID ? ' selected' : '') + '>' + esc(x.nama) + '</option>').join('') + '</select></div>' +
+    '<div class="form-group"><label class="form-label" for="f-jenis">Jenis kebutuhan</label><select class="form-input" id="f-jenis">' + D.jenis.map(j => '<option' + (j === jenis ? ' selected' : '') + '>' + esc(j) + '</option>').join('') + '</select></div></div>' +
+    '<div class="form-group"><label class="form-label" for="f-judul">Judul singkat</label><input class="form-input" id="f-judul" placeholder="mis. Besi kolom lantai 2" value="' + esc(p ? p.Judul : '') + '"></div>' +
+    '<div class="form-group"><label class="form-label" for="f-pemasok">Pemasok / tukang</label><select class="form-input" id="f-pemasok">' + opsiPemasok(jenis, p ? p.Pemasok_ID : '') + '</select><div class="form-hint">Boleh dikosongkan saat PR; wajib sebelum diajukan.</div></div>' +
+    '<div class="form-label">Item</div><div class="it-row it-head" id="f-items-h"></div><div id="f-items"></div><button class="btn btn-sm" type="button" data-aksi="tambah-item">+ Baris</button><div class="it-total" id="f-total"></div>' +
+    '<label class="chk" style="margin-top:10px"><input type="checkbox" id="f-dulu"' + (p && p.BayarDulu === 'Ya' ? ' checked' : '') + '> Pemasok minta dibayar sebelum barang dikirim</label>' +
+    '<div class="form-group"><label class="form-label" for="f-cat">Catatan</label><textarea class="form-input" id="f-cat">' + esc(p ? p.Catatan : '') + '</textarea></div>' +
+    pemilihBerkas('f-lamp', 'lampiran', (jenis === 'Upah tukang' ? 'Foto kehadiran tukang' : 'Lampiran (foto / PDF penawaran)') + (p && p.Lampiran.length ? ' · sudah ada ' + p.Lampiran.length : ''), true);
+  bukaForm(p ? 'Ubah ' + (p.NoPO || p.NoPR) : 'PR baru', isi, 'Simpan & ajukan', () => simpanPRForm(true), { tombolLain: '<button class="btn" type="button" id="f-draf" style="margin-right:auto">Simpan draf</button>' });
+  isiItems(p ? p.Items : [{}, {}], jenis);
+}
+function isiItems(items, jenis) {
+  $('f-items-h').className = 'it-row it-head' + (jenis === 'Upah tukang' ? ' upah' : '');
+  $('f-items-h').innerHTML = jenis === 'Upah tukang' ? '<span>Tukang</span><span>Hari</span><span style="text-align:right">Jumlah</span><span></span>' : '<span>Nama item</span><span>Volume</span><span>Satuan</span><span>Harga satuan (isi saat PO)</span><span></span>';
+  $('f-items').innerHTML = items.map(it => barisItem(it, jenis)).join('');
+  $('f-items').querySelectorAll('[data-f="harga"]').forEach(el => moonaFormatInputAngka(el));
+  hitungTotal();
+}
+async function simpanPRForm(ajukan) {
+  const btn = ajukan ? $('m-form-ok') : $('f-draf');
+  await jalankanForm(btn, async () => {
+    if (!nilai('f-proyek')) throw new Error('Pilih proyeknya');
+    const p = FORM_PR, lamp = await unggahDari('f-lamp');
+    if ($('f-lamp')) $('f-lamp').value = '';
+    try {
+      const d = await kirim({ action: 'simpanPR', id: p ? p.ID : '', projectId: nilai('f-proyek'), jenis: nilai('f-jenis'), judul: nilai('f-judul'), pemasokId: nilai('f-pemasok'), items: bacaItems(), bayarDulu: $('f-dulu').checked, catatan: nilai('f-cat'), lampiran: (p ? p.Lampiran : []).concat(lamp), ajukan });
+      DOC = d.id; await selesai(ajukan ? 'PO diajukan ke Manops' : 'Draf PR tersimpan');
+    } catch (e) {
+      // Draf sudah tersimpan walau gagal diajukan: simpan berikutnya memperbarui PR yang sama
+      if (e.data && e.data.id) { const keep = { ID: e.data.id, Lampiran: (p ? p.Lampiran : []).concat(lamp) }; FORM_PR = Object.assign({}, p || {}, keep); muat(true).then(() => { const x = pbById(e.data.id); if (x) FORM_PR = x; }); }
+      throw e;
+    }
+  });
+}
+
+// ── Aksi ──
+function formAlasan(judul, tombol, fn) { bukaForm(judul, '<div class="form-group"><label class="form-label" for="f-alasan">Alasan</label><textarea class="form-input" id="f-alasan" required></textarea></div>', tombol, () => jalankanForm(null, async () => { if (nilai('f-alasan').length < 3) throw new Error('Tulis alasannya'); await fn(nilai('f-alasan')); }), { bahaya: true }); }
+function aksiDoc(a) {
+  const p = pbById(DOC); if (!p) return; const u = p.uang, tot = Number(p.Total) || 0;
+  if (a === 'ubah') return bukaFormPR(p);
+  if (a === 'acc') return jalankanForm(document.querySelector('[data-aksi="acc"]'), async () => { const d = await kirim({ action: 'accPO', id: p.ID }); await selesai(d.status2 === ST.owner ? 'Disetujui, lanjut ke acc Owner' : 'PO disetujui'); });
+  if (a === 'tolak') return formAlasan('Tolak PO', 'Tolak PO', async al => { await kirim({ action: 'accPO', id: p.ID, setuju: false, alasan: al }); await selesai('PO ditolak'); });
+  if (a === 'batal') return formAlasan('Batalkan PR', 'Batalkan PR', async al => { await kirim({ action: 'batalPR', id: p.ID, alasan: al }); await selesai('PR dibatalkan', true); });
+  if (a === 'terima') return bukaForm('Dokumentasi barang sampai', '<div class="form-group"><label class="form-label" for="f-tgl">Tanggal barang sampai</label><input class="form-input" type="date" id="f-tgl" max="' + hariIni() + '" value="' + hariIni() + '"></div>' +
+    pemilihBerkas('f-foto', 'barang', 'Foto barang / surat jalan / nota (wajib)', true, 'image/*') + '<div class="form-group"><label class="form-label" for="f-cat2">Catatan</label><textarea class="form-input" id="f-cat2" placeholder="mis. besi lengkap 100 batang"></textarea></div>', 'Kirim ke Finance',
+    () => jalankanForm(null, async () => { if (!$('f-foto').files.length) throw new Error('Lampirkan minimal satu foto'); const foto = await unggahDari('f-foto'); await kirim({ action: 'kirimPenerimaan', id: p.ID, tanggal: nilai('f-tgl'), foto, catatan: nilai('f-cat2') }); await selesai('Dokumentasi terkirim untuk diverifikasi'); }));
+  if (a === 'faktur') {
+    const tr = D.penerimaan.filter(t => t.Pembelian_ID === p.ID && t.Status === 'Diterima').map(t => t.Tanggal).sort().pop() || hariIni();
+    const sisa = Math.max(0, tot - u.faktur), potong = Math.min(u.sisaUangMuka, sisa);
+    return bukaForm('Buat faktur', '<div class="form-row"><div class="form-group"><label class="form-label" for="f-tgl">Tanggal nota / barang diterima</label><input class="form-input" type="date" id="f-tgl" max="' + hariIni() + '" value="' + esc(tr) + '"></div><div class="form-group"><label class="form-label" for="f-nota">No. nota</label><input class="form-input" id="f-nota"></div></div>' +
+      '<div class="form-group"><label class="form-label" for="f-nom">Nominal sesuai nota</label><input class="form-input" id="f-nom" data-angka inputmode="numeric" value="' + sisa.toLocaleString('id-ID') + '"><div class="form-hint">Sisa nilai PO ' + rp(sisa) + '. Kalau nota lebih besar, ubah PO dulu.</div></div>' +
+      (u.sisaUangMuka > 0 ? '<div class="form-group"><label class="form-label" for="f-pot">Potong uang muka</label><input class="form-input" id="f-pot" data-angka inputmode="numeric" value="' + potong.toLocaleString('id-ID') + '"><div class="form-hint">Uang muka tersedia ' + rp(u.sisaUangMuka) + '.</div></div>' : '') +
+      pemilihBerkas('f-fnota', 'nota', 'Foto nota (opsional)', false) + '<div class="form-hint">Biaya proyek tercatat ' + esc(p.Jenis) + ' pada tanggal ini dan muncul di pengeluaran proyek bertanda "Faktur".</div>', 'Buat faktur',
+      () => jalankanForm(null, async () => { const f = await unggahDari('f-fnota'); const d = await kirim({ action: 'buatFaktur', id: p.ID, tanggal: nilai('f-tgl'), nominal: angka('f-nom'), potongUangMuka: $('f-pot') ? angka('f-pot') : 0, noNota: nilai('f-nota'), fotoNota: f[0] || '' }); await selesai('Faktur ' + d.noFaktur + ' dibuat'); }));
+  }
+  if (a === 'uangmuka') return formBayar(p, null);
+}
+function formBayar(p, f) {
+  const u = p.uang, sisa = f ? f.sisa : Math.max(0, Number(p.Total) - u.faktur - (u.uangMuka + u.umMenunggu - u.potong)), pm = pemasok(p.Pemasok_ID);
+  bukaForm(f ? 'Bayar faktur ' + f.NoFaktur : 'Bayar dulu / DP (uang muka)',
+    (pm ? '<div class="card" style="padding:10px 12px;margin-bottom:12px;background:#F7F9FC"><b>' + esc(pm.Nama) + '</b>' + (pm.NoRek ? '<div class="pb-sub">' + esc(pm.Bank + ' ' + pm.NoRek + ' a.n. ' + pm.AtasNama) + '</div>' : '<div class="pb-sub">Rekening belum diisi di Pemasok & tukang</div>') + '</div>' : '') +
+    '<div class="form-group"><label class="form-label" for="f-nom">Nominal</label><input class="form-input" id="f-nom" data-angka inputmode="numeric" value="' + Math.round(sisa).toLocaleString('id-ID') + '"><div class="form-hint">' + (f ? 'Sisa faktur ' : 'Paling banyak ') + rp(sisa) + (f ? '' : '. Tercatat sebagai uang muka, dipotong saat faktur dibuat.') + '</div></div>' +
+    '<div class="form-group"><label class="form-label" for="f-rek">Dari rekening</label><select class="form-input" id="f-rek">' + D.rekening.map(r => '<option>' + esc(r) + '</option>').join('') + '</select></div>' +
+    pemilihBerkas('f-bukti', 'maker', 'Bukti maker dari BCA (wajib)', false) + '<div class="form-group"><label class="form-label" for="f-cat3">Catatan</label><input class="form-input" id="f-cat3"></div>', 'Kirim ke perilis',
+    () => jalankanForm(null, async () => { if (!$('f-bukti').files.length) throw new Error('Unggah bukti maker'); const b = await unggahDari('f-bukti'); await kirim({ action: 'buatMaker', id: p.ID, fakturId: f ? f.ID : '', nominal: angka('f-nom'), rekening: nilai('f-rek'), buktiMaker: b[0], catatan: nilai('f-cat3') }); await selesai('Maker tercatat, menunggu rilis'); }));
+}
+function formPemasok(p) {
+  const s = D.saya, jn = p ? p.Jenis : 'Toko';
+  bukaForm(p ? 'Ubah ' + p.Nama : 'Pemasok / tukang baru',
+    '<div class="form-row"><div class="form-group"><label class="form-label" for="p-nama">Nama</label><input class="form-input" id="p-nama" value="' + esc(p ? p.Nama : '') + '"></div><div class="form-group"><label class="form-label" for="p-jenis">Jenis</label><select class="form-input" id="p-jenis">' + ['Toko', 'Subkon', 'Tukang', 'Jasa'].map(j => '<option' + (j === jn ? ' selected' : '') + '>' + j + '</option>').join('') + '</select></div></div>' +
+    '<div class="form-row"><div class="form-group"><label class="form-label" for="p-kontak">Kontak / WA</label><input class="form-input" id="p-kontak" value="' + esc(p ? p.Kontak : '') + '"></div><div class="form-group"><label class="form-label" for="p-ahli">Keahlian / barang</label><input class="form-input" id="p-ahli" value="' + esc(p ? p.Keahlian : '') + '"></div></div>' +
+    (s.tarif ? '<div class="form-group"><label class="form-label" for="p-tarif">Tarif harian (khusus tukang, diatur Manops)</label><input class="form-input" id="p-tarif" data-angka inputmode="numeric" value="' + (p && Number(p.TarifHarian) ? Number(p.TarifHarian).toLocaleString('id-ID') : '') + '"></div>' : '') +
+    (s.keu ? '<div class="form-row"><div class="form-group"><label class="form-label" for="p-bank">Bank</label><input class="form-input" id="p-bank" value="' + esc(p ? p.Bank : '') + '"></div><div class="form-group"><label class="form-label" for="p-norek">No. rekening</label><input class="form-input" id="p-norek" inputmode="numeric" value="' + esc(p ? p.NoRek : '') + '"></div></div><div class="form-group"><label class="form-label" for="p-an">Atas nama</label><input class="form-input" id="p-an" value="' + esc(p ? p.AtasNama : '') + '"></div>' : '') +
+    '<label class="chk"><input type="checkbox" id="p-aktif"' + (!p || p.Aktif !== 'FALSE' ? ' checked' : '') + '> Aktif</label>', 'Simpan',
+    () => jalankanForm(null, async () => { const b = { action: 'simpanPemasok', id: p ? p.ID : '', nama: nilai('p-nama'), jenis: nilai('p-jenis'), kontak: nilai('p-kontak'), keahlian: nilai('p-ahli'), aktif: $('p-aktif').checked };
+      if ($('p-tarif')) b.tarifHarian = angka('p-tarif'); if ($('p-bank')) { b.bank = nilai('p-bank'); b.noRek = nilai('p-norek'); b.atasNama = nilai('p-an'); }
+      await kirim(b); await selesai('Tersimpan'); }));
+}
+
+// ── Peristiwa ──
+document.addEventListener('click', e => {
+  const t = e.target.closest('button,[data-doc]'); if (!t) return;
+  if (t.dataset.tutup) return tutupModal(t.dataset.tutup);
+  if (t.dataset.tab) { TAB = t.dataset.tab; history.replaceState({}, '', 'moona-v2-pembelian.html' + (TAB === 'tindakan' ? '' : '?tab=' + TAB)); return render(); }
+  if (t.dataset.doc) return bukaDoc(t.dataset.doc);
+  if (t.id === 'btn-pr') return bukaFormPR(null);
+  if (t.id === 'm-form-ok' && FORM_KIRIM) return FORM_KIRIM();
+  if (t.id === 'f-draf') return simpanPRForm(false);
+  if (t.dataset.berkas) return lihatBerkas(t.dataset.berkas);
+  if (t.dataset.pemasok) return formPemasok(D.pemasok.find(p => p.ID === t.dataset.pemasok));
+  if (t.dataset.verif) return jalankanForm(t, async () => { await kirim({ action: 'verifikasiPenerimaan', id: t.dataset.verif }); await selesai('Dokumentasi diterima'); });
+  if (t.dataset.verifTolak) return formAlasan('Tolak dokumentasi barang', 'Tolak', async al => { await kirim({ action: 'verifikasiPenerimaan', id: t.dataset.verifTolak, setuju: false, alasan: al }); await selesai('Dokumentasi ditolak'); });
+  if (t.dataset.bayar) { const f = D.faktur.find(x => x.ID === t.dataset.bayar); return formBayar(pbById(f.Pembelian_ID), f); }
+  if (t.dataset.batalFaktur) return formAlasan('Batalkan faktur', 'Batalkan faktur', async al => { await kirim({ action: 'batalFaktur', id: t.dataset.batalFaktur, alasan: al }); await selesai('Faktur dibatalkan'); });
+  if (t.dataset.batalBayar) return formAlasan('Batalkan pembayaran', 'Batalkan', async al => { await kirim({ action: 'batalPembayaran', id: t.dataset.batalBayar, alasan: al }); await selesai('Pembayaran dibatalkan'); });
+  if (t.dataset.rilis) return bukaForm('Pembayaran sudah dirilis di BCA', '<div class="form-group"><label class="form-label" for="f-tgl">Tanggal rilis</label><input class="form-input" type="date" id="f-tgl" max="' + hariIni() + '" value="' + hariIni() + '"></div>', 'Tandai dirilis', () => jalankanForm(null, async () => { await kirim({ action: 'rilisPembayaran', id: t.dataset.rilis, tanggal: nilai('f-tgl') }); await selesai('Pembayaran dirilis'); }));
+  if (t.hasAttribute('data-hapus-item')) { t.closest('.it-row').remove(); return hitungTotal(); }
+  const a = t.dataset.aksi;
+  if (a === 'tambah-item') { $('f-items').insertAdjacentHTML('beforeend', barisItem({}, nilai('f-jenis'))); $('f-items').querySelectorAll('[data-f="harga"]').forEach(el => moonaFormatInputAngka(el)); return; }
+  if (a === 'pemasok-baru') return formPemasok(null);
+  if (a) return aksiDoc(a);
+});
+document.addEventListener('input', e => {
+  if (e.target.id === 'pb-cari') { CARI = e.target.value; const pos = e.target.selectionStart; render(); const c = $('pb-cari'); c.focus(); c.setSelectionRange(pos, pos); }
+  if (e.target.matches && e.target.matches('[data-angka],[data-f="harga"],#a-batas')) { const el = e.target, dariKanan = el.value.length - (el.selectionEnd || 0); moonaFormatInputAngka(el); const pos = Math.max(0, el.value.length - dariKanan); try { el.setSelectionRange(pos, pos); } catch (er) {} }
+  if (e.target.closest && e.target.closest('#f-items')) hitungTotal();
+});
+document.addEventListener('change', e => {
+  if (e.target.id === 'pb-fproyek') { F_PROYEK = e.target.value; render(); }
+  if (e.target.id === 'pb-fstatus') { F_STATUS = e.target.value; render(); }
+  if (e.target.id === 'f-jenis') { const j = e.target.value; $('f-pemasok').innerHTML = opsiPemasok(j, ''); isiItems([{}, {}], j); }
+  if (e.target.closest && e.target.closest('#f-items')) hitungTotal();
+});
+document.addEventListener('submit', e => {
+  if (e.target.id !== 'f-atur') return; e.preventDefault();
+  const b = $('a-simpan'), ambil = n => Array.from(document.querySelectorAll('#f-atur input[name="' + n + '"]:checked')).map(x => x.value);
+  b.disabled = true; $('a-err').textContent = '';
+  kirim({ action: 'simpanPengaturanPersetujuan', batasOwner: moonaBacaAngka($('a-batas').value), accPo: ambil('accPo'), verifikasi: ambil('verifikasi'), faktur: ambil('faktur'), maker: ambil('maker'), perilis: ambil('perilis') })
+    .then(() => { showToast('Pengaturan tersimpan'); return muat(true); }).catch(er => { $('a-err').textContent = moonaPesanError(er); }).finally(() => { b.disabled = false; });
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { const o = ['m-foto', 'm-form', 'm-doc'].find(id => $(id).classList.contains('open')); if (o) tutupModal(o); } });
+muat();
+</script>
+</body>
+</html>

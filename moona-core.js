@@ -21,6 +21,8 @@ var MOONA_MODULES = [
   { key: 'aset',           nama: 'Aset',               grup: 'Operasional', file: 'moona-v2-assets.html', levels: true },
   // Finance dipisah Des 2026: proyek (laba rugi per proyek, invoice) dan perusahaan (laba rugi Moona, opex).
   // Kunci 'finance' tetap supaya hak akses lama tidak berubah; 'keuangan' otomatis terbuka untuk Owner & role Finance (server).
+  // Pembelian (17 Des 2026): PR → PO → acc → barang sampai → faktur → maker → rilis. Terbuka otomatis untuk Owner, Manops, SE, Finance (server).
+  { key: 'pembelian',      nama: 'Pembelian',          grup: 'Keuangan',    file: 'moona-v2-pembelian.html' },
   { key: 'finance',        nama: 'Finance proyek',     grup: 'Keuangan',    file: 'moona-v2-finance.html' },
   { key: 'keuangan',       nama: 'Finance perusahaan', grup: 'Keuangan',    file: 'moona-v2-keuangan.html' },
   // perOrang: dibuka per orang (Owner + peserta di pengaturan rapat), tidak lewat matriks role
@@ -421,6 +423,7 @@ var MOONA_ICONS = {
   'usermgmt':'<circle cx="9" cy="8.5" r="3.4"/><path d="M3 19.5a6 6 0 0 1 12 0"/><path d="M15.5 5.3a3.4 3.4 0 0 1 0 6.4M21 19.5a6 6 0 0 0-3.6-5.5"/>',
   'logout':'<path d="M9.5 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h3.5"/><path d="M15.5 16.5L20 12l-4.5-4.5M20 12H9"/>',
   'menu':'<path d="M4 7h16M4 12h16M4 17h16"/>',
+  'pembelian':'<path d="M3.5 4.5h2.2l2.1 10.3a1.5 1.5 0 0 0 1.5 1.2h7.6a1.5 1.5 0 0 0 1.5-1.1l1.6-6.4H6.6"/><circle cx="10" cy="19.5" r="1.2"/><circle cx="17" cy="19.5" r="1.2"/>',
   'bell':'<path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15l1.5-2z"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0"/>',
   'x':'<path d="M6 6l12 12M18 6L6 18"/>'
 };
