@@ -23,6 +23,7 @@ body{background:#F3F6FA;font-family:"Plus Jakarta Sans","Inter",system-ui,sans-s
 .page-title{font-size:20px;font-weight:700}.page-sub{font-size:12.5px;color:var(--text3);margin-top:3px}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:8px 14px;border-radius:var(--radius-sm);border:1px solid #CCD5E3;background:#fff;color:var(--text);font:inherit;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap;min-height:38px}
 .btn:disabled{opacity:.5;cursor:not-allowed}.btn-primary{background:#406EB6;border-color:#406EB6;color:#fff}.btn-red{background:#B3262D;border-color:#B3262D;color:#fff}.btn-sm{min-height:32px;padding:5px 11px;font-size:12.5px}
+a.btn{text-decoration:none}.d-kiri{display:flex;gap:8px;flex-wrap:wrap;margin-right:auto}
 .tabs{display:flex;gap:20px;border-bottom:1px solid var(--border);margin-bottom:16px;overflow-x:auto}
 .tab{background:none;border:0;border-bottom:2px solid transparent;padding:10px 0;font:inherit;font-size:13.5px;font-weight:600;color:var(--text3);cursor:pointer;white-space:nowrap;margin-bottom:-1px}
 .tab[aria-selected="true"]{color:#2B5392;border-bottom-color:#406EB6}
@@ -306,13 +307,15 @@ function renderAtur(el) {
     pilihan('accKantor', 'Acc PR kantor (tahap pertama)', 'Biasanya manager finance. PR kantor miliknya sendiri di-acc Owner. Tagihan rutin tidak perlu acc.', ['Finance', 'Owner']) +
     pilihan('verifKk', 'Verifikasi nota petty cash (LPJ)', 'Admin finance. Nota sendiri diverifikasi orang lain (manager finance / Owner).', ['Finance']) +
     '<fieldset><legend>Pemegang petty cash & plafon</legend><div class="form-hint" style="margin:0 0 6px">Centang pemegang dan isi plafonnya. Isi ulang tiap Senin sebesar nota yang disetujui.</div>' + D.users.map(u => { const p = (a.pemegang || []).find(x => x.id === u.id); return '<div class="chk" style="justify-content:space-between;gap:10px"><label class="chk" style="margin:0"><input type="checkbox" name="pemegang" value="' + esc(u.id) + '"' + (p ? ' checked' : '') + '> ' + esc(u.nama) + ' <span class="pb-sub">· ' + esc(u.role) + '</span></label><input class="form-input" data-plafon="' + esc(u.id) + '" data-angka inputmode="numeric" placeholder="Plafon" aria-label="Plafon ' + esc(u.nama) + '" style="width:150px;min-height:34px" value="' + (p ? Number(p.plafon).toLocaleString('id-ID') : '') + '"></div>'; }).join('') + '</fieldset>' +
+    '<div class="sek">Pengingat HP otomatis</div><div class="form-hint" id="a-ingat" style="margin:0 0 14px">Tiap Senin pagi pemegang petty cash diingatkan mengirim LPJ, dan admin finance diingatkan LPJ yang menunggu verifikasi. Tiap hari tagihan rutin yang belum dibayar diingatkan 3 hari sebelum jatuh tempo, pada hari jatuh tempo (ke maker), lalu hari ke-1, ke-3, dan ke-7 setelah terlambat (ke maker dan perilis).<br>' +
+      (D.pengingat ? 'Terakhir jalan ' + esc(moonaFmtDateTime(D.pengingat.waktu)) + ' · ' + Number(D.pengingat.terkirim || 0) + ' notifikasi terkirim.' : 'Belum aktif: pemicu harian dipasang dari server setelah disetujui Owner.') + '</div>' +
     '<div class="form-err" id="a-err" role="alert"></div><button class="btn btn-primary" type="submit" id="a-simpan">Simpan pengaturan</button>' +
     (a.tersimpan ? '' : '<div class="form-hint" style="margin-top:8px">Belum pernah disimpan: yang tercentang adalah isian bawaan.</div>') + '</form></div>';
   moonaFormatInputAngka($('a-batas'));
 }
 
 // ── Detail dokumen ──
-function bukaModal(id) { $(id).classList.add('open'); const f = $(id).querySelector('input,select,textarea,button:not(.modal-close)'); setTimeout(() => (f || $(id).querySelector('.modal-close')).focus(), 30); }
+function bukaModal(id) { $(id).classList.add('open'); const f = $(id).querySelector('input,select,textarea,button:not(.modal-close):not([data-aksi="batal"])'); setTimeout(() => (f || $(id).querySelector('.modal-close')).focus(), 30); }
 function tutupModal(id) { $(id).classList.remove('open'); if (id === 'm-doc') { DOC = null; DOC_BK = null; DOC_LPJ = null; if (new URLSearchParams(location.search).get('id')) history.replaceState({}, '', 'moona-v2-pembelian.html'); } }
 function bukaDoc(id, diam) {
   const p = pbById(id); if (!p) { if (!diam) showToast('PR/PO tidak ditemukan'); return; }
@@ -358,8 +361,11 @@ function bukaDoc(id, diam) {
   if (p.Status === ST.ok && !tanpaBarang(p) && (ktr ? (mine || s.owner) : s.pembuat)) tb.push('<button class="btn' + (u.diterima ? '' : ' btn-primary') + '" type="button" data-aksi="terima">Kirim dokumentasi barang sampai</button>');
   if ([ST.ok, ST.selesai].includes(p.Status) && s.faktur && (tanpaBarang(p) || u.diterima) && u.faktur < tot - 0.5) tb.push('<button class="btn btn-primary" type="button" data-aksi="faktur">Buat faktur</button>');
   if (p.Status === ST.ok && s.maker && u.faktur < tot - 0.5) tb.push('<button class="btn" type="button" data-aksi="uangmuka">Bayar dulu / DP</button>');
-  if (ubah && [ST.draf, ST.tolak, ST.ops, ST.keu, ST.owner, ST.ok].includes(p.Status) && !adaUang) tb.push('<button class="btn" type="button" data-aksi="batal" style="margin-right:auto">Batalkan PR</button>');
-  $('m-doc-f').innerHTML = tb.join('') || '<span class="pb-sub">Tidak ada tindakan untukmu di langkah ini.</span>';
+  // Cetak (19 Des 2026): PR selalu bisa dicetak; PO setelah bernomor (status lain tercetak bertanda air)
+  const kiri = ['<a class="btn" href="moona-v2-dokumen.html?jenis=pr&id=' + encodeURIComponent(p.ID) + '" data-cetak="pr">Cetak PR</a>'];
+  if (p.NoPO) kiri.push('<a class="btn" href="moona-v2-dokumen.html?jenis=po&id=' + encodeURIComponent(p.ID) + '" data-cetak="po">Cetak PO</a>');
+  if (ubah && [ST.draf, ST.tolak, ST.ops, ST.keu, ST.owner, ST.ok].includes(p.Status) && !adaUang) kiri.push('<button class="btn" type="button" data-aksi="batal">Batalkan PR</button>');
+  $('m-doc-f').innerHTML = '<span class="d-kiri">' + kiri.join('') + '</span>' + (tb.join('') || '<span class="pb-sub">Tidak ada tindakan untukmu di langkah ini.</span>');
   $('m-doc-f').style.display = '';
   if (!$('m-doc').classList.contains('open')) bukaModal('m-doc');
 }
@@ -785,6 +791,8 @@ function aksiBk(a) {
 
 // ── Peristiwa ──
 document.addEventListener('click', e => {
+  // Cetak membuka halaman dokumen; alamat ini diberi ?id= supaya "Kembali" membuka detail yang sama lagi
+  const c = e.target.closest('a[data-cetak]'); if (c) { if (DOC) history.replaceState({}, '', 'moona-v2-pembelian.html?id=' + encodeURIComponent(DOC)); return; }
   const t = e.target.closest('button,[data-doc]'); if (!t) return;
   if (t.dataset.tutup) return tutupModal(t.dataset.tutup);
   if (t.dataset.tab) { TAB = t.dataset.tab; history.replaceState({}, '', 'moona-v2-pembelian.html' + (TAB === 'tindakan' ? '' : '?tab=' + TAB)); return render(); }

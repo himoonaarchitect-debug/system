@@ -64,6 +64,25 @@ table { border-collapse: collapse; }
 .sel-bukti .lbl { font-size: 8pt; line-height: 1.3; height: 8.5mm; overflow: hidden; }
 .sel-bukti .img { height: 88mm; border: 1px solid #ddd; display: flex; align-items: center; justify-content: center; background: #fafafa; }
 .sel-bukti img { max-width: 100%; max-height: 100%; object-fit: contain; display: block; }
+.t-pb { width: 100%; table-layout: fixed; }
+.t-pb th { height: 7.2mm; font-weight: normal; font-size: 9pt; text-align: center; }
+.t-pb td { padding: 1.3mm 1.4mm; vertical-align: top; font-size: 9pt; border-bottom: 1px solid #d9d9d9; overflow-wrap: anywhere; }
+.t-pb td.nama { white-space: pre-wrap; }
+.t-pb td.n { text-align: right; white-space: nowrap; }
+.kv2 { border-collapse: collapse; }
+.kv2 td { padding: 0.5mm 0; vertical-align: top; }
+.kv2 td:first-child { width: 27mm; white-space: nowrap; padding-right: 1mm; }
+.info-pb { width: 100%; margin: 5mm 0 4mm; }
+.total-pb { margin: 3mm 0 0 auto; width: 92mm; }
+.total-pb td { font-size: 10pt; }
+.total-pb td.n { text-align: right; }
+.cat-pb { margin-top: 2.5mm; white-space: pre-wrap; overflow-wrap: anywhere; }
+.ttd-pb { display: flex; text-align: center; margin-top: 9mm; break-inside: avoid; }
+.ttd-pb > div { flex: 1; padding: 0 2mm; min-width: 0; }
+.ttd-pb .nama { margin-top: 18mm; font-weight: bold; min-height: 4.5mm; overflow-wrap: anywhere; }
+.lanjut-pb { font-size: 9pt; color: #444; margin-bottom: 3mm; }
+.no-hal { right: 17mm; top: 278mm; font-size: 8pt; color: #555; }
+.wm.wm-kecil { font-size: 40pt; letter-spacing: 2mm; }
 @media print {
   html, body { background: #fff; }
   .bar, .status { display: none !important; }
@@ -85,10 +104,11 @@ table { border-collapse: collapse; }
 <script src="moona-core.js?v=21"></script>
 <script>
 var KOP = 'assets/kop-moona.png';
-var Q = new URLSearchParams(location.search), JENIS = Q.get('jenis') === 'kwi' ? 'kwi' : 'inv', ID = Q.get('id') || '';
+var Q = new URLSearchParams(location.search), J0 = Q.get('jenis'), JENIS = ['kwi', 'pr', 'po'].indexOf(J0) >= 0 ? J0 : 'inv', ID = Q.get('id') || '';
+var PB = JENIS === 'pr' || JENIS === 'po';   // PR / PO (19 Des 2026): untuk semua pengguna menu Pembelian
 var esc = moonaEsc, rp = moonaRupiah;
 
-function kembali() { if (history.length > 1) history.back(); else location.href = 'moona-v2-finance.html'; }
+function kembali() { if (history.length > 1) history.back(); else location.href = PB ? 'moona-v2-pembelian.html' + (ID ? '?id=' + encodeURIComponent(ID) : '') : 'moona-v2-finance.html'; }
 function cetak() { try { window.print(); } catch (e) { alert('Buka menu browser lalu pilih Cetak / Bagikan → Cetak.'); } }
 function status(msg) { var s = document.getElementById('status'); s.textContent = msg; s.style.display = msg ? '' : 'none'; }
 function skala() {
@@ -99,17 +119,20 @@ window.addEventListener('resize', skala);
 
 var S = moonaSession();
 if (!S) location.href = 'moona-v2-login.html';
-else if (!moonaHas('finance')) status('Halaman ini khusus tim Finance.');
+else if (PB ? !moonaHas('pembelian') : !moonaHas('finance')) status(PB ? 'Halaman ini untuk pengguna menu Pembelian.' : 'Halaman ini khusus tim Finance.');
 else if (!ID) status('Dokumen tidak ditemukan.');
 else muat();
 
 function muat() {
-  fetch(MOONA_API + '?action=getDokumenKeuangan&jenis=' + JENIS + '&id=' + encodeURIComponent(ID))
+  // PR/PO selalu diambil dari server (status & persetujuan harus yang terbaru)
+  var url = MOONA_API + '?action=' + (PB ? 'getDokumenPembelian' : 'getDokumenKeuangan') + '&jenis=' + JENIS + '&id=' + encodeURIComponent(ID);
+  fetch(url, PB ? { cache: 'no-store' } : undefined)
     .then(function (r) { return r.json(); })
     .then(function (d) {
       if (!d || d.status !== 'ok') { status((d && d.message) || 'Dokumen gagal dimuat'); return; }
+      if (PB && !d.data) { status('Server belum versi cetak PR/PO. Coba lagi beberapa menit lagi.'); return; }
       skala();
-      if (JENIS === 'kwi') renderKwitansi(d.data); else renderInvoice(d.data);
+      if (PB) renderPembelian(d.data); else if (JENIS === 'kwi') renderKwitansi(d.data); else renderInvoice(d.data);
       status('');
       document.getElementById('btn-cetak').disabled = false;
     })
@@ -299,6 +322,108 @@ function renderKwitansi(d) {
     batal ? 'Kwitansi ini sudah dibatalkan' + (k.AlasanBatal ? ' (' + k.AlasanBatal + ')' : '') + '.' : '',
     foto.some(function (f) { return f.gagal; }) ? 'Ada foto bukti yang tidak bisa dimuat dari Drive.' : '',
     jumlah > 5000000 ? 'Nominal di atas Rp5 juta kena bea meterai Rp10.000 (meterai tempel saat dicetak, atau e-meterai untuk PDF).' : ''
+  ]);
+}
+
+// ── PR / PO (19 Des 2026) ──
+function tglP(v) { var s = String(v || '').slice(0, 10); return s ? tglPanjang(s) : '……………'; }
+function angkaVol(v) { return (Number(v) || 0).toLocaleString('id-ID', { maximumFractionDigits: 3 }); }
+// Isi mengalir: baris tabel ditambah satu per satu; yang tidak muat pindah ke halaman berikut (kepala tabel diulang)
+function susunPB(o) {
+  var BATAS = 272, pg, isi, tb, hal = 0;
+  var bawah = function () { return mm(pg, isi.getBoundingClientRect().bottom - pg.getBoundingClientRect().top); };
+  var baru = function (pakaiTabel) {
+    hal++;
+    pg = halaman(o.wm);
+    isi = document.createElement('div'); isi.className = 'abs isi-pb'; isi.style.cssText = 'left:17mm;top:46mm;width:176mm';
+    isi.innerHTML = (hal === 1 ? o.kepala : o.lanjut) + (pakaiTabel ? '<table class="t-pb">' + o.colgroup + '<thead><tr class="biru">' + o.thead + '</tr></thead><tbody></tbody></table>' : '');
+    pg.appendChild(isi); tb = isi.querySelector('.t-pb tbody');   // bukan tbody tabel kepala (kv2)
+  };
+  baru(true);
+  o.rows.forEach(function (r) {
+    tb.insertAdjacentHTML('beforeend', r);
+    if (bawah() > BATAS && tb.children.length > 1) { tb.lastElementChild.remove(); baru(true); tb.insertAdjacentHTML('beforeend', r); }
+  });
+  var akhir = document.createElement('div'); akhir.innerHTML = o.akhir; isi.appendChild(akhir);
+  if (bawah() > BATAS + 4) {
+    // Total & tanda tangan tidak muat: pindah ke halaman baru bersama 3 baris terakhir (supaya tidak berdiri sendiri)
+    akhir.remove();
+    var pindah = [], n = tb ? Math.min(3, tb.children.length - 1) : 0;
+    for (var i = 0; i < n; i++) { pindah.unshift(tb.lastElementChild.outerHTML); tb.lastElementChild.remove(); }
+    baru(pindah.length > 0);
+    pindah.forEach(function (h) { tb.insertAdjacentHTML('beforeend', h); });
+    isi.appendChild(akhir);
+  }
+  var semua = document.querySelectorAll('#wrap .page');
+  if (semua.length > 1) semua.forEach(function (p, i) { p.insertAdjacentHTML('beforeend', '<div class="abs no-hal">Halaman ' + (i + 1) + ' dari ' + semua.length + '</div>'); });
+}
+function renderPembelian(d) {
+  var po = JENIS === 'po', pb = d.pb || {}, items = d.items || [], tutup = !!d.upahTertutup, pm = d.pemasok, pr = d.proyek, kantor = !!d.kantor, set = d.pengaturan || {};
+  var upah = pb.Jenis === 'Upah tukang', st = pb.Status || '', ok = st === 'Disetujui' || st === 'Selesai';
+  var tujuan = kantor ? 'Kantor Moona Architect' : (pr ? pr.nama + (pr.kode ? ' (' + pr.kode + ')' : '') : '–');
+  var judulDok = po ? 'PURCHASE ORDER' : 'PURCHASE REQUEST', nomor = po ? (pb.NoPO || '–') : (pb.NoPR || '–');
+  var tgl = po ? (pb.AccOwnerPada || pb.AccOpsPada) : (pb.DiajukanPada || pb.DibuatPada);
+  var wmT = st === 'Batal' ? 'DIBATALKAN' : st === 'Ditolak' ? 'DITOLAK' : po ? (ok ? '' : 'BELUM DISETUJUI') : (st === 'Draf' ? 'DRAF' : '');
+
+  var jumlah = 0, adaHarga = false;
+  var rows = items.map(function (x, i) {
+    var h = x.harga, j = h == null ? null : Math.round(h * (Number(x.volume) || 0));
+    if (j != null) { jumlah += j; adaHarga = true; }
+    return '<tr><td class="c">' + (i + 1) + '</td><td class="nama">' + esc(x.nama) + '</td><td class="n">' + esc(angkaVol(x.volume)) + '</td><td class="c">' + esc(x.satuan || '') + '</td>' +
+      '<td class="n">' + (h == null ? '–' : rp(h)) + '</td><td class="n">' + (j == null ? '–' : rp(j)) + '</td></tr>';
+  });
+  var lengkap = !tutup && items.length > 0 && items.every(function (x) { return x.harga != null; });
+  var total = lengkap && Number(pb.Total) > 0 ? Number(pb.Total) : jumlah;
+
+  var kepala = '<div style="display:flex;justify-content:space-between;gap:8mm;align-items:flex-start">' +
+    '<div style="flex:1;min-width:0"><div class="judul">' + judulDok + '</div>' +
+      (po ? '<div class="i" style="margin-top:3mm">Kepada</div><div class="b" style="text-transform:uppercase">' + esc(pm ? pm.nama : 'Pemasok belum dipilih') + '</div>' +
+            (pm && pm.kontak ? '<div>' + esc(pm.kontak) + '</div>' : '') + (pm && pm.jenis ? '<div>' + esc(pm.jenis) + '</div>' : '')
+          : '<div class="i" style="margin-top:3mm">Untuk</div><div class="b">' + esc(tujuan) + '</div>' + (pr && pr.alamat ? '<div style="white-space:pre-wrap">' + esc(pr.alamat) + '</div>' : '')) +
+    '</div>' +
+    '<table class="kv2" style="width:66mm;flex:none"><tr><td>Tanggal</td><td>: <b>' + esc(tgl ? tglP(tgl) : '–') + '</b></td></tr>' +
+      '<tr><td>' + (po ? 'Nomor PO' : 'Nomor PR') + '</td><td>: <b>' + esc(nomor) + '</b></td></tr>' +
+      (po ? '<tr><td>No. PR</td><td>: ' + esc(pb.NoPR || '–') + '</td></tr>' : '<tr><td>Status</td><td>: ' + esc(st || '–') + '</td></tr>') + '</table></div>';
+  var info = [];
+  if (po) { info.push([kantor ? 'Untuk' : 'Proyek', '<b>' + esc(tujuan) + '</b>']); if (pr && pr.alamat) info.push(['Alamat proyek', esc(pr.alamat)]); }
+  info.push(['Jenis', esc(pb.Jenis || '–') + (kantor && pb.Akun ? ' · akun ' + esc(pb.Akun) : '') + (pb.CalonAset === 'Ya' ? ' · calon aset' : '')]);
+  if (pb.Judul) info.push(['Keperluan', esc(pb.Judul)]);
+  if (!po && pm) info.push([upah ? 'Penerima' : 'Usulan pemasok', esc(pm.nama + (pm.jenis ? ' (' + pm.jenis + ')' : ''))]);
+  if (po && !upah) info.push(['Pembayaran', pb.BayarDulu === 'Ya' ? 'Dibayar di muka, sebelum barang dikirim' : pb.Jenis === 'Jasa kantor' ? 'Setelah nota / tagihan diterima' : 'Setelah barang / pekerjaan diterima dan diperiksa']);
+  kepala += '<table class="kv2 info-pb">' + info.map(function (x) { return '<tr><td>' + x[0] + '</td><td>: ' + x[1] + '</td></tr>'; }).join('') + '</table>';
+
+  var label = upah ? ['No', 'Tukang', 'Hari', 'Satuan', 'Upah per hari', 'Jumlah'] : ['No', po ? 'Barang / pekerjaan' : 'Kebutuhan', 'Volume', 'Satuan', po ? 'Harga satuan' : 'Perkiraan harga', 'Jumlah'];
+  var kol = [];
+  kol.push([po ? 'Dibuat oleh' : 'Diajukan oleh', pb.DibuatOleh, pb.DiajukanPada || pb.DibuatPada]);
+  if (pb.AccOwnerOleh && pb.AccOwnerOleh === pb.AccOpsOleh) kol.push(['Disetujui Owner', pb.AccOwnerOleh, pb.AccOwnerPada]);
+  else {
+    kol.push([kantor ? 'Disetujui manager finance' : 'Disetujui Manops', pb.AccOpsOleh, pb.AccOpsPada]);
+    if (pb.AccOwnerOleh || st === 'Menunggu acc Owner') kol.push(['Disetujui Owner', pb.AccOwnerOleh, pb.AccOwnerPada]);
+  }
+  if (po && !upah) kol.push(['Diterima pemasok', '', '']);
+  var ttd = '<div class="ttd-pb">' + kol.map(function (k) {
+    return '<div><div class="i">' + esc(k[0]) + '</div><div class="nama">' + esc(k[1] || '') + '</div><div class="garis"></div><div>Tgl ' + (k[2] ? esc(tglP(k[2])) : '……………') + '</div></div>';
+  }).join('') + '</div>';
+
+  var akhir = '<table class="kv2 total-pb"><tr><td class="b">Total' + (adaHarga && !lengkap ? ' (harga belum lengkap)' : '') + '</td><td class="b n">' + (tutup || !adaHarga ? '–' : rp(total)) + '</td></tr></table>' +
+    (lengkap && total > 0 ? '<div class="terbilang"><div class="lbl">Terbilang</div><div class="bar-t biru">' + esc(moonaTerbilangRupiah(total)) + '</div></div>' : '') +
+    (tutup ? '<div class="cat-pb">Upah per hari hanya terlihat oleh Manops, Finance, dan Owner.</div>' : '') +
+    (pb.Catatan ? '<div class="cat-pb"><b>Catatan:</b> ' + esc(pb.Catatan) + '</div>' : '') +
+    (po && !upah ? '<div class="cat-pb">Mohon cantumkan nomor PO ini pada nota / surat jalan.</div>' : '') + ttd;
+
+  susunPB({
+    wm: wmT ? '<div class="wm' + (wmT.length > 10 ? ' wm-kecil' : '') + '">' + wmT + '</div>' : '',
+    kepala: kepala, lanjut: '<div class="lanjut-pb">' + judulDok + ' ' + esc(nomor) + ' · lanjutan</div>',
+    colgroup: '<colgroup><col style="width:8mm"><col><col style="width:16mm"><col style="width:15mm"><col style="width:29mm"><col style="width:31mm"></colgroup>',
+    thead: label.map(function (t) { return '<th>' + t + '</th>'; }).join(''), rows: rows, akhir: akhir
+  });
+
+  setNamaFile(namaFile([yymmdd(String(tgl || '').slice(0, 10)), set.kodeFile || 'MG_KFI', po ? 'PO' : 'PR', kantor ? 'Kantor' : (pr ? pr.nama : ''), po ? (pm ? pm.nama : '') : (pb.Judul || pb.Jenis), kodeNama(pb.DibuatOleh)]));
+  peringatan([
+    po && !ok ? (st === 'Batal' || st === 'Ditolak' ? 'PO ini ' + st.toLowerCase() + ', jangan dikirim ke pemasok.' : 'PO ini belum disetujui (' + st + '), jangan dikirim ke pemasok.') : '',
+    po && !pm ? 'Pemasok belum dipilih.' : '',
+    tutup ? 'Upah tukang tidak ditampilkan untuk akunmu.' : '',
+    pb.lampiran ? pb.lampiran + ' lampiran tidak ikut tercetak; buka di menu Pembelian.' : ''
   ]);
 }
 </script>

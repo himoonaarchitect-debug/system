@@ -2204,14 +2204,14 @@ function kartuKesehatan(pr,g,ks,lay){
       const rencana=ks.nilai>0?Math.round((ks.nilai-ks.anggaran)/ks.nilai*1000)/10:null,pasang=Math.round(ks.nilai*(g.build||0)/100),laba=pasang-ks.biaya,dariRap=ks.anggaranDari==='RAP';
       const tanda=v=>'<span style="color:'+(v<0?'var(--red)':'var(--green)')+'">'+rpPenuh(v)+'</span>';
       kanan='<div class="pm-tiles">'+
-      t('Nilai kontrak (RAB)',rpPenuh(ks.nilai),ks.addendumN?'Awal '+rpPenuh(ks.nilaiAwal)+' '+rpTanda(ks.addendum)+' addendum':ks.nilaiDariRab?'Dari total RAB, nilai kontrak belum diisi':'Harga jual ke klien')+
+      t('Nilai kontrak (RAB)',rpPenuh(ks.nilai),ks.addendumN?teksAddendum(ks):ks.nilaiDariRab?'Dari total RAB, nilai kontrak belum diisi':'Harga jual ke klien')+
       t('RAP (HPP)',rpPenuh(ks.anggaran),dariRap?'Rencana biaya'+(ks.rapTerisi<ks.rapItem?', '+ks.rapTerisi+' dari '+ks.rapItem+' item terisi':'')+' · margin '+persen(rencana,1):'RAP belum diisi, sementara memakai target margin '+KS.targetMargin+'%')+
       t('Biaya sampai hari ini',rpPenuh(ks.biaya),dariRap&&ks.hppProgres!==null?'Menurut RAP semestinya '+rpPenuh(ks.hppProgres)+' di progres '+persen(g.build):'Dari pengeluaran di Finance proyek')+
       t('Laba berjalan',tanda(laba),'Nilai terpasang '+rpPenuh(pasang)+' dikurangi biaya')+
       '</div><div class="pm-catatan">Saldo kas proyek '+rpPenuh(ks.saldoKas)+': termin diterima '+rpPenuh(ks.diterima)+' dikurangi biaya'+(ks.setoranHO>0?' dan setoran ke HO '+rpPenuh(ks.setoranHO):'')+'.'+(moonaHas('finance')?' <a class="pm-link" href="moona-v2-finance.html?proyek='+encodeURIComponent(p(pr,'ID'))+'">Lihat laba rugi proyek →</a>':'')+'</div>';
     }
     else kanan='<div class="pm-tiles">'+
-      t('Nilai kontrak',rpPenuh(ks.nilai),ks.addendumN?'Awal '+rpPenuh(ks.nilaiAwal)+' '+rpTanda(ks.addendum)+' addendum':'Fee desain')+t('Sudah ditagih',rpPenuh(ks.ditagih),'Invoice terbit')+
+      t('Nilai kontrak',rpPenuh(ks.nilai),ks.addendumN?teksAddendum(ks):'Fee desain')+t('Sudah ditagih',rpPenuh(ks.ditagih),'Invoice terbit')+
       t('Diterima',rpPenuh(ks.diterima),ks.bayarTerakhir?'Terakhir '+esc(fmtDate(ks.bayarTerakhir)):'Belum ada pembayaran')+
       t('Piutang',rpPenuh(ks.piutang),'Sudah ditagih, belum dibayar')+'</div>';
   }
@@ -2300,12 +2300,17 @@ function kartuLaporan(pr,lay){
   return '<div class="pm-box"><div class="pm-box-head"><div class="pm-box-title">Laporan desain terbaru</div><a class="pm-link" href="moona-v2-studio.html?proyek='+encodeURIComponent(id)+'">Studio desain ('+ld.length+') →</a></div>'+
     (ld.length?ld.slice(0,4).map(htmlLapDesign).join(''):'<div class="pm-kosong">Belum ada laporan desain.</div>')+'</div>';
 }
+// Addendum (keputusan Adhim 18 Des, pilihan B): nilainya masuk nilai kontrak setelah dicek Finance; yang belum dicek ditampilkan terpisah
+function addendumJml(indukId,cek){return addendumAktif(indukId).filter(a=>(p(a,'Status')==='Dicek')===cek).reduce((s2,a)=>s2+(Number(p(a,'Nilai'))||0),0);}
+function addendumInfo(indukId,awal){const c=addendumJml(indukId,true),t=addendumJml(indukId,false),n=addendumAktif(indukId).filter(a=>p(a,'Status')!=='Dicek').length;
+  return (c?'+ addendum '+rpTanda(c)+' = '+rpPenuh(awal+c):'')+(n?(c?' · ':'')+rpTanda(t)+' addendum menunggu cek Finance':'');}
+function teksAddendum(ks){return (ks.addendum?'Awal '+rpPenuh(ks.nilaiAwal)+' '+rpTanda(ks.addendum)+' addendum':'Awal '+rpPenuh(ks.nilaiAwal))+(ks.addendumMenunggu?' · '+rpTanda(ks.addendumMenunggu)+' menunggu cek Finance':'');}
 function kartuInfo(pr,ks){
   const st=statusOf(pr),ed=(f,t)=>KELOLA_PM?'<button class="pm-ed" onclick="'+f+'()">'+t+'</button>':'';
   const nilai=p(pr,'NilaiKontrak');
   const baris=[['Klien',esc(p(pr,'NamaKlien')||'–')],['PIC',esc(p(pr,'PIC')||'–')],['Layanan',esc(labelJenis(pr))+(p(pr,'Segmen')?' · '+esc(p(pr,'Segmen')):'')],
     KEL.isBagian(p(pr,'ID'))?['Proyek induk','<button class="pm-link" onclick="selectProj(\''+esc(KEL.indukDari(p(pr,'ID')))+'\')">'+esc(p(KEL.ada[KEL.indukDari(p(pr,'ID'))]||{},'NamaProyek'))+'</button>']:
-    ['Nilai kontrak',(nilai?rpPenuh(nilai):'<span style="color:var(--text3);font-weight:500">Belum diisi</span>')+ed('openEditNilai','Ubah')+(addendumAktif(p(pr,'ID')).length&&nilai?'<div class="pm-sub" style="font-weight:500">+ addendum '+rpTanda(addendumAktif(p(pr,'ID')).reduce((s2,a)=>s2+(Number(p(a,'Nilai'))||0),0))+' = '+rpPenuh(Number(nilai)+addendumAktif(p(pr,'ID')).reduce((s2,a)=>s2+(Number(p(a,'Nilai'))||0),0))+'</div>':'')],
+    ['Nilai kontrak',(nilai?rpPenuh(nilai):'<span style="color:var(--text3);font-weight:500">Belum diisi</span>')+ed('openEditNilai','Ubah')+(addendumAktif(p(pr,'ID')).length&&nilai?'<div class="pm-sub" style="font-weight:500">'+addendumInfo(p(pr,'ID'),Number(nilai))+'</div>':'')],
     ['Masuk / mulai',esc(fmtDate(p(pr,'TanggalMulai')))+ed('openEditTanggal','Ubah')],['Target selesai',esc(fmtDate(p(pr,'TargetSelesai')))],
     ['Status',esc(STATUS_LABEL[st])],['Catatan',esc(p(pr,'CatatanProyek')||'–')]];
   if(p(pr,'FolderFoto'))baris.push(['Folder foto','<a href="'+esc(p(pr,'FolderFoto'))+'" target="_blank" rel="noopener">Buka di Drive</a>']);
@@ -2359,13 +2364,13 @@ function renderRAB(){
   if(!items.length){RAP_MODE=false;JUAL_MODE=false;el.innerHTML='<div class="empty">Belum ada item RAB. Klik "+ Item RAB" untuk mulai.</div>';return;}
   const pr=projects.find(x=>p(x,'ID')===selectedId)||{},o=rapHitung(items),ks=KS&&KS.proyek[selectedId],g=progOf(selectedId);
   const bagN=KEL.isBagian(selectedId),fam=KEL.bagianDari(selectedId).length>0,awal=parseFloat(p(pr,'NilaiKontrak'))||0;
-  const totAdd=addendumAktif(selectedId).reduce((s2,a)=>s2+(Number(p(a,'Nilai'))||0),0);
+  const totAdd=addendumJml(selectedId,true),totTunggu=addendumJml(selectedId,false);
   const rabFam=fam?[selectedId].concat(KEL.bagianDari(selectedId)).reduce((s2,b)=>s2+nilaiRab(b),0):o.rab,nilai=awal>0?awal+totAdd:rabFam;
   const t=(l,v,sub)=>'<div class="pm-tile"><div class="pm-tile-l">'+l+'</div><div class="pm-tile-v">'+v+'</div><div class="pm-tile-s">'+sub+'</div></div>';
   let h='';
   if(fam)h+='<div class="pm-alert info" style="margin:0 0 12px">Ini RAB <b>pekerjaan utama</b> (item milik induk). RAB tiap bagian ada di halaman bagiannya: '+bagianUrut(selectedId).map(b=>'<button class="pm-link" onclick="selectProj(\''+esc(p(b,'ID'))+'\',{tab:\'rab\'})">'+esc(p(b,'NamaProyek'))+'</button>').join(', ')+'.</div>';
   h+='<div class="rp-ring">'+(bagN?t('RAB bagian ini',rpPenuh(o.rab),'Nilai kontrak dicatat di '+esc(p(KEL.ada[KEL.indukDari(selectedId)]||{},'NamaProyek'))):
-    t('Nilai kontrak (RAB)',rpPenuh(nilai),awal>0?(totAdd?'Awal '+rpPenuh(awal)+' '+rpTanda(totAdd)+' addendum · ':'')+(Math.abs(nilai-rabFam)>1000?'Total RAB '+(fam?'semua bagian ':'')+rpPenuh(rabFam):'Sama dengan total RAB'):'Dari total RAB'+(fam?' semua bagian':'')+', nilai kontrak belum diisi'));
+    t('Nilai kontrak (RAB)',rpPenuh(nilai),awal>0?(totAdd?'Awal '+rpPenuh(awal)+' '+rpTanda(totAdd)+' addendum · ':'')+(totTunggu?rpTanda(totTunggu)+' addendum menunggu cek Finance · ':'')+(Math.abs(nilai-rabFam)>1000?'Total RAB '+(fam?'semua bagian ':'')+rpPenuh(rabFam):'Sama dengan total RAB'):'Dari total RAB'+(fam?' semua bagian':'')+', nilai kontrak belum diisi'));
   if(BOLEH_RAP){
     const mg=o.rabIsi>0?(o.rabIsi-o.rapIsi)/o.rabIsi*100:null;
     h+=t('RAP (HPP)',o.isi?rpPenuh(o.rapIsi):'Belum diisi',o.isi?(o.isi<o.n?o.isi+' dari '+o.n+' item terisi':'Semua item terisi'):'Klik Isi RAP untuk mulai')+
@@ -2545,7 +2550,9 @@ function kartuAddendum(pr){
   const id=p(pr,'ID'),adds=addendumOf(id);if(!adds.length)return '';
   const aktif=adds.filter(a=>p(a,'Status')!=='Batal'),tot=aktif.reduce((s,a)=>s+(Number(p(a,'Nilai'))||0),0),awal=parseFloat(p(pr,'NilaiKontrak'))||0;
   let h='<div class="pm-box"><div class="pm-box-head"><div class="pm-box-title">Addendum <span class="pm-box-sub">'+aktif.length+' surat · '+rpTanda(tot)+'</span></div>'+(BISA_INDUK?'<button class="pm-link" type="button" onclick="bukaAddendum()">+ Tambah addendum</button>':'')+'</div>';
-  h+=awal>0?'<div class="pm-catatan" style="margin:0 0 6px">Nilai kontrak awal '+rpPenuh(awal)+' '+rpTanda(tot)+' addendum = <b>'+rpPenuh(awal+tot)+'</b></div>':
+  const cekT=addendumJml(id,true),tungguT=addendumJml(id,false),nTunggu=aktif.filter(a=>p(a,'Status')!=='Dicek').length;
+  h+=awal>0?'<div class="pm-catatan" style="margin:0 0 6px">'+(cekT?'Nilai kontrak awal '+rpPenuh(awal)+' '+rpTanda(cekT)+' addendum = <b>'+rpPenuh(awal+cekT)+'</b>':'Nilai kontrak <b>'+rpPenuh(awal)+'</b>')+
+      (nTunggu?'<br>'+rpTanda(tungguT)+' addendum menunggu cek Finance, masuk nilai kontrak setelah dicek.':'')+'</div>':
     '<div class="pm-alert warn" style="margin:0 0 8px">Nilai kontrak awal belum diisi, jadi nilai kontrak masih dibaca dari total RAB.</div>';
   adds.forEach(a=>{
     const st=p(a,'Status')||'Dicatat',kode=st==='Dicek'?'sehat':st==='Batal'?'netral':'waspada',lbl=st==='Dicek'?'Dicek Finance':st==='Batal'?'Batal':'Menunggu cek Finance';

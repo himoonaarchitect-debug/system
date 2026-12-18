@@ -663,14 +663,15 @@ function loadProjects() {
 }
 // ── Addendum (struktur proyek 15 Des 2026): dicatat Manajer Operasional, dicek Finance dengan surat aslinya sebelum ditagih
 var ADDENDUM = [];
-function addendumTotal(pid) { var t = 0; ADDENDUM.forEach(function (a) { if (p(a,'Project_ID') === pid && p(a,'Status') !== 'Batal') t += num(p(a,'Nilai')); }); return t; }
+// Keputusan Adhim 18 Des (pilihan B): addendum masuk nilai kontrak setelah dicek Finance
+function addendumTotal(pid) { var t = 0; ADDENDUM.forEach(function (a) { if (p(a,'Project_ID') === pid && p(a,'Status') === 'Dicek') t += num(p(a,'Nilai')); }); return t; }
 function rpTandaF(n) { n = Math.round(Number(n) || 0); return (n > 0 ? '+' : n < 0 ? '−' : '') + 'Rp ' + Math.abs(n).toLocaleString('id-ID'); }
 function renderAddendumCek() {
   var el = document.getElementById('add-cek'); if (!el) return;
   var menunggu = ADDENDUM.filter(function (a) { return p(a,'Status') === 'Dicatat'; });
   if (!menunggu.length) { el.innerHTML = ''; return; }
   var bisa = !!S && (S.role === 'Owner' || S.role === 'Finance');
-  el.innerHTML = '<div class="card" style="margin-bottom:14px"><div class="card-header"><span class="card-title">Addendum menunggu cek · ' + menunggu.length + '</span><span class="card-sum">Cocokkan dengan surat aslinya sebelum ditagih</span></div>' +
+  el.innerHTML = '<div class="card" style="margin-bottom:14px"><div class="card-header"><span class="card-title">Addendum menunggu cek · ' + menunggu.length + '</span><span class="card-sum">Cocokkan dengan surat aslinya. Nilainya baru masuk nilai kontrak & laporan keuangan setelah ditandai sudah dicek.</span></div>' +
     menunggu.map(function (a) {
       var pr = projById(p(a,'Project_ID'));
       return '<div style="display:flex;gap:12px;align-items:center;justify-content:space-between;padding:10px 16px;border-top:1px solid var(--border);flex-wrap:wrap"><div style="min-width:0;flex:1"><strong>' + esc(pr ? p(pr,'NamaProyek') : p(a,'Project_ID')) + '</strong> · ' + esc(p(a,'Nomor')) + ' · ' + esc(fmtDate(p(a,'Tanggal'))) +
