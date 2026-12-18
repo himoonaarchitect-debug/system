@@ -2530,7 +2530,7 @@ function kartuStruktur(pr){
   if(!bag.length){
     if(!tombol.length)return '';
     return '<div class="pm-box"><div class="pm-box-head" style="margin-bottom:6px"><div class="pm-box-title">Struktur proyek <span class="pm-box-sub">belum dibagi per area</span></div><div class="pm-aksi-kecil">'+tombol.join('')+'</div></div>'+
-      '<div class="pm-catatan" style="margin-top:0">Tambah bagian kalau pekerjaannya dibagi per area (mis. Cafe, Pool, Single cabin 5). Kartu lama yang sebenarnya lembar kerja proyek ini bisa ditarik masuk lewat "Tarik kartu lama". Tambah addendum kalau ada surat tambah/kurang pekerjaan; nilai kontrak ikut berubah.</div></div>';
+      '<div class="pm-catatan" style="margin-top:0">Tambah bagian kalau pekerjaannya dibagi per area (mis. Cafe, Pool, Single cabin 5). Kartu lama yang sebenarnya lembar kerja proyek ini bisa ditarik masuk lewat "Tarik kartu lama". Tambah addendum kalau ada surat tambah/kurang pekerjaan; nilai kontrak ikut berubah setelah dicek Finance.</div></div>';
   }
   const g0=progOf(id);
   let h='<div class="pm-box"><div class="pm-box-head"><div class="pm-box-title">Struktur proyek <span class="pm-box-sub">'+bag.length+' bagian · progres gabungan '+persen(g0.build||0)+'</span></div><div class="pm-aksi-kecil">'+tombol.join('')+'</div></div>';
