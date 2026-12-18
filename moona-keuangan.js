@@ -231,7 +231,7 @@ var MK = (function () {
   function pasangModal() {
     if ($('mk-modal')) return;
     var d = document.createElement('div');
-    d.innerHTML = '<div class="modal-overlay" id="mk-modal"><div class="modal" style="max-width:720px"><div class="modal-header"><span class="modal-title" id="mk-m-judul"></span><button class="modal-close" type="button" data-mk="tutup" aria-label="Tutup">✕</button></div><div class="modal-body"><div id="mk-m-info" class="mk-info" hidden></div><div class="form-row" id="mk-m-atas"><div class="form-group" id="mk-g-proyek"><label class="form-label" for="mk-proyek-cari">Proyek <span class="req">*</span></label><input class="form-input mk-proyek-cari" id="mk-proyek-cari" type="search" placeholder="Ketik nama proyek, kode, atau klien" autocomplete="off" aria-label="Cari proyek"><select class="form-input" id="mk-proyek" aria-label="Proyek"></select><div class="form-hint" id="mk-proyek-h"></div></div><div class="form-group"><label class="form-label" for="mk-tgl">Tanggal <span class="req">*</span></label><input class="form-input" type="date" id="mk-tgl"><div class="form-hint" id="mk-tgl-h"></div></div></div><div class="mk-baris-h" id="mk-baris-h"></div><div id="mk-baris"></div><button type="button" class="btn btn-sm" id="mk-tambah" data-mk="tambah">+ Baris</button><div class="mk-total"><span id="mk-total-l">Total</span><b id="mk-total">Rp 0</b></div><div id="mk-err" class="mk-err" hidden></div></div><div class="modal-footer"><button class="btn" type="button" data-mk="tutup">Batal</button><button class="btn btn-primary" type="button" id="mk-simpan" data-mk="simpan">Simpan</button></div></div></div>';
+    d.innerHTML = '<div class="modal-overlay" id="mk-modal"><div class="modal" style="max-width:720px"><div class="modal-header"><span class="modal-title" id="mk-m-judul"></span><button class="modal-close" type="button" data-mk="tutup" aria-label="Tutup">✕</button></div><div class="modal-body"><div id="mk-m-info" class="mk-info" hidden></div><div class="form-row" id="mk-m-atas"><div class="form-group" id="mk-g-proyek"><label class="form-label" for="mk-proyek-cari">Proyek <span class="req">*</span></label><input class="form-input mk-proyek-cari" id="mk-proyek-cari" type="search" placeholder="Ketik nama proyek, kode, atau klien" autocomplete="off" aria-label="Cari proyek"><select class="form-input" id="mk-proyek" aria-label="Proyek"></select><div class="form-hint" id="mk-proyek-h"></div></div><div class="form-group"><label class="form-label" for="mk-tgl">Tanggal <span class="req">*</span></label><input class="form-input" type="date" id="mk-tgl"><div class="form-hint" id="mk-tgl-h"></div></div></div><div id="mk-g-buku" hidden><div class="mk-info" id="mk-buku-info"></div><div class="form-row"><div class="form-group"><label class="form-label" for="mk-rek">Rekening sumber <span class="req">*</span></label><select class="form-input" id="mk-rek"><option value="">Pilih rekening</option><option>BCA Operasional</option><option>BCA HO</option><option>Kas tunai</option></select></div><div class="form-group"><label class="form-label" for="mk-alasan">Alasan koreksi <span class="req">*</span></label><input class="form-input" id="mk-alasan" maxlength="300" placeholder="Kenapa dicatat manual"></div></div></div><div class="mk-baris-h" id="mk-baris-h"></div><div id="mk-baris"></div><button type="button" class="btn btn-sm" id="mk-tambah" data-mk="tambah">+ Baris</button><div class="mk-total"><span id="mk-total-l">Total</span><b id="mk-total">Rp 0</b></div><div id="mk-err" class="mk-err" hidden></div></div><div class="modal-footer"><button class="btn" type="button" data-mk="tutup">Batal</button><button class="btn btn-primary" type="button" id="mk-simpan" data-mk="simpan">Simpan</button></div></div></div>';
     document.body.appendChild(d.firstChild);
     var tip = document.createElement('div'); tip.className = 'mk-tip'; tip.id = 'mk-tip'; document.body.appendChild(tip);
   }
@@ -265,9 +265,16 @@ var MK = (function () {
     if (nyata.length === 1) sel.value = nyata[0].id;
     $('mk-proyek-h').textContent = q && !nyata.length ? 'Tidak ada proyek yang cocok' : '';
   }
-  function infoTgl() { var t = $('mk-tgl').value; $('mk-tgl-h').textContent = t ? 'Masuk minggu ' + labelP('minggu', awalP('minggu', t)) + ' ' + t.slice(0, 4) : ''; }
+  // Sejak buku dimulai (1 Jan 2027) catatan manual = koreksi oleh Finance: wajib rekening & alasan (18 Des 2026)
+  function aturBuku() {
+    var el = $('mk-g-buku'); if (!el) return;
+    var t = $('mk-tgl').value, mulai = D && D.mulaiBuku, kena = !!(M && (M.jenis === 'biaya' || M.jenis === 'opex') && mulai && ((t && t >= mulai) || (M.asal && M.asal.t >= mulai)));
+    el.hidden = !kena;
+    if (kena) $('mk-buku-info').innerHTML = 'Mulai ' + esc(tglTeks(mulai)) + ' biaya dicatat lewat <b>Pembelian</b> (PR-PO) atau <b>petty cash</b>, supaya tidak dobel. Catatan manual hanya untuk koreksi oleh Finance.';
+  }
+  function infoTgl() { var t = $('mk-tgl').value; $('mk-tgl-h').textContent = t ? 'Masuk minggu ' + labelP('minggu', awalP('minggu', t)) + ' ' + t.slice(0, 4) : ''; aturBuku(); }
   function buka(judul, info) {
-    pasangModal(); $('mk-m-judul').textContent = judul; $('mk-m-info').hidden = !info; $('mk-m-info').innerHTML = info || ''; $('mk-err').hidden = true;
+    pasangModal(); M.abaikan = false; if ($('mk-rek')) { $('mk-rek').value = M.asal && M.asal.rek ? M.asal.rek : ''; $('mk-alasan').value = ''; } $('mk-m-judul').textContent = judul; $('mk-m-info').hidden = !info; $('mk-m-info').innerHTML = info || ''; $('mk-err').hidden = true;
     $('mk-tambah').style.display = M.banyak ? '' : 'none'; $('mk-g-proyek').style.display = M.jenis === 'biaya' ? '' : 'none'; $('mk-m-atas').style.display = M.jenis === 'pecah' ? 'none' : '';
     $('mk-simpan').textContent = M.id ? 'Simpan perubahan' : M.jenis === 'pecah' ? 'Pecah catatan' : 'Simpan'; gambarBaris(); infoTgl(); $('mk-modal').classList.add('open');
   }
@@ -286,7 +293,7 @@ var MK = (function () {
   }
   function bukaOpex(id, salin) {
     if (!BOLEH_OPEX) return; var b = id ? cariOpex(id) : null; pasangModal();
-    M = { jenis: 'opex', id: b ? b.id : '', banyak: !b, ref: 'ox' + Date.now() + Math.random().toString(36).slice(2, 6), baris: b ? [{ akun: b.akun, jumlah: b.n, ket: b.ket, sebar: b.sebar }] : [{ akun: '', jumlah: '', ket: '' }, { akun: '', jumlah: '', ket: '' }] };
+    M = { jenis: 'opex', id: b ? b.id : '', asal: b, banyak: !b, ref: 'ox' + Date.now() + Math.random().toString(36).slice(2, 6), baris: b ? [{ akun: b.akun, jumlah: b.n, ket: b.ket, sebar: b.sebar }] : [{ akun: '', jumlah: '', ket: '' }, { akun: '', jumlah: '', ket: '' }] };
     if (salin) M.baris = salin.baris;
     $('mk-tgl').removeAttribute('max'); $('mk-tgl').value = b ? b.t : salin ? salin.tgl : moonaToday();
     buka(b ? 'Ubah opex' : 'Catat opex perusahaan', 'Untuk gaji, sewa, atau langganan bulanan, centang <b>Bagi sebulan</b> supaya laba rugi mingguan tidak melonjak di satu minggu saja.');
@@ -303,9 +310,16 @@ var MK = (function () {
       else body = { action: 'addCashflowBatch', projectId: pid, tgl: tgl, ref: M.ref, baris: isi };
     } else if (M.jenis === 'pecah') body = { action: 'pecahCashflow', id: M.asal.id, baris: isi };
     else { if (!tgl) return gagal('Isi tanggal'); body = { action: 'simpanOpex', tgl: tgl, baris: isi, ref: M.ref }; if (M.id) body.id = M.id; }
-    var b = $('mk-simpan'), teks = b.textContent; b.disabled = true; b.textContent = 'Menyimpan…';
+    if (!$('mk-g-buku').hidden && M.jenis !== 'pecah') {
+      if (!$('mk-rek').value) return gagal('Pilih rekening sumber uangnya');
+      if ($('mk-alasan').value.trim().length < 5) return gagal('Tulis alasan koreksi');
+      body.rekening = $('mk-rek').value; body.alasan = $('mk-alasan').value.trim();
+    }
+    if (M.abaikan) body.abaikanDobel = true;
+    var b = $('mk-simpan'), teks = M.abaikan ? (M.id ? 'Simpan perubahan' : 'Simpan') : b.textContent; b.disabled = true; b.textContent = 'Menyimpan…';
     kirim(body).then(function (d) {
       b.disabled = false; b.textContent = teks;
+      if (d.status !== 'ok' && d.code === 'DOBEL') { M.abaikan = true; b.textContent = 'Tetap simpan'; return gagal(d.message); }
       if (d.status !== 'ok') return gagal(d.message || 'Gagal menyimpan');
       $('mk-modal').classList.remove('open'); toast(M.id ? 'Perubahan tersimpan' : M.jenis === 'pecah' ? 'Catatan dipecah jadi ' + d.jumlah + ' akun' : (d.jumlah || isi.length) + ' catatan tersimpan');
       return segarkan();
@@ -328,7 +342,7 @@ var MK = (function () {
     else if (a === 'semua-biaya') { SEMUA_BIAYA = true; panelDaftar(); if (SEGAR) SEGAR(); }
     else if (a === 'hapus-biaya') hapus('deleteCashflow', id, t); else if (a === 'opex') bukaOpex(id); else if (a === 'hapus-opex') hapus('hapusOpex', id, t);
   });
-  document.addEventListener('input', function (e) { if (e.target.id === 'mk-proyek-cari') { isiPilihProyek(); return; } if (e.target.id === 'mk-tgl') infoTgl(); if (!e.target.closest || !e.target.closest('#mk-baris')) return; if (e.target.getAttribute('data-f') === 'jumlah') moonaFormatInputAngka(e.target); bacaBaris(); total(); $('mk-err').hidden = true; });
+  document.addEventListener('input', function (e) { if (M && M.abaikan && e.target.closest && e.target.closest('#mk-modal') && e.target.id !== 'mk-alasan') { M.abaikan = false; if ($('mk-simpan')) $('mk-simpan').textContent = M.id ? 'Simpan perubahan' : 'Simpan'; } if (e.target.id === 'mk-proyek-cari') { isiPilihProyek(); return; } if (e.target.id === 'mk-tgl') infoTgl(); if (!e.target.closest || !e.target.closest('#mk-baris')) return; if (e.target.getAttribute('data-f') === 'jumlah') moonaFormatInputAngka(e.target); bacaBaris(); total(); $('mk-err').hidden = true; });
   document.addEventListener('change', function (e) {
     var id = e.target.getAttribute && e.target.getAttribute('data-mk-akun'); if (!id) return; var el = e.target, b = cariBiaya(id); if (!el.value || !b) return;
     el.disabled = true; kirim({ action: 'updateCashflow', id: id, kategori: el.value }).then(function (d) { el.disabled = false; if (d.status !== 'ok') { toast('Gagal: ' + (d.message || '')); el.value = b.akun; return; } b.akun = el.value; el.classList.remove('kosong'); toast('Akun tersimpan: ' + el.value); muat(true).then(function () { panelAtas(); }); });

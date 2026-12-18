@@ -10,11 +10,11 @@
 //   moona-core.js (cache "moona-data-v1", per user, dihapus saat keluar).
 // Kalau mengubah daftar PRECACHE, naikkan versi CACHE di bawah.
 // ============================================================
-var CACHE = 'moona-hub-v13';
+var CACHE = 'moona-hub-v14';
 var PRECACHE = [
   '/offline.html',
-  '/moona-ui.css?v=20',
-  '/moona-core.js?v=20',
+  '/moona-ui.css?v=21',
+  '/moona-core.js?v=21',
   '/moona-logo.svg',
   '/favicon.svg',
   '/icons/icon-192.png'

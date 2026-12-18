@@ -25,6 +25,8 @@ var MOONA_MODULES = [
   { key: 'pembelian',      nama: 'Pembelian',          grup: 'Keuangan',    file: 'moona-v2-pembelian.html' },
   { key: 'finance',        nama: 'Finance proyek',     grup: 'Keuangan',    file: 'moona-v2-finance.html' },
   { key: 'keuangan',       nama: 'Finance perusahaan', grup: 'Keuangan',    file: 'moona-v2-keuangan.html' },
+  // Buku besar & laporan (18 Des 2026): jurnal otomatis, laba rugi, neraca, arus kas, kantong, saldo awal. Terbuka otomatis untuk Owner & role Finance (server).
+  { key: 'buku',           nama: 'Buku besar & laporan', grup: 'Keuangan',  file: 'moona-v2-buku.html' },
   // perOrang: dibuka per orang (Owner + peserta di pengaturan rapat), tidak lewat matriks role
   { key: 'rapat',          nama: 'Rapat Manager',      grup: 'Tim',         file: 'moona-v2-rapat.html', perOrang: true },
   { key: 'meetings',       nama: 'Meeting Tracker',    grup: 'Tim',         file: 'moona-v2-meetings.html' },
@@ -415,6 +417,7 @@ var MOONA_ICONS = {
   'aset':'<path d="M20.5 7.8L12 3.5 3.5 7.8 12 12.1l8.5-4.3z"/><path d="M3.5 7.8v8.4L12 20.5l8.5-4.3V7.8"/><path d="M12 12.1v8.4"/>',
   'finance':'<path d="M4 7.5V6a2 2 0 0 1 2-2h11.5v3.5"/><rect x="3.5" y="7.5" width="17" height="12.5" rx="2"/><path d="M16 13.8h2"/>',
   'keuangan':'<path d="M4 20V4"/><path d="M4 20h16.5"/><path d="M8.5 16.5v-4M13 16.5V8M17.5 16.5v-6"/>',
+  'buku':'<path d="M5 4.5h11.5a2 2 0 0 1 2 2V19.5H7a2 2 0 0 1-2-2v-13z"/><path d="M5 17.5a2 2 0 0 1 2-2h11.5"/><path d="M9 8.5h6M9 11.5h4"/>',
   'meetings':'<rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M16 3v4M8 3v4M3.5 10h17"/><path d="M9 15l2 2 4-4"/>',
   'rapat':'<rect x="3.5" y="4" width="17" height="11.5" rx="1.8"/><path d="M12 15.5v4M8 20.5h8"/><path d="M7.5 12l3-3 2.5 2.5 3.5-4"/>',
   'playbook':'<path d="M9 4.5l-5.5 2v13l5.5-2 6 2 5.5-2v-13l-5.5 2-6-2z"/><path d="M9 4.5v13M15 6.5v13"/>',
